@@ -2,7 +2,6 @@ import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import React from 'react';
 
 import CategoryForm, { type CategoryParentOption } from '@/components/admin/categories/CategoryForm';
-import Toast from '@/components/admin/users/Toast';
 import { PageHeader } from '@/components/layout/PageHeader';
 import WorkspaceLayout from '@/components/layout/WorkspaceLayout';
 import { Button } from '@/components/ui/button';
@@ -25,13 +24,12 @@ interface Category {
 interface PageProps {
     category: Category;
     parentCategories: CategoryParentOption[];
-    flash?: { success?: string; error?: string };
     [key: string]: unknown;
 }
 
 export default function Edit() {
     const { t, locale } = useTranslation();
-    const { category, parentCategories = [], flash } = usePage<PageProps>().props;
+    const { category, parentCategories = [] } = usePage<PageProps>().props;
 
     const categoryName = category.name?.[locale as keyof typeof category.name] || category.name?.en || t('Unnamed Category');
 
@@ -56,8 +54,6 @@ export default function Edit() {
     return (
         <WorkspaceLayout>
             <Head title={`${t('Edit Category')} - ${categoryName}`} />
-
-            {flash?.error && <Toast type="error" message={flash.error} onClose={() => {}} />}
 
             <div className={adminStyles.stack}>
                 <PageHeader

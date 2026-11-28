@@ -8,7 +8,6 @@ import { Card } from '@/components/ui/card';
 import { FormField } from '@/components/ui/form-field';
 import Input from '@/components/ui/input';
 import { PasswordStrength } from '@/components/ui/password-strength';
-import { useToast } from '@/components/ui/toast';
 import { useTranslation } from '@/lib/i18n';
 
 import styles from '../customer.module.css';
@@ -35,7 +34,6 @@ const emptyForm: PasswordForm = {
 export default function ChangePasswordIndex() {
     const { t } = useTranslation();
     const { errors: pageErrors = {} } = usePage<PageProps>().props;
-    const { success, error: showError } = useToast();
     const [form, setForm] = React.useState<PasswordForm>(emptyForm);
     const [errors, setErrors] = React.useState<Record<string, string>>(pageErrors);
     const [show, setShow] = React.useState({ current: false, next: false, confirm: false });
@@ -64,11 +62,9 @@ export default function ChangePasswordIndex() {
             preserveScroll: true,
             onSuccess: () => {
                 setForm(emptyForm);
-                success(t('Password changed'));
             },
             onError: (nextErrors) => {
                 setErrors(nextErrors as Record<string, string>);
-                showError(t('Could not change the password'), t('Please check your current password.'));
             },
             onFinish: () => setProcessing(false),
         });

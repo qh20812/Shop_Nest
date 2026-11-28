@@ -77,7 +77,7 @@ class ShopQueryService
             // return storefront-specific attributes such as name and last_active_at to the UI.
             ->leftJoin('shops', 'users.id', '=', 'shops.owner_id')
             // Select core user attributes and prefer to expose the shop name when available.
-            ->select('users.*', 'shops.name as name', 'shops.last_active_at as last_activity')
+            ->select('users.*', 'shops.name as name', 'shops.logo as shop_logo', 'shops.last_active_at as last_activity')
             ->withCount('products')
             ->withCount([
                 'shopViolations as open_violations_count' => fn ($q) => $q->where('status', 'open'),

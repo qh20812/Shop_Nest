@@ -1,5 +1,5 @@
 import { Head, Link, router } from '@inertiajs/react';
-import { AlertTriangle, ArrowLeft, CheckCircle2, CreditCard, MapPin, RefreshCw, Star, XCircle } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, CheckCircle2, CreditCard, MapPin, MessageCircle, RefreshCw, Star, XCircle } from 'lucide-react';
 import * as React from 'react';
 
 import { OrderItemRow } from '@/components/commerce/OrderItemRow';
@@ -17,7 +17,9 @@ import Textarea from '@/components/ui/textarea';
 import { useToast } from '@/components/ui/toast';
 import { Heading } from '@/components/ui/typography';
 import { useMoney } from '@/hooks/useMoney';
+import { openChatDock } from '@/lib/chat-dock';
 import { cx } from '@/lib/cx';
+import { formatDateTime } from '@/lib/format';
 import { useTranslation } from '@/lib/i18n';
 import { backendOrderStatusLabel, normalizeOrderStatus, paymentStatusKey, paymentStatusTone } from '@/lib/status';
 
@@ -44,13 +46,25 @@ interface OrderDetail {
     code: string;
     status: string;
     payment_status: string;
+    payment_method?: string | null;
     subtotal: number;
     shipping_fee: number;
     discount_total: number;
     total: number;
     created_at: string | null;
+    shipped_at?: string | null;
+    delivered_at?: string | null;
     can_cancel: boolean;
     can_review: boolean;
+    can_confirm_delivery: boolean;
+    shipping: {
+        provider_label: string;
+        tracking_number: string;
+        tracking_url: string | null;
+        status: string;
+        status_label: string;
+        history: { status: string; label: string; note?: string | null; at: string }[];
+    } | null;
     shipping_address: {
         name: string;
         phone: string;
@@ -58,6 +72,7 @@ interface OrderDetail {
     } | null;
     items: OrderItem[];
     reviews: OrderReview[];
+    sellers: { id: number; name: string }[];
 }
 
 interface ShowProps extends Record<string, unknown> {
@@ -112,6 +127,18 @@ export default function OrderShow({ order }: ShowProps) {
         );
     };
 
+    const handleConfirmDelivery = () => {
+        router.post(
+            `/user/orders/${order.id}/confirm-delivery`,
+            {},
+            {
+                preserveScroll: true,
+                onSuccess: () => success(t('Thanks for confirming your order')),
+                onError: () => showError(t('Could not confirm this order yet')),
+            },
+        );
+    };
+
     const handleCancel = () => {
         setCancelProcessing(true);
         router.post(
@@ -160,9 +187,36 @@ export default function OrderShow({ order }: ShowProps) {
                     <Button variant="secondary" size="sm" leftIcon={ArrowLeft} asChild>
                         <Link href="/user/orders">{t('Order list')}</Link>
                     </Button>
+                    {order.sellers?.length === 1 ? (
+                        <Button
+                            variant="outline"
+                            size="sm"
+                            leftIcon={MessageCircle}
+                            onClick={() =>
+                                openChatDock({
+                                    tab: 'messages',
+                                    partnerId: order.sellers[0].id,
+                                    partnerName: order.sellers[0].name,
+                                    order: {
+                                        id: order.id,
+                                        code: order.code,
+                                        status: order.status,
+                                        url: `/user/orders/${order.id}`,
+                                    },
+                                })
+                            }
+                        >
+                            {t('Chat with the shop')}
+                        </Button>
+                    ) : null}
                     <Button variant="outline" size="sm" leftIcon={RefreshCw} onClick={handleReorder}>
                         {t('Reorder')}
                     </Button>
+                    {order.can_confirm_delivery ? (
+                        <Button variant="primary" size="sm" leftIcon={CheckCircle2} onClick={handleConfirmDelivery}>
+                            {t('Confirm received')}
+                        </Button>
+                    ) : null}
                     {order.can_cancel ? (
                         <Button variant="destructive" size="sm" leftIcon={XCircle} onClick={() => setCancelOpen(true)}>
                             {t('Cancel order')}
@@ -187,6 +241,10 @@ export default function OrderShow({ order }: ShowProps) {
                         />
                     ) : null}
 
+                    {String(order.payment_method ?? '') === '1' && order.payment_status !== 'paid' ? (
+                        <Alert tone="info" title={t('Cash on delivery')} description={t('Pay the carrier when the order arrives.')} />
+                    ) : null}
+
                     <Card padding="lg" className={styles.cardStack}>
                         <div className={styles.cardHead}>
                             <Heading level={2} size="headline-3">
@@ -202,6 +260,55 @@ export default function OrderShow({ order }: ShowProps) {
 
                         <OrderTimeline steps={resolvedSteps} current={currentStep(order.status)} tone={timelineTone} />
                     </Card>
+
+                    {order.shipping ? (
+                        <Card padding="lg" className={styles.cardStackTight}>
+                            <div className={styles.cardHead}>
+                                <Heading level={2} size="headline-3">
+                                    {t('Shipment')}
+                                </Heading>
+                                <Badge tone="neutral">{order.shipping.status_label}</Badge>
+                            </div>
+
+                            <dl className={styles.shippingFacts}>
+                                <div className={styles.shippingRow}>
+                                    <dt>{t('Carrier')}</dt>
+                                    <dd>{order.shipping.provider_label}</dd>
+                                </div>
+                                <div className={styles.shippingRow}>
+                                    <dt>{t('Tracking number')}</dt>
+                                    <dd>{order.shipping.tracking_number}</dd>
+                                </div>
+                                {order.shipped_at ? (
+                                    <div className={styles.shippingRow}>
+                                        <dt>{t('Shipped At')}</dt>
+                                        <dd>{order.shipped_at}</dd>
+                                    </div>
+                                ) : null}
+                            </dl>
+
+                            {order.shipping.tracking_url ? (
+                                <div className={styles.badgeRow}>
+                                    <Button variant="secondary" size="sm" asChild>
+                                        <a href={order.shipping.tracking_url} target="_blank" rel="noreferrer">
+                                            {t('Track shipment')}
+                                        </a>
+                                    </Button>
+                                </div>
+                            ) : null}
+
+                            {order.shipping.history.length > 0 ? (
+                                <ul className={styles.shippingTimeline}>
+                                    {order.shipping.history.map((entry, index) => (
+                                        <li key={`${entry.status}-${index}`} className={styles.shippingEvent}>
+                                            <span>{entry.label}</span>
+                                            <span className={styles.metaCode}>{formatDateTime(entry.at)}</span>
+                                        </li>
+                                    ))}
+                                </ul>
+                            ) : null}
+                        </Card>
+                    ) : null}
 
                     <Card padding="lg" className={styles.cardStackTight}>
                         <div className={styles.cardHead}>

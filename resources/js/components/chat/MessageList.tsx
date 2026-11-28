@@ -1,6 +1,7 @@
 import { MessagesSquare } from 'lucide-react';
 import * as React from 'react';
 
+import { chatDayKey, formatChatDay } from '@/components/chat/chatDate';
 import { ChatMessage, type ChatMessageVariant } from '@/components/chat/ChatMessage';
 import type { ChatProduct } from '@/components/chat/types';
 import { TypingIndicator } from '@/components/chat/TypingIndicator';
@@ -16,6 +17,7 @@ type MessageListItem = {
     variant: ChatMessageVariant;
     content: React.ReactNode;
     timestamp?: string;
+    createdAt?: string;
     status?: 'sending' | 'sent' | 'delivered' | 'failed';
     assistantName?: string;
     order?: OrderAnnouncementModel | null;
@@ -29,11 +31,23 @@ type MessageListProps = {
     typingLabel?: string;
     emptyTitle?: string;
     emptyDescription?: string;
+    showAvatars?: boolean;
+    showDateSeparators?: boolean;
     className?: string;
 };
 
-export function MessageList({ messages, loading = false, typing = false, typingLabel, emptyTitle, emptyDescription, className }: MessageListProps) {
-    const { t } = useTranslation();
+export function MessageList({
+    messages,
+    loading = false,
+    typing = false,
+    typingLabel,
+    emptyTitle,
+    emptyDescription,
+    showAvatars = true,
+    showDateSeparators = false,
+    className,
+}: MessageListProps) {
+    const { t, locale } = useTranslation();
     const resolvedEmptyTitle = emptyTitle ?? t('No messages yet');
     const resolvedEmptyDescription = emptyDescription ?? t('Say hello to start the conversation.');
     const endRef = React.useRef<HTMLDivElement | null>(null);
@@ -67,18 +81,33 @@ export function MessageList({ messages, loading = false, typing = false, typingL
     return (
         <div className={cx(styles.messageList, className)}>
             <div className={styles.messageListInner} role="log" aria-live="polite">
-                {messages.map((message) => (
-                    <ChatMessage
-                        key={message.id}
-                        variant={message.variant}
-                        content={message.content}
-                        timestamp={message.timestamp}
-                        status={message.status}
-                        assistantName={message.assistantName}
-                        order={message.order}
-                        products={message.products}
-                    />
-                ))}
+                {messages.map((message, index) => {
+                    const dayKey = showDateSeparators && message.createdAt ? chatDayKey(message.createdAt) : '';
+                    const previousCreatedAt = index > 0 ? messages[index - 1]?.createdAt : undefined;
+                    const previousKey = previousCreatedAt ? chatDayKey(previousCreatedAt) : '';
+                    const showDay = dayKey !== '' && dayKey !== previousKey;
+                    const dayLabel = showDay && message.createdAt ? formatChatDay(message.createdAt, t('Today'), t('Yesterday'), locale) : '';
+
+                    return (
+                        <React.Fragment key={message.id}>
+                            {showDay ? (
+                                <div className={styles.messageDay} role="separator" aria-label={dayLabel}>
+                                    <span aria-hidden="true">{dayLabel}</span>
+                                </div>
+                            ) : null}
+                            <ChatMessage
+                                variant={message.variant}
+                                content={message.content}
+                                timestamp={message.timestamp}
+                                status={message.status}
+                                assistantName={message.assistantName}
+                                showAvatar={showAvatars}
+                                order={message.order}
+                                products={message.products}
+                            />
+                        </React.Fragment>
+                    );
+                })}
                 {typing ? <TypingIndicator label={typingLabel ?? t('Typing')} /> : null}
                 <div ref={endRef} />
             </div>

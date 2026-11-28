@@ -1,129 +1,166 @@
-import Toast from '@/components/admin/users/Toast';
+import { Head, router, usePage } from '@inertiajs/react';
+import { CreditCard, MapPin, Package, Receipt, Truck, User } from 'lucide-react';
+import { useState } from 'react';
+
 import WorkspaceLayout from '@/components/layout/WorkspaceLayout';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import FormField from '@/components/ui/form-field';
 import Header from '@/components/ui/header';
+import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 import StatusBadge from '@/components/ui/status-badge';
 import { Table, type ColumnDef } from '@/components/ui/table';
 import { formatDateTime, formatVnd } from '@/lib/format';
 import { useTranslation } from '@/lib/i18n';
-import { Head, Link, router, usePage } from '@inertiajs/react';
-import { CreditCard, MapPin, Package, Receipt, User } from 'lucide-react';
-import { useState } from 'react';
+import { backendOrderStatusLabel } from '@/lib/status';
 
 import styles from '../seller.module.css';
 
-interface Product {
-    id: number;
-    name: string;
-    variant?: string;
+interface ShippingHistory {
+    status: string;
+    label: string;
+    note?: string | null;
+    at: string;
+}
+
+interface Shipping {
+    provider_label: string;
+    tracking_number: string;
+    tracking_url: string | null;
+    status: string;
+    status_label: string;
+    history: ShippingHistory[];
+}
+
+interface OrderItem {
+    order_item_id: number;
     quantity: number;
-    price: number;
+    unit_price: number | string;
+    total_price: number | string;
+    variant?: {
+        variant_name?: string | null;
+        sku?: string | null;
+        product?: { name?: string | Record<string, string> | null } | null;
+    } | null;
 }
 
-interface Customer {
-    id: number;
-    first_name: string;
-    last_name: string;
-    email?: string;
-    phone?: string;
+interface PageProps extends Record<string, unknown> {
+    order: {
+        order_id: number;
+        order_number: string;
+        status: string;
+        payment_status: string;
+        payment_method: string | number;
+        shipping_fee: number | string;
+        total_amount: number | string;
+        created_at: string;
+        customer?: { first_name?: string; last_name?: string; email?: string; phone_number?: string | null } | null;
+        shippingAddress?: { full_address?: string | null; phone_number?: string | null } | null;
+        items?: OrderItem[];
+        statusEvents?: { id: number; to_status: string; note?: string | null; created_at: string }[];
+    };
+    allowedStatuses: { value: string; label: string }[];
+    shipping: Shipping | null;
+    providers: Record<string, string>;
+    canHandover: boolean;
+    errors: Record<string, string>;
 }
 
-interface Address {
-    address_line: string;
-    city: string;
-    state?: string;
-    postal_code?: string;
-}
+const SHIPPING_NEXT: Record<string, string[]> = {
+    pending: ['in_transit', 'cancelled'],
+    in_transit: ['out_for_delivery', 'delivered', 'cancelled'],
+    out_for_delivery: ['delivered', 'cancelled'],
+};
 
-interface OrderHistory {
-    status: number;
-    note?: string;
-    created_at: string;
-}
+const SHIPPING_LABELS: Record<string, string> = {
+    pending: 'Chờ lấy hàng',
+    in_transit: 'Đang vận chuyển',
+    out_for_delivery: 'Đang giao',
+    delivered: 'Đã giao',
+    cancelled: 'Đã huỷ',
+};
 
-interface Order {
-    id: number;
-    order_number: string;
-    total_amount: number;
-    shipping_fee: number;
-    payment_method: string;
-    status: number;
-    created_at: string;
-    customer: Customer;
-    address: Address;
-    products: Product[];
-    history?: OrderHistory[];
-}
+const productName = (item: OrderItem): string => {
+    const name = item.variant?.product?.name;
 
-const STATUS_VALUES = [0, 1, 2, 3, 4];
+    if (!name) {
+        return '-';
+    }
 
-const STATUS_LABELS: Record<number, string> = {
-    0: 'Pending',
-    1: 'Processing',
-    2: 'Shipped',
-    3: 'Delivered',
-    4: 'Cancelled',
+    return typeof name === 'string' ? name : name.vi || name.en || Object.values(name)[0] || '-';
 };
 
 export default function Show() {
     const { t } = useTranslation();
-    const page = usePage<{ order: Order }>();
-    const { order } = page.props;
+    const { order, allowedStatuses, shipping, providers, canHandover, errors } = usePage<PageProps>().props;
 
-    const [status, setStatus] = useState(order.status);
-    const [loading, setLoading] = useState(false);
-    const [toast, setToast] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
+    const [status, setStatus] = useState(allowedStatuses[0]?.value ?? '');
+    const [provider, setProvider] = useState(Object.keys(providers)[0] ?? '');
+    const [providerName, setProviderName] = useState('');
+    const [tracking, setTracking] = useState('');
+    const [shippingStatus, setShippingStatus] = useState('');
 
-    const handleUpdateStatus = () => {
-        setLoading(true);
-        router.put(
-            `/seller/orders/${order.id}/status`,
-            { status },
-            {
-                preserveScroll: true,
-                onFinish: () => setLoading(false),
-                onSuccess: () => setToast({ type: 'success', message: t('Order status updated successfully!') }),
-                onError: () => setToast({ type: 'error', message: t('Failed to update order status.') }),
-            },
-        );
-    };
+    const customerName = order.customer ? `${order.customer.first_name ?? ''} ${order.customer.last_name ?? ''}`.trim() : '-';
+    const itemRows = order.items ?? [];
+    const nextShippingStatuses = shipping ? (SHIPPING_NEXT[shipping.status] ?? []) : [];
 
-    const productColumns: ColumnDef<Product>[] = [
-        { key: 'product', header: t('Product'), cell: (product) => <span className={styles.cellTitle}>{product.name}</span> },
-        { key: 'variant', header: t('Variant'), cell: (product) => <span className={styles.cellMeta}>{product.variant || '-'}</span> },
+    const columns: ColumnDef<OrderItem>[] = [
+        { key: 'product', header: t('Product'), cell: (item) => <span className={styles.cellTitle}>{productName(item)}</span> },
         {
-            key: 'quantity',
-            header: t('Qty'),
-            align: 'center',
-            cell: (product) => <span className={styles.numeric}>{product.quantity}</span>,
+            key: 'variant',
+            header: t('Variant'),
+            cell: (item) => <span className={styles.cellMeta}>{item.variant?.variant_name || item.variant?.sku || '-'}</span>,
         },
+        { key: 'quantity', header: t('Qty'), align: 'center', cell: (item) => <span className={styles.numeric}>{item.quantity}</span> },
         {
             key: 'price',
             header: t('Price'),
             align: 'right',
-            cell: (product) => <span className={styles.price}>{formatVnd(product.price)}</span>,
+            cell: (item) => <span className={styles.price}>{formatVnd(Number(item.unit_price))}</span>,
         },
         {
             key: 'subtotal',
             header: t('Subtotal'),
             align: 'right',
-            cell: (product) => <span className={styles.price}>{formatVnd(product.price * product.quantity)}</span>,
+            cell: (item) => <span className={styles.price}>{formatVnd(Number(item.total_price))}</span>,
         },
     ];
+
+    const submitStatus = () => {
+        if (!status) {
+            return;
+        }
+
+        router.put(`/seller/orders/${order.order_id}/status`, { status }, { preserveScroll: true });
+    };
+
+    const submitHandover = () => {
+        router.post(
+            `/seller/orders/${order.order_id}/shipment`,
+            { shipping_provider: provider, provider_name: providerName, tracking_number: tracking },
+            { preserveScroll: true },
+        );
+    };
+
+    const submitShippingStatus = () => {
+        if (!shippingStatus) {
+            return;
+        }
+
+        router.patch(`/seller/orders/${order.order_id}/shipment`, { status: shippingStatus }, { preserveScroll: true });
+    };
 
     return (
         <WorkspaceLayout>
             <Head title={`${t('Order')} #${order.order_number}`} />
-            {toast && <Toast type={toast.type} message={toast.message} onClose={() => setToast(null)} />}
 
             <Header
                 title={`${t('Order')} #${order.order_number}`}
                 breadcrumbs={[
                     { label: t('Seller Dashboard'), href: '/seller/dashboard' },
                     { label: t('Orders'), href: '/seller/orders' },
-                    { label: t('Details'), href: `/seller/orders/${order.id}`, active: true },
+                    { label: t('Details'), href: `/seller/orders/${order.order_id}`, active: true },
                 ]}
             />
 
@@ -138,24 +175,21 @@ export default function Show() {
                                 </h2>
                                 <StatusBadge status={order.status} type="order" />
                             </div>
-
                             <dl className={styles.detailList}>
                                 <div className={styles.detailLine}>
                                     <dt>{t('Name')}</dt>
-                                    <dd className={styles.detailValue}>
-                                        {order.customer.first_name} {order.customer.last_name}
-                                    </dd>
+                                    <dd className={styles.detailValue}>{customerName || '-'}</dd>
                                 </div>
-                                {order.customer.email && (
+                                {order.customer?.email && (
                                     <div className={styles.detailLine}>
                                         <dt>{t('Email')}</dt>
                                         <dd className={styles.detailValue}>{order.customer.email}</dd>
                                     </div>
                                 )}
-                                {order.customer.phone && (
+                                {order.customer?.phone_number && (
                                     <div className={styles.detailLine}>
                                         <dt>{t('Phone number')}</dt>
-                                        <dd className={styles.detailValue}>{order.customer.phone}</dd>
+                                        <dd className={styles.detailValue}>{order.customer.phone_number}</dd>
                                     </div>
                                 )}
                             </dl>
@@ -173,16 +207,14 @@ export default function Show() {
                             <dl className={styles.detailList}>
                                 <div className={styles.detailLine}>
                                     <dt>{t('Address')}</dt>
-                                    <dd className={styles.detailValue}>{order.address?.address_line || '-'}</dd>
+                                    <dd className={styles.detailValue}>{order.shippingAddress?.full_address || '-'}</dd>
                                 </div>
-                                <div className={styles.detailLine}>
-                                    <dt>{t('City')}</dt>
-                                    <dd className={styles.detailValue}>
-                                        {order.address
-                                            ? [order.address.city, order.address.state, order.address.postal_code].filter(Boolean).join(', ')
-                                            : t('No address provided')}
-                                    </dd>
-                                </div>
+                                {order.shippingAddress?.phone_number && (
+                                    <div className={styles.detailLine}>
+                                        <dt>{t('Phone number')}</dt>
+                                        <dd className={styles.detailValue}>{order.shippingAddress.phone_number}</dd>
+                                    </div>
+                                )}
                             </dl>
                         </div>
                     </Card>
@@ -195,11 +227,11 @@ export default function Show() {
                                     {t('Products')}
                                 </h2>
                             </div>
-                            <Table columns={productColumns} data={order.products ?? []} rowKey="id" empty={t('No products found')} />
+                            <Table columns={columns} data={itemRows} rowKey="order_item_id" empty={t('No products found')} />
                         </div>
                     </Card>
 
-                    {order.history && order.history.length > 0 && (
+                    {(order.statusEvents ?? []).length > 0 && (
                         <Card variant="flat" padding="md">
                             <div className={styles.panelBody}>
                                 <div className={styles.sectionHead}>
@@ -209,10 +241,11 @@ export default function Show() {
                                     </h2>
                                 </div>
                                 <ul className={styles.historyList}>
-                                    {order.history.map((entry, index) => (
-                                        <li key={index} className={styles.historyItem}>
-                                            <StatusBadge status={entry.status} type="order" />
+                                    {(order.statusEvents ?? []).map((entry) => (
+                                        <li key={entry.id} className={styles.historyItem}>
+                                            <StatusBadge status={entry.to_status} type="order" />
                                             <span className={styles.historyTime}>{formatDateTime(entry.created_at)}</span>
+                                            {entry.note && <span className={styles.cellMeta}>{entry.note}</span>}
                                         </li>
                                     ))}
                                 </ul>
@@ -230,21 +263,15 @@ export default function Show() {
                                     {t('Payment Summary')}
                                 </h2>
                             </div>
-
                             <dl className={styles.detailList}>
                                 <div className={styles.detailLine}>
-                                    <dt>{t('Payment Method')}</dt>
-                                    <dd className={styles.detailValue}>{order.payment_method}</dd>
-                                </div>
-                                <div className={styles.detailLine}>
                                     <dt>{t('Shipping Fee')}</dt>
-                                    <dd className={styles.detailValue}>{formatVnd(order.shipping_fee)}</dd>
+                                    <dd className={styles.detailValue}>{formatVnd(Number(order.shipping_fee))}</dd>
                                 </div>
                             </dl>
-
                             <div className={styles.totalRow}>
                                 <span className={styles.totalLabel}>{t('Total Amount')}</span>
-                                <span className={styles.totalValue}>{formatVnd(order.total_amount)}</span>
+                                <span className={styles.totalValue}>{formatVnd(Number(order.total_amount))}</span>
                             </div>
                         </div>
                     </Card>
@@ -255,32 +282,119 @@ export default function Show() {
                                 <h2 className={styles.sectionTitle}>{t('Update Order Status')}</h2>
                             </div>
 
-                            <div className={styles.statusForm}>
-                                <div className={styles.statusField}>
-                                    <Select
-                                        value={String(status)}
-                                        onChange={(event) => setStatus(Number(event.target.value))}
-                                        aria-label={t('Status')}
-                                    >
-                                        {STATUS_VALUES.map((value) => (
-                                            <option key={value} value={value}>
-                                                {t(STATUS_LABELS[value])}
-                                            </option>
-                                        ))}
-                                    </Select>
+                            {allowedStatuses.length === 0 ? (
+                                <p className={styles.cellMeta}>{t('No status change is available for this order.')}</p>
+                            ) : (
+                                <div className={styles.statusForm}>
+                                    <div className={styles.statusField}>
+                                        <Select value={status} onChange={(event) => setStatus(event.target.value)} aria-label={t('Status')}>
+                                            {allowedStatuses.map((option) => (
+                                                <option key={option.value} value={option.value}>
+                                                    {t(backendOrderStatusLabel(option.value, t))}
+                                                </option>
+                                            ))}
+                                        </Select>
+                                    </div>
+                                    <Button type="button" variant="primary" onClick={submitStatus}>
+                                        {t('Update')}
+                                    </Button>
                                 </div>
-                                <Button type="button" variant="primary" onClick={handleUpdateStatus} loading={loading}>
-                                    {t('Update')}
-                                </Button>
-                            </div>
+                            )}
+                            {errors.status && <p className={styles.cellMeta}>{errors.status}</p>}
                         </div>
                     </Card>
 
-                    <div>
-                        <Button asChild variant="secondary">
-                            <Link href="/seller/orders">{t('Back to Orders')}</Link>
-                        </Button>
-                    </div>
+                    <Card variant="flat" padding="md">
+                        <div className={styles.panelBody}>
+                            <div className={styles.sectionHead}>
+                                <h2 className={styles.sectionTitle}>
+                                    <Truck aria-hidden="true" className={styles.sectionIcon} />
+                                    {t('Shipment')}
+                                </h2>
+                            </div>
+
+                            {shipping ? (
+                                <div className={styles.stack}>
+                                    <dl className={styles.detailList}>
+                                        <div className={styles.detailLine}>
+                                            <dt>{t('Carrier')}</dt>
+                                            <dd className={styles.detailValue}>{shipping.provider_label}</dd>
+                                        </div>
+                                        <div className={styles.detailLine}>
+                                            <dt>{t('Tracking number')}</dt>
+                                            <dd className={styles.detailValue}>{shipping.tracking_number}</dd>
+                                        </div>
+                                        <div className={styles.detailLine}>
+                                            <dt>{t('Status')}</dt>
+                                            <dd className={styles.detailValue}>{shipping.status_label}</dd>
+                                        </div>
+                                    </dl>
+
+                                    {nextShippingStatuses.length > 0 && (
+                                        <div className={styles.statusForm}>
+                                            <div className={styles.statusField}>
+                                                <Select
+                                                    value={shippingStatus}
+                                                    onChange={(event) => setShippingStatus(event.target.value)}
+                                                    aria-label={t('Shipping status')}
+                                                >
+                                                    <option value="">{t('Update shipping status')}</option>
+                                                    {nextShippingStatuses.map((value) => (
+                                                        <option key={value} value={value}>
+                                                            {SHIPPING_LABELS[value] ?? value}
+                                                        </option>
+                                                    ))}
+                                                </Select>
+                                            </div>
+                                            <Button type="button" variant="primary" onClick={submitShippingStatus}>
+                                                {t('Update')}
+                                            </Button>
+                                        </div>
+                                    )}
+
+                                    {shipping.history.length > 0 && (
+                                        <ul className={styles.historyList}>
+                                            {shipping.history.map((entry, index) => (
+                                                <li key={`${entry.status}-${index}`} className={styles.historyItem}>
+                                                    <span className={styles.cellTitle}>{entry.label}</span>
+                                                    <span className={styles.historyTime}>{formatDateTime(entry.at)}</span>
+                                                </li>
+                                            ))}
+                                        </ul>
+                                    )}
+                                </div>
+                            ) : canHandover ? (
+                                <div className={styles.stack}>
+                                    <FormField label={t('Carrier')} htmlFor="seller-carrier">
+                                        <Select id="seller-carrier" value={provider} onChange={(event) => setProvider(event.target.value)}>
+                                            {Object.entries(providers).map(([value, label]) => (
+                                                <option key={value} value={value}>
+                                                    {label}
+                                                </option>
+                                            ))}
+                                        </Select>
+                                    </FormField>
+                                    {provider === 'other' && (
+                                        <FormField label={t('Carrier name')} htmlFor="seller-carrier-name">
+                                            <Input
+                                                id="seller-carrier-name"
+                                                value={providerName}
+                                                onChange={(event) => setProviderName(event.target.value)}
+                                            />
+                                        </FormField>
+                                    )}
+                                    <FormField label={t('Tracking number')} htmlFor="seller-tracking" error={errors.tracking_number}>
+                                        <Input id="seller-tracking" value={tracking} onChange={(event) => setTracking(event.target.value)} />
+                                    </FormField>
+                                    <Button type="button" variant="primary" onClick={submitHandover}>
+                                        {t('Hand over to carrier')}
+                                    </Button>
+                                </div>
+                            ) : (
+                                <p className={styles.cellMeta}>{t('Current status cannot be handed over.')}</p>
+                            )}
+                        </div>
+                    </Card>
                 </div>
             </div>
         </WorkspaceLayout>

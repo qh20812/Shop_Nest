@@ -182,6 +182,7 @@ export default function Index() {
 
     const categoryItems: CategoryItem[] = categories.slice(0, 6).map((category) => ({
         id: category.id,
+        slug: category.slug,
         name: category.name,
         imageUrl: normalizeImage(category.image_url, ''),
     }));

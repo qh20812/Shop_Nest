@@ -1,6 +1,8 @@
 import { AlertTriangle, CheckCircle2, Info, X, XCircle } from 'lucide-react';
 import * as React from 'react';
 
+import { tGlobal } from '@/lib/i18n';
+
 export type ToastTone = 'success' | 'error' | 'warning' | 'info';
 
 export type ToastAction = {
@@ -28,6 +30,16 @@ export type ToastInput = {
     duration?: number;
     action?: ToastAction;
 };
+
+const DEFAULT_DURATIONS: Record<ToastTone, number> = {
+    success: 4_500,
+    info: 4_500,
+    warning: 6_000,
+    error: 8_000,
+};
+
+const MAX_TOASTS = 3;
+const EXIT_DURATION = 140;
 
 let toastItems: ToastItem[] = [];
 const listeners = new Set<() => void>();
@@ -88,7 +100,7 @@ export function toast(input: ToastInput): string {
         action: input.action,
     };
 
-    toastItems = [...toastItems, item];
+    toastItems = [...toastItems, item].slice(-MAX_TOASTS);
     emit();
 
     return item.id;
@@ -133,22 +145,93 @@ type ToastProps = {
 
 export function Toast({ item, onClose }: ToastProps) {
     const Icon = toneIcons[item.tone];
+    const duration = item.duration ?? DEFAULT_DURATIONS[item.tone];
 
-    React.useEffect(() => {
-        if (item.duration === 0) {
+    const [paused, setPaused] = React.useState(false);
+    const [closing, setClosing] = React.useState(false);
+    const remainingRef = React.useRef(duration);
+    const startedAtRef = React.useRef(0);
+    const timerRef = React.useRef<number | null>(null);
+    const exitTimerRef = React.useRef<number | null>(null);
+
+    const clearTimer = React.useCallback(() => {
+        if (timerRef.current !== null) {
+            window.clearTimeout(timerRef.current);
+            timerRef.current = null;
+        }
+    }, []);
+
+    const requestClose = React.useCallback(() => {
+        if (closing) {
             return;
         }
 
-        const timeout = window.setTimeout(() => onClose(item.id), item.duration ?? 5_000);
+        setClosing(true);
+        clearTimer();
+        exitTimerRef.current = window.setTimeout(() => onClose(item.id), EXIT_DURATION);
+    }, [clearTimer, closing, item.id, onClose]);
 
-        return () => window.clearTimeout(timeout);
-    }, [item.duration, item.id, onClose]);
+    React.useEffect(() => {
+        if (duration <= 0 || closing) {
+            return;
+        }
+
+        if (paused) {
+            clearTimer();
+            remainingRef.current = Math.max(0, remainingRef.current - (Date.now() - startedAtRef.current));
+
+            return;
+        }
+
+        startedAtRef.current = Date.now();
+        timerRef.current = window.setTimeout(requestClose, remainingRef.current);
+
+        return clearTimer;
+    }, [clearTimer, closing, duration, paused, requestClose]);
+
+    React.useEffect(() => {
+        return () => {
+            clearTimer();
+
+            if (exitTimerRef.current !== null) {
+                window.clearTimeout(exitTimerRef.current);
+            }
+        };
+    }, [clearTimer]);
+
+    const handleBlur = (event: React.FocusEvent<HTMLDivElement>) => {
+        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+            setPaused(false);
+        }
+    };
+
+    const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+        if (event.key === 'Escape') {
+            event.preventDefault();
+            requestClose();
+        }
+    };
 
     return (
-        <div role="status" aria-live="polite" data-slot="toast" className="sn-toast">
-            <span data-tone={item.tone} className="sn-toast__icon">
+        <div
+            role={item.tone === 'error' ? 'alert' : 'status'}
+            aria-live={item.tone === 'error' ? 'assertive' : 'polite'}
+            aria-atomic="true"
+            tabIndex={-1}
+            data-slot="toast"
+            data-tone={item.tone}
+            data-state={closing ? 'closed' : 'open'}
+            className="sn-toast"
+            onMouseEnter={() => setPaused(true)}
+            onMouseLeave={() => setPaused(false)}
+            onFocusCapture={() => setPaused(true)}
+            onBlurCapture={handleBlur}
+            onKeyDown={handleKeyDown}
+        >
+            <span className="sn-toast__icon">
                 <Icon aria-hidden="true" />
             </span>
+
             <div className="sn-toast__body">
                 <span className="sn-toast__title">{item.title}</span>
                 {item.description && <span className="sn-toast__description">{item.description}</span>}
@@ -158,16 +241,30 @@ export function Toast({ item, onClose }: ToastProps) {
                         className="sn-toast__action"
                         onClick={() => {
                             item.action?.onClick();
-                            onClose(item.id);
+                            requestClose();
                         }}
                     >
                         {item.action.label}
                     </button>
                 )}
             </div>
-            <button type="button" aria-label="Đóng thông báo" className="sn-toast__close" onClick={() => onClose(item.id)}>
+
+            <button type="button" aria-label={tGlobal('Close notification')} className="sn-toast__close" onClick={requestClose}>
                 <X aria-hidden="true" />
             </button>
+
+            {duration > 0 && !closing ? (
+                <span aria-hidden="true" className="sn-toast__progress">
+                    <span
+                        className="sn-toast__progressBar"
+                        data-tone={item.tone}
+                        style={{
+                            animationDuration: `${duration}ms`,
+                            animationPlayState: paused ? 'paused' : 'running',
+                        }}
+                    />
+                </span>
+            ) : null}
         </div>
     );
 }
@@ -180,10 +277,13 @@ export function Toaster() {
     }
 
     return (
-        <div aria-label="Thông báo" className="sn-toaster">
-            {items.map((item) => (
-                <Toast key={item.id} item={item} onClose={dismissToast} />
-            ))}
+        <div aria-label={tGlobal('Notifications')} className="sn-toaster">
+            {items
+                .slice()
+                .reverse()
+                .map((item) => (
+                    <Toast key={item.id} item={item} onClose={dismissToast} />
+                ))}
         </div>
     );
 }

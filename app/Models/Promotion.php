@@ -164,8 +164,8 @@ class Promotion extends Model
     public function isActive(): bool
     {
         return $this->is_active
-            && $this->start_date <= now()
-            && $this->end_date >= now();
+            && (! $this->start_date || $this->start_date <= now())
+            && (! $this->end_date || $this->end_date >= now());
     }
 
     /**

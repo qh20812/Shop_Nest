@@ -1,0 +1,276 @@
+/* Hallmark · component: category directory · genre: editorial · theme: project glass · states: 8 · contrast: pass · v2.0.0 */
+/* Hallmark · categories read as a ledger of names and counts; only the category image earns a soft media card. */
+.page {
+    padding-block: var(--sn-space-8) var(--sn-space-10);
+}
+
+.directory {
+    margin-top: var(--sn-space-8);
+}
+
+.group {
+    padding-block: var(--sn-space-6);
+}
+
+.group + .group {
+    border-top: 1px solid var(--sn-color-border);
+}
+
+.groupHead {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--sn-space-3);
+}
+
+.groupIdentity {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    gap: var(--sn-space-3);
+    color: inherit;
+    text-decoration: none;
+}
+
+.groupMedia {
+    display: flex;
+    width: 3.5rem;
+    height: 3.5rem;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    border: 1px solid var(--sn-glass-hairline);
+    border-radius: var(--sn-radius-media);
+    background: var(--sn-color-surface-sunken);
+}
+
+.groupImage {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.groupIcon {
+    width: 1.5rem;
+    height: 1.5rem;
+    color: var(--sn-color-text-muted);
+}
+
+.groupLabel {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.groupTitle {
+    color: var(--sn-color-text);
+    font-size: var(--sn-text-lg);
+    font-weight: var(--sn-weight-semibold);
+    line-height: var(--sn-leading-snug);
+    transition: color var(--sn-dur-fast) var(--sn-ease-standard);
+}
+
+.groupIdentity:hover .groupTitle {
+    color: var(--sn-color-accent-text);
+}
+
+.groupMeta {
+    color: var(--sn-color-text-muted);
+    font-family: var(--sn-font-numeric);
+    font-size: var(--sn-text-xs);
+}
+
+.groupAction {
+    color: var(--sn-color-text-muted);
+    font-size: var(--sn-text-sm);
+    text-decoration: none;
+    transition: color var(--sn-dur-fast) var(--sn-ease-standard);
+}
+
+.groupAction:hover {
+    color: var(--sn-color-accent-text);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.groupDescription {
+    max-width: 65ch;
+    margin-top: var(--sn-space-3);
+    color: var(--sn-color-text-muted);
+    font-size: var(--sn-text-sm);
+    line-height: var(--sn-leading-relaxed);
+}
+
+.childGrid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--sn-space-2);
+    margin-top: var(--sn-space-4);
+}
+
+.childLink {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--sn-space-3);
+    padding: var(--sn-space-3) var(--sn-space-4);
+    border: 1px solid var(--sn-color-border);
+    border-radius: var(--sn-radius-lg);
+    color: var(--sn-color-text);
+    text-decoration: none;
+    transition:
+        border-color var(--sn-dur-fast) var(--sn-ease-standard),
+        background-color var(--sn-dur-fast) var(--sn-ease-standard);
+}
+
+.childLink:hover {
+    border-color: var(--sn-color-border-strong);
+    background: var(--sn-color-surface-sunken);
+}
+
+.childName {
+    font-size: var(--sn-text-sm);
+    font-weight: var(--sn-weight-medium);
+}
+
+.childCount {
+    color: var(--sn-color-text-muted);
+    font-family: var(--sn-font-numeric);
+    font-size: var(--sn-text-xs);
+    white-space: nowrap;
+}
+
+.hero {
+    margin-top: var(--sn-space-4);
+}
+
+.heroGrid {
+    display: grid;
+    gap: var(--sn-space-6);
+    align-items: end;
+    margin-top: var(--sn-space-4);
+}
+
+.heroCopy {
+    min-width: 0;
+}
+
+.heroDescription {
+    max-width: 65ch;
+    margin-top: var(--sn-space-3);
+    line-height: var(--sn-leading-relaxed);
+}
+
+.heroMeta {
+    margin-top: var(--sn-space-3);
+    color: var(--sn-color-text-muted);
+    font-family: var(--sn-font-numeric);
+    font-size: var(--sn-text-sm);
+}
+
+.childNav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--sn-space-2);
+    margin-top: var(--sn-space-4);
+}
+
+.childChip {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--sn-space-2);
+    padding: var(--sn-space-1) var(--sn-space-3);
+    border: 1px solid var(--sn-color-border);
+    border-radius: var(--sn-radius-pill);
+    color: var(--sn-color-text);
+    font-size: var(--sn-text-sm);
+    text-decoration: none;
+    transition:
+        border-color var(--sn-dur-fast) var(--sn-ease-standard),
+        color var(--sn-dur-fast) var(--sn-ease-standard);
+}
+
+.childChip:hover {
+    border-color: var(--sn-color-accent);
+    color: var(--sn-color-accent-text);
+}
+
+.childChipCount {
+    color: var(--sn-color-text-muted);
+    font-family: var(--sn-font-numeric);
+    font-size: var(--sn-text-2xs);
+}
+
+.heroMedia {
+    overflow: hidden;
+    aspect-ratio: 16 / 9;
+    padding: var(--sn-space-2);
+    border: 1px solid var(--sn-glass-hairline);
+    border-radius: var(--sn-radius-card);
+    background: var(--sn-glass-control);
+    box-shadow:
+        inset 0 1px 0 var(--sn-glass-highlight),
+        var(--sn-shadow-card);
+}
+
+.heroImage {
+    width: 100%;
+    height: 100%;
+    border-radius: var(--sn-radius-media);
+    object-fit: cover;
+}
+
+.sortRow {
+    display: flex;
+    justify-content: flex-end;
+}
+
+.sortField {
+    width: 100%;
+}
+
+@media (min-width: 640px) {
+    .childGrid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .sortField {
+        width: 13rem;
+    }
+}
+
+@media (min-width: 768px) {
+    .childGrid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+@media (min-width: 1024px) {
+    .page {
+        padding-block: var(--sn-space-10) var(--sn-space-12);
+    }
+
+    .directory {
+        margin-top: var(--sn-space-10);
+    }
+
+    .heroGrid[data-has-media='true'] {
+        grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+    }
+
+    .childGrid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .groupTitle,
+    .groupAction,
+    .childLink,
+    .childChip {
+        transition: none;
+    }
+}

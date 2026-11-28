@@ -1,10 +1,9 @@
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo } from 'react';
 
 import PromotionForm, { type PromotionFormData } from '@/components/admin/promotions/PromotionForm';
 import PromotionStatusBadge from '@/components/admin/promotions/PromotionStatusBadge';
 import type { PromotionSeller } from '@/components/admin/promotions/promotion-display';
-import Toast from '@/components/admin/users/Toast';
 import { PageHeader } from '@/components/layout/PageHeader';
 import WorkspaceLayout from '@/components/layout/WorkspaceLayout';
 import { Button } from '@/components/ui/button';
@@ -53,7 +52,6 @@ interface PageProps {
     products: ProductOption[];
     categories: CategoryOption[];
     promotionTypes: Record<string, string>;
-    flash?: { success?: string; error?: string };
     [key: string]: unknown;
 }
 
@@ -80,17 +78,7 @@ const formatDateInput = (value: string) => {
 
 export default function Edit() {
     const { t } = useTranslation();
-    const { promotion, products = [], categories = [], promotionTypes = {}, flash } = usePage<PageProps>().props;
-
-    const [toast, setToast] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
-
-    useEffect(() => {
-        if (flash?.success) {
-            setToast({ type: 'success', message: flash.success });
-        } else if (flash?.error) {
-            setToast({ type: 'error', message: flash.error });
-        }
-    }, [flash?.success, flash?.error]);
+    const { promotion, products = [], categories = [], promotionTypes = {} } = usePage<PageProps>().props;
 
     const selectedProductIds = useMemo(() => promotion.products.map((product) => product.product_id), [promotion.products]);
     const selectedCategoryIds = useMemo(() => promotion.categories.map((category) => category.category_id), [promotion.categories]);
@@ -119,8 +107,6 @@ export default function Edit() {
     return (
         <WorkspaceLayout>
             <Head title={`${t('Edit Promotion')} - ${promotion.name}`} />
-
-            {toast && <Toast type={toast.type} message={toast.message} onClose={() => setToast(null)} />}
 
             <div className={adminStyles.stack}>
                 <PageHeader

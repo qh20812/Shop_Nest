@@ -20,14 +20,15 @@ class ShippingDetailSeeder extends Seeder
         }
 
         foreach ($orders as $order) {
-            // Map order status to shipping status (integers)
+            // Map order status to shipping status (named states).
             $shippingStatus = match ($order->status->value) {
-                'pending_confirmation', 'processing' => 1, // Pending
-                'pending_assignment', 'assigned_to_shipper' => 2, // In transit
-                'delivering' => 3, // Out for delivery
-                'delivered', 'completed' => 4, // Delivered
-                'cancelled', 'returned' => 5, // Cancelled/Returned
-                default => 1
+                'pending_confirmation', 'processing' => 'pending',
+                'pending_assignment' => 'pending',
+                'assigned_to_shipper' => 'in_transit',
+                'delivering' => 'out_for_delivery',
+                'delivered', 'completed' => 'delivered',
+                'cancelled', 'returned' => 'cancelled',
+                default => 'pending'
             };
 
             ShippingDetail::create([

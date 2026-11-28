@@ -1,62 +1,80 @@
+/* Hallmark · component: toast · genre: editorial · theme: project glass · states: 8 · contrast: pass · v2.0.0 */
+/* Hallmark · toast is floating chrome: one glass menu surface, tone rule, no blur. */
 /*
- * Bảng Hiệu — feedback: toast stack and toast card.
- * Tone is expressed with `data-tone`, mapped to success / danger / warning / accent.
+ * Bảng Hiệu - feedback: toast stack and toast card.
+ * Toast is floating chrome: glass menu surface, tone rule, no blur.
  */
 
 @layer sn-components {
     .sn-toaster {
         position: fixed;
+        top: calc(var(--sn-header-stuck) + var(--sn-space-3));
         right: var(--sn-space-4);
-        bottom: var(--sn-space-4);
-        left: var(--sn-space-4);
+        left: auto;
         z-index: var(--sn-z-toast);
         display: flex;
+        width: min(24rem, calc(100vw - var(--sn-space-8)));
         flex-direction: column;
-        gap: var(--sn-space-3);
+        gap: var(--sn-space-2);
+        pointer-events: none;
     }
 
     .sn-toast {
+        position: relative;
         display: flex;
         width: 100%;
         align-items: flex-start;
         gap: var(--sn-space-3);
+        overflow: hidden;
         padding: var(--sn-space-4);
-        border: 1px solid var(--sn-color-border);
-        border-radius: var(--sn-radius-lg);
-        background: var(--sn-color-surface);
+        border: 1px solid var(--sn-glass-hairline);
+        border-radius: var(--sn-radius-menu);
+        background: var(--sn-glass-menu);
+        box-shadow:
+            inset 0 1px 0 var(--sn-glass-highlight),
+            var(--sn-shadow-overlay);
         color: var(--sn-color-text);
-        box-shadow: var(--sn-shadow-overlay);
+        pointer-events: auto;
         animation: sn-toast-in var(--sn-dur-base) var(--sn-ease-out);
+        transition:
+            opacity var(--sn-dur-fast) var(--sn-ease-standard),
+            transform var(--sn-dur-fast) var(--sn-ease-standard);
+    }
+
+    .sn-toast[data-state='closed'] {
+        opacity: 0;
+        transform: translateY(calc(var(--sn-space-2) * -1));
+    }
+
+    .sn-toast::before {
+        content: '';
+        position: absolute;
+        inset-inline: 0;
+        top: 0;
+        height: 2px;
+        background: var(--sn-color-accent);
+    }
+
+    .sn-toast[data-tone='success']::before {
+        background: var(--sn-color-success);
+    }
+
+    .sn-toast[data-tone='error']::before {
+        background: var(--sn-color-danger);
+    }
+
+    .sn-toast[data-tone='warning']::before {
+        background: var(--sn-color-warning);
     }
 
     .sn-toast__icon {
         display: flex;
-        width: 2.25rem;
-        height: 2.25rem;
+        width: 1.25rem;
+        height: 1.25rem;
         flex-shrink: 0;
         align-items: center;
         justify-content: center;
-        border-radius: var(--sn-radius-md);
-    }
-
-    .sn-toast__icon[data-tone='success'] {
-        background: var(--sn-color-success-wash);
-        color: var(--sn-color-success-text);
-    }
-
-    .sn-toast__icon[data-tone='error'] {
-        background: var(--sn-color-danger-wash);
-        color: var(--sn-color-danger-text);
-    }
-
-    .sn-toast__icon[data-tone='warning'] {
-        background: var(--sn-color-warning-wash);
-        color: var(--sn-color-warning-text);
-    }
-
-    .sn-toast__icon[data-tone='info'] {
-        background: var(--sn-color-accent-wash);
-        color: var(--sn-color-accent-text);
+        color: var(--sn-color-text-muted);
     }
 
     .sn-toast__icon svg {
@@ -104,6 +122,10 @@
         color: var(--sn-color-accent-hover);
     }
 
+    .sn-toast__action:active {
+        transform: translateY(1px);
+    }
+
     .sn-toast__action:focus-visible {
         outline: 2px solid var(--sn-color-focus);
         outline-offset: 2px;
@@ -118,7 +140,7 @@
         justify-content: center;
         padding: 0;
         border: 0;
-        border-radius: var(--sn-radius-sm);
+        border-radius: var(--sn-radius-item);
         background: transparent;
         color: var(--sn-color-text-muted);
         cursor: pointer;
@@ -128,8 +150,12 @@
     }
 
     .sn-toast__close:hover {
-        background: var(--sn-color-surface-sunken);
+        background: var(--sn-glass-hover);
         color: var(--sn-color-text);
+    }
+
+    .sn-toast__close:active {
+        background: var(--sn-glass-press);
     }
 
     .sn-toast__close:focus-visible {
@@ -142,19 +168,68 @@
         height: var(--sn-icon-sm);
     }
 
-    @media (min-width: 40rem) {
+    .sn-toast__progress {
+        position: absolute;
+        inset-inline: 0;
+        bottom: 0;
+        height: 2px;
+    }
+
+    .sn-toast__progressBar {
+        display: block;
+        width: 100%;
+        height: 100%;
+        background: var(--sn-color-accent);
+        transform-origin: left center;
+        animation-name: sn-toast-progress;
+        animation-timing-function: linear;
+        animation-fill-mode: forwards;
+    }
+
+    .sn-toast__progressBar[data-tone='success'] {
+        background: var(--sn-color-success);
+    }
+
+    .sn-toast__progressBar[data-tone='error'] {
+        background: var(--sn-color-danger);
+    }
+
+    .sn-toast__progressBar[data-tone='warning'] {
+        background: var(--sn-color-warning);
+    }
+
+    @media (max-width: 39.9375rem) {
         .sn-toaster {
-            right: var(--sn-space-6);
-            bottom: var(--sn-space-6);
-            left: auto;
-            width: var(--sn-chat-panel);
+            top: calc(var(--sn-header-stuck) + var(--sn-space-2));
+            right: var(--sn-space-4);
+            left: var(--sn-space-4);
+            width: auto;
+        }
+    }
+
+    @media (prefers-reduced-transparency: reduce) {
+        .sn-toast {
+            background: var(--sn-color-surface);
+        }
+    }
+
+    @media (forced-colors: active) {
+        .sn-toast {
+            border-color: CanvasText;
+            background: Canvas;
+            color: CanvasText;
+        }
+
+        .sn-toast::before,
+        .sn-toast__progressBar {
+            background: CanvasText;
         }
     }
 
     @keyframes sn-toast-in {
         from {
             opacity: 0;
-            transform: translateY(var(--sn-space-3));
+            transform: translateY(calc(var(--sn-space-2) * -1));
         }
 
         to {
@@ -163,8 +238,23 @@
         }
     }
 
+    @keyframes sn-toast-progress {
+        from {
+            transform: scaleX(1);
+        }
+
+        to {
+            transform: scaleX(0);
+        }
+    }
+
     @media (prefers-reduced-motion: reduce) {
         .sn-toast {
+            animation: none;
+            transition: none;
+        }
+
+        .sn-toast__progressBar {
             animation: none;
         }
     }

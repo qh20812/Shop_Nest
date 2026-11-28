@@ -9,7 +9,6 @@ import { Card } from '@/components/ui/card';
 import { FormField } from '@/components/ui/form-field';
 import { IconButton } from '@/components/ui/icon-button';
 import Input from '@/components/ui/input';
-import { useToast } from '@/components/ui/toast';
 import { cx } from '@/lib/cx';
 
 import SettingsTabs from './SettingsTabs';
@@ -46,7 +45,6 @@ interface SettingsProfileForm {
 
 export default function SettingsProfile() {
     const { user } = usePage<PageProps>().props;
-    const { success } = useToast();
     const [avatarPreview, setAvatarPreview] = React.useState<string | null>(null);
     const fileInputRef = React.useRef<HTMLInputElement | null>(null);
 
@@ -84,7 +82,6 @@ export default function SettingsProfile() {
             forceFormData: true,
             preserveScroll: true,
             onSuccess: () => {
-                success('Đã cập nhật hồ sơ');
                 setAvatarPreview(null);
             },
         });

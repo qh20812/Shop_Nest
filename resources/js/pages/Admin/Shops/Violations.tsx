@@ -1,18 +1,20 @@
-import { Head, router, usePage } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import { AlertTriangle, Filter } from 'lucide-react';
 import { useMemo, useState } from 'react';
 
+import { PageHeader } from '@/components/layout/PageHeader';
 import WorkspaceLayout from '@/components/layout/WorkspaceLayout';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import DataTable from '@/components/ui/data-table';
-import Header from '@/components/ui/header';
+import FormField from '@/components/ui/form-field';
 import Pagination from '@/components/ui/pagination';
 import { Select } from '@/components/ui/select';
-import { formatDateTime } from '@/lib/format';
+import { cx } from '@/lib/cx';
+import { formatDateTime, formatNumber } from '@/lib/format';
 import { useTranslation } from '@/lib/i18n';
 
-import styles from '@/components/admin/admin.module.css';
+import styles from './Shops.module.css';
 
 interface ShopSummary {
     id: number;
@@ -37,6 +39,9 @@ interface PageProps extends Record<string, unknown> {
     violations: {
         data: Violation[];
         links: Array<{ url: string | null; label: string; active: boolean }>;
+        total?: number;
+        from?: number | null;
+        to?: number | null;
     };
     filters: { status?: string; severity?: string };
 }
@@ -66,12 +71,18 @@ export default function Violations() {
         router.get(`/admin/shops/${shop.id}/violations`, { status: status || undefined, severity: severity || undefined }, { preserveState: true });
     };
 
+    const resetFilters = () => {
+        setStatus('');
+        setSeverity('');
+        router.get(`/admin/shops/${shop.id}/violations`, {}, { preserveState: true });
+    };
+
     const columns = useMemo(
         () => [
             {
                 key: 'type',
                 header: t('Violation Type'),
-                cell: (violation: Violation) => <span className={styles.cellTitle}>{violation.violation_type || '-'}</span>,
+                cell: (violation: Violation) => <span className={styles.shopName}>{violation.violation_type || '-'}</span>,
             },
             {
                 key: 'severity',
@@ -81,7 +92,7 @@ export default function Violations() {
             {
                 key: 'description',
                 header: t('Description'),
-                cell: (violation: Violation) => <span className={styles.brandMeta}>{violation.description}</span>,
+                cell: (violation: Violation) => <span className={styles.muted}>{violation.description}</span>,
             },
             {
                 key: 'status',
@@ -110,67 +121,83 @@ export default function Violations() {
         [t],
     );
 
+    const total = violations.total ?? 0;
+    const rangeLabel =
+        total > 0 ? `${formatNumber(violations.from ?? 0)}-${formatNumber(violations.to ?? 0)} / ${formatNumber(total)}` : formatNumber(0);
+    const hasFilters = Boolean(filters.status || filters.severity);
+
     return (
         <WorkspaceLayout>
             <Head title={`${shopName} - ${t('Violations')}`} />
 
-            <Header
-                title={t('Violations')}
-                breadcrumbs={[
-                    { label: t('Dashboard'), href: '/admin/dashboard' },
-                    { label: t('Shops'), href: '/admin/shops' },
-                    { label: shopName, href: `/admin/shops/${shop.id}` },
-                    { label: t('Violations'), href: `/admin/shops/${shop.id}/violations`, active: true },
-                ]}
-            />
+            <div className={styles.page}>
+                <PageHeader
+                    breadcrumbs={[
+                        { label: t('Dashboard'), href: '/admin/dashboard' },
+                        { label: t('Shops'), href: '/admin/shops' },
+                        { label: shopName, href: `/admin/shops/${shop.id}` },
+                        { label: t('Violations'), current: true },
+                    ]}
+                    title={t('Violations')}
+                    count={formatNumber(total)}
+                    description={shopName}
+                    actions={
+                        <Button asChild variant="secondary" size="sm">
+                            <Link href={`/admin/shops/${shop.id}`}>{t('Back to Shop')}</Link>
+                        </Button>
+                    }
+                />
 
-            <section className={`${styles.filterSection} sn-glass-surface`}>
-                <div className={styles.sectionHead}>
-                    <h2 className={styles.sectionTitle}>
-                        <Filter aria-hidden="true" className={styles.sectionIcon} />
-                        {t('Filters')}
-                    </h2>
-                </div>
-
-                <div className={styles.filterRow}>
-                    <div className={styles.filterField}>
-                        <span className={styles.filterLabel}>{t('Status')}</span>
-                        <Select value={status} onChange={(event) => setStatus(event.target.value)} aria-label={t('Status')} surface="glass">
+                <form
+                    className={cx(styles.filters, 'sn-glass-surface')}
+                    aria-label={t('Filters')}
+                    onSubmit={(event) => {
+                        event.preventDefault();
+                        applyFilters();
+                    }}
+                >
+                    <FormField className={styles.filterField} label={t('Status')} htmlFor="violation-status-filter">
+                        <Select id="violation-status-filter" value={status} onChange={(event) => setStatus(event.target.value)} surface="glass">
                             <option value="">{t('All')}</option>
                             <option value="open">{t('Open')}</option>
                             <option value="resolved">{t('Resolved')}</option>
                             <option value="dismissed">{t('Dismissed')}</option>
                         </Select>
-                    </div>
+                    </FormField>
 
-                    <div className={styles.filterField}>
-                        <span className={styles.filterLabel}>{t('Severity')}</span>
-                        <Select value={severity} onChange={(event) => setSeverity(event.target.value)} aria-label={t('Severity')} surface="glass">
+                    <FormField className={styles.filterField} label={t('Severity')} htmlFor="violation-severity-filter">
+                        <Select id="violation-severity-filter" value={severity} onChange={(event) => setSeverity(event.target.value)} surface="glass">
                             <option value="">{t('All')}</option>
                             <option value="low">{t('Low')}</option>
                             <option value="medium">{t('Medium')}</option>
                             <option value="high">{t('High')}</option>
                             <option value="critical">{t('Critical')}</option>
                         </Select>
-                    </div>
+                    </FormField>
 
                     <div className={styles.filterActions}>
-                        <Button type="button" variant="primary" onClick={applyFilters}>
+                        <Button type="button" variant="secondary" onClick={resetFilters}>
+                            {t('Reset')}
+                        </Button>
+                        <Button type="submit" variant="primary" leftIcon={Filter}>
                             {t('Apply')}
                         </Button>
                     </div>
+                </form>
+
+                <div className={styles.table}>
+                    <DataTable
+                        columns={columns}
+                        data={violations.data}
+                        headerTitle={t('Shop Violations')}
+                        headerIcon={AlertTriangle}
+                        headerMeta={rangeLabel}
+                        emptyMessage={hasFilters ? t('No violations match the filters.') : t('No violations recorded')}
+                    />
                 </div>
-            </section>
 
-            <DataTable
-                columns={columns}
-                data={violations.data}
-                headerTitle={t('Shop Violations')}
-                headerIcon={AlertTriangle}
-                emptyMessage={t('No violations recorded')}
-            />
-
-            <Pagination links={violations.links} filters={{ status, severity }} />
+                <Pagination links={violations.links} filters={{ status, severity }} />
+            </div>
         </WorkspaceLayout>
     );
 }

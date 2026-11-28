@@ -1,8 +1,6 @@
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
-import { useEffect, useState } from 'react';
 
 import PromotionForm, { type PromotionFormData } from '@/components/admin/promotions/PromotionForm';
-import Toast from '@/components/admin/users/Toast';
 import { PageHeader } from '@/components/layout/PageHeader';
 import WorkspaceLayout from '@/components/layout/WorkspaceLayout';
 import { Button } from '@/components/ui/button';
@@ -26,20 +24,12 @@ interface PageProps {
     products: Product[];
     categories: Category[];
     promotionTypes: Record<string, string>;
-    flash?: { success?: string; error?: string };
     [key: string]: unknown;
 }
 
 export default function Create() {
     const { t } = useTranslation();
-    const { products = [], categories = [], promotionTypes = {}, flash } = usePage<PageProps>().props;
-    const [toast, setToast] = useState<{ type: 'error'; message: string } | null>(null);
-
-    useEffect(() => {
-        if (flash?.error) {
-            setToast({ type: 'error', message: flash.error });
-        }
-    }, [flash?.error]);
+    const { products = [], categories = [], promotionTypes = {} } = usePage<PageProps>().props;
 
     const firstType = Object.keys(promotionTypes)[0] ?? 'percentage';
 
@@ -67,8 +57,6 @@ export default function Create() {
     return (
         <WorkspaceLayout>
             <Head title={t('Create Promotion')} />
-
-            {toast && <Toast type={toast.type} message={toast.message} onClose={() => setToast(null)} />}
 
             <div className={adminStyles.stack}>
                 <PageHeader

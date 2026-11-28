@@ -30,6 +30,10 @@ class CartService
 
     private const SESSION_GUEST_ITEMS_KEY = 'cart.guest_items';
 
+    private const SESSION_PROMOTION_OPT_OUT_KEY = 'cart.promotion_opt_out';
+
+    private const SESSION_GUEST_PROMOTION_OPT_OUT_KEY = 'cart.guest_promotion_opt_out';
+
     public function __construct(
         private CacheRepository $cache,
         private PromotionEligibilityService $promotionEligibility,
@@ -114,7 +118,7 @@ class CartService
             Log::info('cart_service.guest_cart_cleared');
         }
 
-        $this->removePromotion($user);
+        $this->removePromotion($user, false);
 
         Log::info('cart_service.clear_cart_completed', [
             'user_id' => $user?->id,
@@ -179,22 +183,38 @@ class CartService
             }
         }
 
-        $sessionKey = $user ? self::SESSION_APPLIED_PROMOTION_KEY : self::SESSION_GUEST_PROMOTION_KEY;
-        session([$sessionKey => [
-            'promotion_id' => $promotion->promotion_id,
-            'promotion_code_id' => $promotionCode->promotion_code_id,
-            'code' => $promotionCode->code,
-        ]]);
-
-        // Forget legacy keys if they exist
-        session()->forget('applied_promotion_id');
-        session()->forget('applied_promotion_code_id');
-        session()->forget('applied_promotion_code');
+        $this->rememberPromotion($user, $promotion, $promotionCode);
 
         return $promotion;
     }
 
-    public function removePromotion(?User $user): void
+    /**
+     * Store a promotion without requiring a code. Used by the checkout picker,
+     * which applies public promotions by id.
+     */
+    public function rememberPromotion(?User $user, Promotion $promotion, ?PromotionCode $promotionCode = null): void
+    {
+        $sessionKey = $user ? self::SESSION_APPLIED_PROMOTION_KEY : self::SESSION_GUEST_PROMOTION_KEY;
+
+        session([$sessionKey => [
+            'promotion_id' => $promotion->promotion_id,
+            'promotion_code_id' => $promotionCode?->promotion_code_id,
+            'code' => $promotionCode?->code,
+        ]]);
+
+        session()->forget([
+            'applied_promotion_id',
+            'applied_promotion_code_id',
+            'applied_promotion_code',
+            $this->promotionOptOutKey($user),
+        ]);
+    }
+
+    /**
+     * @param  bool  $optOut  Remember that the shopper removed the promotion so
+     *                        checkout does not auto-apply it again on reload.
+     */
+    public function removePromotion(?User $user, bool $optOut = true): void
     {
         $sessionKey = $user ? self::SESSION_APPLIED_PROMOTION_KEY : self::SESSION_GUEST_PROMOTION_KEY;
         session()->forget($sessionKey);
@@ -202,6 +222,20 @@ class CartService
         session()->forget('applied_promotion_id');
         session()->forget('applied_promotion_code_id');
         session()->forget('applied_promotion_code');
+
+        if ($optOut) {
+            session([$this->promotionOptOutKey($user) => true]);
+        }
+    }
+
+    public function isPromotionOptedOut(?User $user): bool
+    {
+        return (bool) session($this->promotionOptOutKey($user), false);
+    }
+
+    private function promotionOptOutKey(?User $user): string
+    {
+        return $user ? self::SESSION_PROMOTION_OPT_OUT_KEY : self::SESSION_GUEST_PROMOTION_OPT_OUT_KEY;
     }
 
     public function getActivePromotion(?User $user): ?Promotion
@@ -242,7 +276,14 @@ class CartService
 
         $promotionCode = $this->getPromotionCodeById((int) ($payload['promotion_code_id'] ?? 0));
 
-        if (! $promotionCode || ! $promotionCode->is_active) {
+        if ($promotionCode && ! $promotionCode->is_active) {
+            session()->forget($sessionKey);
+
+            return ['promotion' => null, 'code' => null];
+        }
+
+        if (! $promotionCode && $promotion->codes()->where('is_active', true)->exists()) {
+            // A code-only voucher is only valid with the code the shopper entered.
             session()->forget($sessionKey);
 
             return ['promotion' => null, 'code' => null];

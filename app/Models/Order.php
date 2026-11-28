@@ -31,6 +31,8 @@ class Order extends Model
         'status',
         'payment_method',
         'payment_status',
+        'shipped_at',
+        'delivered_at',
         'inventory_reserved_at',
         'inventory_committed_at',
         'shipping_address_id',
@@ -75,6 +77,26 @@ class Order extends Model
     public function shipper(): BelongsTo
     {
         return $this->belongsTo(User::class, 'shipper_id');
+    }
+
+    public function shippingDetail(): HasOne
+    {
+        return $this->hasOne(ShippingDetail::class, 'order_id', 'order_id');
+    }
+
+    public function statusEvents(): HasMany
+    {
+        return $this->hasMany(OrderStatusEvent::class, 'order_id', 'order_id')->orderBy('created_at');
+    }
+
+    public function trackingNumber(): ?string
+    {
+        return $this->shippingDetail?->tracking_number;
+    }
+
+    public function shippingProvider(): ?string
+    {
+        return $this->shippingDetail?->shipping_provider;
     }
 
     /**

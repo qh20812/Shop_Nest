@@ -166,16 +166,10 @@ export default function LoginPage() {
                 </p>
 
                 <div className="sn-auth-page__aside">
-                    <p className="sn-auth-page__aside-text">Bạn là đối tác kinh doanh hoặc vận chuyển?</p>
+                    <p className="sn-auth-page__aside-text">Bạn là đối tác kinh doanh?</p>
                     <div className="sn-auth-page__aside-links">
                         <TextLink href="/register/seller" tone="ink" underline={false}>
                             Bán hàng cùng ShopNest
-                        </TextLink>
-                        <span className="sn-auth-page__aside-sep" aria-hidden="true">
-                            |
-                        </span>
-                        <TextLink href="/register/shipper" tone="ink" underline={false}>
-                            Giao vận đối tác
                         </TextLink>
                     </div>
                 </div>

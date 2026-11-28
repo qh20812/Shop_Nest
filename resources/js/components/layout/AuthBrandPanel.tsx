@@ -70,9 +70,9 @@ export function AuthBrandPanel({ role = 'customer', eyebrow, headline, descripti
                         <Headset aria-hidden="true" className="sn-auth__contact-icon" />
                         1900 6886
                     </a>
-                    <a href="mailto:hotro@shopnest.vn" className="sn-auth__contact-link">
+                    <a href="mailto:support@shopnest.id.vn" className="sn-auth__contact-link">
                         <Mail aria-hidden="true" className="sn-auth__contact-icon" />
-                        hotro@shopnest.vn
+                        support@shopnest.id.vn
                     </a>
                 </div>
             </div>

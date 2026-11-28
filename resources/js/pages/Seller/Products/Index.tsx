@@ -1,19 +1,23 @@
 import ProductInfoCell from '@/components/admin/products/ProductInfoCell';
 import { ConfirmDialog } from '@/components/feedback/ConfirmDialog';
+import { PageHeader } from '@/components/layout/PageHeader';
 import WorkspaceLayout from '@/components/layout/WorkspaceLayout';
-import ActionButtons, { type ActionConfig } from '@/components/ui/action-buttons';
-import { Badge } from '@/components/ui/badge';
-import { DataTable, type DataTableColumn } from '@/components/ui/data-table';
-import FilterPanel from '@/components/ui/filter-panel';
+import { Button } from '@/components/ui/button';
+import { DropdownMenu } from '@/components/ui/dropdown-menu';
+import { IconButton } from '@/components/ui/icon-button';
+import { Input } from '@/components/ui/input';
 import Pagination from '@/components/ui/pagination';
+import { Select } from '@/components/ui/select';
 import StatusBadge from '@/components/ui/status-badge';
+import Table, { type ColumnDef } from '@/components/ui/table';
 import { formatVnd } from '@/lib/format';
 import { useTranslation } from '@/lib/i18n';
-import { Head, router, usePage } from '@inertiajs/react';
-import { Eye, Package, Pencil, Plus, Trash2 } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
+import { Eye, MoreHorizontal, Pencil, Plus, Search, Trash2 } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 
 import styles from '../seller.module.css';
+import page from './Products.module.css';
 
 interface Category {
     category_id: number;
@@ -51,6 +55,10 @@ interface PaginationLink {
 interface PaginatedProducts {
     data: Product[];
     links: PaginationLink[];
+    /** Laravel paginators expose the filtered total at the root, not under meta. */
+    total?: number;
+    from?: number;
+    to?: number;
     meta?: {
         total?: number;
     };
@@ -69,6 +77,8 @@ interface SellerProductsPageProps extends Record<string, unknown> {
     categories: Category[];
     brands: Brand[];
 }
+
+const stockOf = (product: Product) => Number(product.variants_sum_stock_quantity ?? 0);
 
 export default function Index() {
     const { t } = useTranslation();
@@ -103,6 +113,14 @@ export default function Index() {
             },
         );
     }, [brandId, categoryId, search, status]);
+
+    const handleSubmit = useCallback(
+        (event: FormEvent<HTMLFormElement>) => {
+            event.preventDefault();
+            applyFilters();
+        },
+        [applyFilters],
+    );
 
     const getStringValue = useCallback((value: string | Record<string, string> | undefined | null): string => {
         if (!value) return '';
@@ -158,9 +176,9 @@ export default function Index() {
 
     const productData = useMemo(() => products?.data ?? [], [products]);
 
-    const totalProducts = useMemo(() => {
-        return products?.meta?.total ?? productData.length;
-    }, [productData.length, products?.meta?.total]);
+    const totalProducts = products?.total ?? products?.meta?.total ?? productData.length;
+
+    const hasFilters = Boolean(search || categoryId || brandId || status);
 
     const adaptProductForCell = useCallback(
         (product: Product): ProductInfoCellProduct => ({
@@ -171,27 +189,37 @@ export default function Index() {
         [t],
     );
 
-    const productColumns = useMemo<DataTableColumn<Product>[]>(
+    const productColumns = useMemo<ColumnDef<Product>[]>(
         () => [
             {
-                key: 'product_info',
+                key: 'product',
                 header: t('Product'),
-                cell: (product) => <ProductInfoCell product={adaptProductForCell(product)} />,
+                cell: (product) => (
+                    <div className={page.productCell}>
+                        <ProductInfoCell
+                            product={adaptProductForCell(product)}
+                            secondary={getStringValue(product.brand?.name) || t('No Brand')}
+                            href={`/seller/products/${product.product_id}`}
+                        />
+                        <div className={page.mobileMeta}>
+                            <span className={page.mobilePrice}>{getProductPrice(product) ?? t('No variants')}</span>
+                            <StockValue product={product} />
+                            <StatusBadge status={getProductStatus(product.status)} />
+                        </div>
+                    </div>
+                ),
             },
             {
-                key: 'category_name',
+                key: 'category',
                 header: t('Category'),
+                className: page.hideBelow1440,
                 cell: (product) => <span className={styles.cellMeta}>{getStringValue(product.category?.name) || t('No Category')}</span>,
-            },
-            {
-                key: 'brand_name',
-                header: t('Brand'),
-                cell: (product) => <span className={styles.cellMeta}>{getStringValue(product.brand?.name) || t('No Brand')}</span>,
             },
             {
                 key: 'price_range',
                 header: t('Price'),
                 align: 'right',
+                className: page.hideBelow1280,
                 cell: (product) => {
                     const price = getProductPrice(product);
 
@@ -202,52 +230,47 @@ export default function Index() {
                 key: 'stock_quantity',
                 header: t('Stock'),
                 align: 'right',
-                cell: (product) => {
-                    const stock = Number(product.variants_sum_stock_quantity ?? 0);
-
-                    return (
-                        <Badge tone={stock > 0 ? 'success' : 'danger'} size="sm">
-                            {stock.toLocaleString('vi-VN')} {t('units')}
-                        </Badge>
-                    );
-                },
+                className: page.hideBelow1280,
+                cell: (product) => <StockValue product={product} />,
             },
             {
                 key: 'status',
                 header: t('Status'),
+                className: page.hideBelow1280,
                 cell: (product) => <StatusBadge status={getProductStatus(product.status)} />,
             },
             {
                 key: 'actions',
                 header: t('Actions'),
                 align: 'right',
-                cell: (product) => {
-                    const actions: ActionConfig[] = [
-                        {
-                            type: 'link',
-                            href: `/seller/products/${product.product_id}`,
-                            variant: 'primary',
-                            icon: Eye,
-                            label: 'View',
-                        },
-                        {
-                            type: 'link',
-                            href: `/seller/products/${product.product_id}/edit`,
-                            variant: 'primary',
-                            icon: Pencil,
-                            label: 'Edit',
-                        },
-                        {
-                            type: 'button',
-                            onClick: () => setPendingDelete(product),
-                            variant: 'danger',
-                            icon: Trash2,
-                            label: 'Delete',
-                        },
-                    ];
-
-                    return <ActionButtons actions={actions} />;
-                },
+                cell: (product) => (
+                    <DropdownMenu
+                        trigger={
+                            <IconButton label={t('Open actions')} size="sm">
+                                <MoreHorizontal aria-hidden="true" />
+                            </IconButton>
+                        }
+                        items={[
+                            {
+                                label: t('View'),
+                                icon: Eye,
+                                href: `/seller/products/${product.product_id}`,
+                            },
+                            {
+                                label: t('Edit'),
+                                icon: Pencil,
+                                href: `/seller/products/${product.product_id}/edit`,
+                            },
+                            {
+                                label: t('Delete'),
+                                icon: Trash2,
+                                destructive: true,
+                                separatorBefore: true,
+                                onSelect: () => setPendingDelete(product),
+                            },
+                        ]}
+                    />
+                ),
             },
         ],
         [adaptProductForCell, getProductPrice, getProductStatus, getStringValue, t],
@@ -257,77 +280,119 @@ export default function Index() {
         <WorkspaceLayout>
             <Head title={t('Seller Product Management')} />
 
-            <FilterPanel
-                title={t('Product Management')}
-                breadcrumbs={[
-                    { label: t('Dashboard'), href: '/seller/dashboard' },
-                    { label: t('Products'), href: '/seller/products', active: true },
-                ]}
-                reportButtonConfig={{
-                    label: t('Create Product'),
-                    icon: Plus,
-                    onClick: () => router.visit('/seller/products/create'),
-                }}
-                searchConfig={{
-                    value: search,
-                    onChange: setSearch,
-                    placeholder: t('Search by product name or SKU...'),
-                }}
-                filterConfigs={[
-                    {
-                        value: categoryId,
-                        onChange: setCategoryId,
-                        label: t('-- All Categories --'),
-                        options: (categories ?? []).map((category) => ({
-                            value: category.category_id,
-                            label: getStringValue(category.name),
-                        })),
-                    },
-                    {
-                        value: brandId,
-                        onChange: setBrandId,
-                        label: t('-- All Brands --'),
-                        options: (brands ?? []).map((brand) => ({
-                            value: brand.brand_id,
-                            label: getStringValue(brand.name),
-                        })),
-                    },
-                    {
-                        value: status,
-                        onChange: setStatus,
-                        label: t('-- All Statuses --'),
-                        options: [
-                            { value: 'draft', label: t('Draft') },
-                            { value: 'pending_approval', label: t('Pending Approval') },
-                            { value: 'published', label: t('Published') },
-                            { value: 'hidden', label: t('Hidden') },
-                        ],
-                    },
-                ]}
-                onApplyFilters={applyFilters}
-            />
+            <div className={page.page}>
+                <PageHeader
+                    breadcrumbs={[
+                        { label: t('Dashboard'), href: '/seller/dashboard' },
+                        { label: t('Products'), href: '/seller/products', current: true },
+                    ]}
+                    title={t('Product Management')}
+                    count={`${totalProducts.toLocaleString('vi-VN')} ${t('products')}`}
+                    actions={
+                        <Button asChild variant="primary" size="md">
+                            <Link href="/seller/products/create">
+                                <Plus aria-hidden="true" />
+                                <span>{t('Create Product')}</span>
+                            </Link>
+                        </Button>
+                    }
+                />
 
-            <DataTable
-                columns={productColumns}
-                data={productData}
-                headerTitle={`${t('Product List')} (${totalProducts})`}
-                headerIcon={Package}
-                emptyMessage={t('No products found')}
-            />
+                <form onSubmit={handleSubmit}>
+                    <div className={`sn-filter-panel__grid sn-glass-surface ${page.toolbar}`}>
+                        <div className="sn-filter-panel__search">
+                            <Input
+                                type="search"
+                                value={search}
+                                onChange={(event) => setSearch(event.target.value)}
+                                placeholder={t('Name or SKU')}
+                                aria-label={t('Search by product name or SKU...')}
+                                leadingIcon={Search}
+                                surface="glass"
+                            />
+                            <Button type="submit" variant="secondary" size="md" surface="glass">
+                                {t('Search')}
+                            </Button>
+                        </div>
 
-            <Pagination links={products?.links ?? []} />
+                        <div className="sn-filter-panel__field">
+                            <Select
+                                value={categoryId}
+                                onChange={(event) => setCategoryId(event.target.value)}
+                                aria-label={t('Category')}
+                                surface="glass"
+                            >
+                                <option value="">{t('All Categories')}</option>
+                                {(categories ?? []).map((category) => (
+                                    <option key={category.category_id} value={category.category_id}>
+                                        {getStringValue(category.name)}
+                                    </option>
+                                ))}
+                            </Select>
+                        </div>
 
-            <ConfirmDialog
-                open={pendingDelete !== null}
-                onOpenChange={(open) => {
-                    if (!open) setPendingDelete(null);
-                }}
-                title={t('Delete product')}
-                description={`${t('Are you sure you want to delete this product?')} ${pendingDelete ? getStringValue(pendingDelete.name) : ''}`}
-                confirmLabel={t('Delete')}
-                cancelLabel={t('Cancel')}
-                onConfirm={handleDelete}
-            />
+                        <div className="sn-filter-panel__field">
+                            <Select value={brandId} onChange={(event) => setBrandId(event.target.value)} aria-label={t('Brand')} surface="glass">
+                                <option value="">{t('All Brands')}</option>
+                                {(brands ?? []).map((brand) => (
+                                    <option key={brand.brand_id} value={brand.brand_id}>
+                                        {getStringValue(brand.name)}
+                                    </option>
+                                ))}
+                            </Select>
+                        </div>
+
+                        <div className="sn-filter-panel__field">
+                            <Select value={status} onChange={(event) => setStatus(event.target.value)} aria-label={t('Status')} surface="glass">
+                                <option value="">{t('All Statuses')}</option>
+                                <option value="draft">{t('Draft')}</option>
+                                <option value="pending_approval">{t('Pending Approval')}</option>
+                                <option value="published">{t('Published')}</option>
+                                <option value="hidden">{t('Hidden')}</option>
+                            </Select>
+                        </div>
+
+                        {hasFilters && (
+                            <Button asChild variant="ghost" size="md" className={page.clear}>
+                                <Link href="/seller/products">{t('Clear filters')}</Link>
+                            </Button>
+                        )}
+                    </div>
+                </form>
+
+                <div className={page.table}>
+                    <Table columns={productColumns} data={productData} rowKey={(product) => product.product_id} empty={t('No products found')} />
+                </div>
+
+                <Pagination links={products?.links ?? []} />
+
+                <ConfirmDialog
+                    open={pendingDelete !== null}
+                    onOpenChange={(open) => {
+                        if (!open) setPendingDelete(null);
+                    }}
+                    title={t('Delete product')}
+                    description={`${t('Are you sure you want to delete this product?')} ${pendingDelete ? getStringValue(pendingDelete.name) : ''}`}
+                    confirmLabel={t('Delete')}
+                    cancelLabel={t('Cancel')}
+                    onConfirm={handleDelete}
+                />
+            </div>
         </WorkspaceLayout>
+    );
+}
+
+function StockValue({ product }: { product: Product }) {
+    const { t } = useTranslation();
+    const stock = stockOf(product);
+
+    if (stock <= 0) {
+        return <span className={page.stockEmpty}>{t('Out of stock')}</span>;
+    }
+
+    return (
+        <span className={page.stock}>
+            {stock.toLocaleString('vi-VN')} {t('units')}
+        </span>
     );
 }

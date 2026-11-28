@@ -4,7 +4,7 @@ import { Card } from '@/components/ui/card';
 import Header from '@/components/ui/header';
 import PrimaryInput from '@/components/ui/primary-input';
 import RichTextEditor from '@/components/ui/rich-text-editor';
-import { useToast } from '@/Contexts/ToastContext';
+import { useToast } from '@/components/ui/toast';
 import { useTranslation } from '@/lib/i18n';
 import { Head, router, useForm, usePage } from '@inertiajs/react';
 import { Image as ImageIcon, Package, Save, Search, Tag, UploadCloud, X } from 'lucide-react';
@@ -88,7 +88,7 @@ const stripHtml = (value: string) =>
 
 function CreateContent() {
     const { t } = useTranslation();
-    const { success: showSuccess, error: showError, info: showInfo } = useToast();
+    const { error: showError, info: showInfo } = useToast();
 
     const { categories = [], brands = [] } = usePage<SellerProductCreatePageProps>().props;
 
@@ -275,18 +275,12 @@ function CreateContent() {
             form.post('/seller/products', {
                 forceFormData: true,
                 preserveScroll: true,
-                onSuccess: () => {
-                    showSuccess(t('Product created successfully!'));
-                },
-                onError: () => {
-                    showError(t('Please review the highlighted fields.'));
-                },
                 onFinish: () => {
                     form.transform((original) => original);
                 },
             });
         },
-        [form, showSuccess, showError, t],
+        [form, showError, t],
     );
 
     useEffect(() => {

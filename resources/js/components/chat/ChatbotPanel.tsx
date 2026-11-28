@@ -27,6 +27,7 @@ type ChatbotPanelProps = {
     expanded?: boolean;
     onToggleExpanded?: () => void;
     quickReplies?: Array<string | { id?: string; label: string; value?: string }>;
+    embedded?: boolean;
     className?: string;
 };
 
@@ -46,6 +47,7 @@ export function ChatbotPanel({
     expanded = false,
     onToggleExpanded,
     quickReplies,
+    embedded = false,
     className,
 }: ChatbotPanelProps) {
     const { t } = useTranslation();
@@ -76,43 +78,45 @@ export function ChatbotPanel({
 
     return (
         <div className={cx(styles.panel, className)}>
-            <ChatHeader
-                variant="assistant"
-                title={t('ShopNest assistant')}
-                subtitle={t('Online')}
-                online
-                onClose={onClose}
-                onMinimize={onMinimize}
-                actions={
-                    onToggleExpanded || onClearHistory ? (
-                        <>
-                            {onToggleExpanded ? (
-                                <IconButton
-                                    label={t(expanded ? 'Collapse chat' : 'Expand chat')}
-                                    tooltip={t(expanded ? 'Collapse chat' : 'Expand chat')}
-                                    variant="ghost"
-                                    size="sm"
-                                    onClick={onToggleExpanded}
-                                >
-                                    {expanded ? <Minimize2 aria-hidden="true" /> : <Maximize2 aria-hidden="true" />}
-                                </IconButton>
-                            ) : null}
-                            {onClearHistory ? (
-                                <IconButton
-                                    label={t('Clear conversation')}
-                                    tooltip={t('Clear conversation')}
-                                    variant="ghost"
-                                    size="sm"
-                                    disabled={clearing}
-                                    onClick={() => setConfirmingClear((current) => !current)}
-                                >
-                                    <Trash2 aria-hidden="true" />
-                                </IconButton>
-                            ) : null}
-                        </>
-                    ) : null
-                }
-            />
+            {!embedded ? (
+                <ChatHeader
+                    variant="assistant"
+                    title={t('ShopNest assistant')}
+                    subtitle={t('Online')}
+                    online
+                    onClose={onClose}
+                    onMinimize={onMinimize}
+                    actions={
+                        onToggleExpanded || onClearHistory ? (
+                            <>
+                                {onToggleExpanded ? (
+                                    <IconButton
+                                        label={t(expanded ? 'Collapse chat' : 'Expand chat')}
+                                        tooltip={t(expanded ? 'Collapse chat' : 'Expand chat')}
+                                        variant="ghost"
+                                        size="sm"
+                                        onClick={onToggleExpanded}
+                                    >
+                                        {expanded ? <Minimize2 aria-hidden="true" /> : <Maximize2 aria-hidden="true" />}
+                                    </IconButton>
+                                ) : null}
+                                {onClearHistory ? (
+                                    <IconButton
+                                        label={t('Clear conversation')}
+                                        tooltip={t('Clear conversation')}
+                                        variant="ghost"
+                                        size="sm"
+                                        disabled={clearing}
+                                        onClick={() => setConfirmingClear((current) => !current)}
+                                    >
+                                        <Trash2 aria-hidden="true" />
+                                    </IconButton>
+                                ) : null}
+                            </>
+                        ) : null
+                    }
+                />
+            ) : null}
 
             <MessageList
                 messages={messages}
@@ -151,10 +155,18 @@ export function ChatbotPanel({
                     placeholder={t('Ask the ShopNest assistant...')}
                 />
 
-                <p className={styles.panelNote}>
-                    <ShieldCheck aria-hidden="true" className={styles.panelNoteIcon} />
-                    {t('The assistant can make mistakes. Verify important details before ordering.')}
-                </p>
+                <div className={styles.panelUtility}>
+                    <p className={styles.panelNote}>
+                        <ShieldCheck aria-hidden="true" className={styles.panelNoteIcon} />
+                        {t('The assistant can make mistakes. Verify important details before ordering.')}
+                    </p>
+
+                    {embedded && onClearHistory ? (
+                        <Button type="button" variant="ghost" size="sm" disabled={clearing} onClick={() => setConfirmingClear((current) => !current)}>
+                            {t('Clear conversation')}
+                        </Button>
+                    ) : null}
+                </div>
             </div>
         </div>
     );

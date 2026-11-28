@@ -1,4 +1,4 @@
-import { MessageSquarePlus, RefreshCw } from 'lucide-react';
+import { MessageCircle, MessageSquarePlus, RefreshCw } from 'lucide-react';
 
 import { ConversationRow } from '@/components/chat/ConversationRow';
 import { Alert } from '@/components/ui/alert';
@@ -69,11 +69,15 @@ export function ConversationList({
                     </IconButton>
                 ) : null}
                 {onCompose ? (
-                    <IconButton label={t('Start a new conversation')} variant="primary" size="sm" onClick={onCompose}>
+                    <IconButton label={t('Start a new conversation')} variant="secondary" size="sm" onClick={onCompose}>
                         <MessageSquarePlus aria-hidden="true" />
                     </IconButton>
                 ) : null}
             </div>
+
+            {!loading && conversations.length > 0 ? (
+                <span className={styles.conversationCount}>{t(':count conversations', { count: conversations.length })}</span>
+            ) : null}
 
             {error ? (
                 <Alert
@@ -103,11 +107,18 @@ export function ConversationList({
                     ))
                 ) : conversations.length === 0 ? (
                     <div className={styles.conversationEmpty}>
-                        <span className={styles.conversationEmptyTitle}>{t('No conversations yet')}</span>
-                        <span className={styles.conversationEmptyText}>{t('Start chatting with a shop for advice.')}</span>
+                        <MessageCircle aria-hidden="true" className={styles.conversationEmptyIcon} />
+                        <span className={styles.conversationEmptyTitle}>
+                            {query.trim() !== '' ? t('No matching conversations') : t('No conversations yet')}
+                        </span>
+                        <span className={styles.conversationEmptyText}>
+                            {query.trim() !== ''
+                                ? t('Try a different name or message.')
+                                : t('Ask about a product or purchase in a new conversation.')}
+                        </span>
                         {onCompose ? (
                             <Button variant="secondary" size="sm" onClick={onCompose}>
-                                {t('Chat with the shop')}
+                                {t('Start a conversation')}
                             </Button>
                         ) : null}
                     </div>

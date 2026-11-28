@@ -111,21 +111,27 @@ class OrderManagementTest extends TestCase
         );
     }
 
-    public function test_admin_can_assign_shipper_to_order(): void
+    public function test_admin_can_handover_order_to_a_carrier(): void
     {
-        $shipper = User::factory()->create(['is_active' => true]);
-        $shipper->roles()->attach(Role::where('name->en', 'Shipper')->first());
-        $order = Order::factory()->create();
+        $order = Order::factory()->create([
+            'status' => OrderStatus::PROCESSING->value,
+            'shipping_fee' => 30000,
+        ]);
 
-        $response = $this->actingAs($this->admin)->post(route('admin.orders.assignShipper', $order), [
-            'shipper_id' => $shipper->id,
+        $response = $this->actingAs($this->admin)->post(route('admin.orders.shipment', $order), [
+            'shipping_provider' => 'jnt',
+            'tracking_number' => 'JNT123456',
         ]);
 
         $response->assertRedirect();
-        $response->assertSessionHas('success');
+        $this->assertDatabaseHas('shipping_details', [
+            'order_id' => $order->order_id,
+            'shipping_provider' => 'jnt',
+            'tracking_number' => 'JNT123456',
+            'status' => 'in_transit',
+        ]);
         $this->assertDatabaseHas('orders', [
             'order_id' => $order->order_id,
-            'shipper_id' => $shipper->id,
             'status' => 'assigned_to_shipper',
         ]);
     }
@@ -151,18 +157,31 @@ class OrderManagementTest extends TestCase
         $response = $this->actingAs($this->admin)->post(route('admin.orders.createRefund', $order), [
             'amount' => 40,
             'reason' => 'Customer request',
+            'manual' => true,
         ]);
 
         $response->assertRedirect();
         $response->assertSessionHas('success');
         $this->assertDatabaseHas('orders', [
             'order_id' => $order->order_id,
-            'payment_status' => 'refunded',
+            'payment_status' => 'paid',
         ]);
         $this->assertDatabaseHas('transactions', [
             'order_id' => $order->order_id,
             'type' => 'refund',
             'amount' => 40,
+            'gateway' => 'manual',
+        ]);
+
+        $this->actingAs($this->admin)->post(route('admin.orders.createRefund', $order), [
+            'amount' => 60,
+            'reason' => 'Remaining refund',
+            'manual' => true,
+        ])->assertSessionHas('success');
+
+        $this->assertDatabaseHas('orders', [
+            'order_id' => $order->order_id,
+            'payment_status' => 'refunded',
         ]);
     }
 }

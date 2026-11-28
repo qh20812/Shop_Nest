@@ -65,6 +65,11 @@ function resolveActiveKey(url: string): AccountNavKey | null {
     return null;
 }
 
+type AccountPageProps = {
+    chatUnreadCount?: number;
+    [key: string]: unknown;
+};
+
 type AccountLayoutProps = {
     title: React.ReactNode;
     description?: React.ReactNode;
@@ -91,8 +96,9 @@ export function AccountLayout({
     className,
 }: AccountLayoutProps) {
     const { t } = useTranslation();
-    const { url } = usePage();
+    const { url, props } = usePage<AccountPageProps>();
     const resolvedActive = active ?? resolveActiveKey(url);
+    const chatUnreadCount = props.chatUnreadCount ?? 0;
 
     return (
         <StorefrontLayout compactFooter={compactFooter}>
@@ -121,6 +127,9 @@ export function AccountLayout({
                                 <Link key={item.key} href={item.href} aria-current={isActive ? 'page' : undefined} className="sn-account__tab">
                                     <Icon aria-hidden="true" className="sn-account__tab-icon" />
                                     <span>{t(item.labelKey)}</span>
+                                    {item.key === 'messages' && chatUnreadCount > 0 ? (
+                                        <span className="sn-account__tab-badge">{chatUnreadCount > 9 ? '9+' : chatUnreadCount}</span>
+                                    ) : null}
                                 </Link>
                             );
                         })}

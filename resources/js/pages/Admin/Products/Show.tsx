@@ -1,11 +1,10 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { ArrowLeft, Check, EyeOff, Layers, X } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 
 import ProductImageGallery from '@/components/admin/products/ProductImageGallery';
 import ProductInfo from '@/components/admin/products/ProductInfo';
 import ProductTabs from '@/components/admin/products/ProductTabs';
-import Toast from '@/components/admin/users/Toast';
 import { PageHeader } from '@/components/layout/PageHeader';
 import WorkspaceLayout from '@/components/layout/WorkspaceLayout';
 import { Badge, type BadgeTone } from '@/components/ui/badge';
@@ -90,7 +89,6 @@ interface Product {
 
 interface PageProps {
     product: Product;
-    flash?: { success?: string; error?: string };
     [key: string]: unknown;
 }
 
@@ -126,18 +124,9 @@ const getStockStatus = (quantity?: number | string | null): StockStatus => {
 
 export default function Show() {
     const { t, locale } = useTranslation();
-    const { product, flash } = usePage<PageProps>().props;
+    const { product } = usePage<PageProps>().props;
 
-    const [toast, setToast] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
     const [confirmAction, setConfirmAction] = useState<StatusAction | null>(null);
-
-    useEffect(() => {
-        if (flash?.success) {
-            setToast({ type: 'success', message: flash.success });
-        } else if (flash?.error) {
-            setToast({ type: 'error', message: flash.error });
-        }
-    }, [flash]);
 
     const productName = resolveText(product.name, locale, t('Unnamed Product'));
     const categoryName = resolveText(product.category?.name, locale, t('No Category'));
@@ -277,8 +266,6 @@ export default function Show() {
     return (
         <WorkspaceLayout>
             <Head title={`${productName} - ${t('Product Details')}`} />
-
-            {toast && <Toast type={toast.type} message={toast.message} onClose={() => setToast(null)} />}
 
             <div className={adminStyles.stack}>
                 <PageHeader

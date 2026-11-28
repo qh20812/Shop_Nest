@@ -1,10 +1,9 @@
 import { Head, router, usePage } from '@inertiajs/react';
 import { Car, FileText, UserRound } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 
 import DocumentViewer from '@/components/admin/shippers/DocumentViewer';
 import ShipperInfoCard from '@/components/admin/shippers/ShipperInfoCard';
-import Toast from '@/components/admin/users/Toast';
 import WorkspaceLayout from '@/components/layout/WorkspaceLayout';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -50,7 +49,6 @@ interface Shipper {
 
 interface PageProps {
     shipper: Shipper;
-    flash?: { success?: string; error?: string };
     [key: string]: unknown;
 }
 
@@ -63,11 +61,10 @@ const statusTone = (status: ShipperProfile['status']) => {
 
 export default function Show() {
     const { t } = useTranslation();
-    const { shipper, flash } = usePage<PageProps>().props;
+    const { shipper } = usePage<PageProps>().props;
     const viewHint = t('Click to view');
 
     const [isUpdating, setIsUpdating] = useState(false);
-    const [toast, setToast] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
     const [documentViewer, setDocumentViewer] = useState<{ isOpen: boolean; imageUrl: string; documentName: string }>({
         isOpen: false,
         imageUrl: '',
@@ -79,14 +76,6 @@ export default function Show() {
         title: string;
         message: string;
     }>({ isOpen: false, action: null, title: '', message: '' });
-
-    useEffect(() => {
-        if (flash?.success) {
-            setToast({ type: 'success', message: flash.success });
-        } else if (flash?.error) {
-            setToast({ type: 'error', message: flash.error });
-        }
-    }, [flash]);
 
     const openStatusConfirm = (status: 'approved' | 'rejected' | 'suspended') => {
         const statusText = t(ucfirst(status));
@@ -265,8 +254,6 @@ export default function Show() {
                     </div>
                 </ShipperInfoCard>
             </div>
-
-            {toast && <Toast type={toast.type} message={toast.message} onClose={() => setToast(null)} />}
 
             <ConfirmationModal
                 isOpen={confirmModal.isOpen}

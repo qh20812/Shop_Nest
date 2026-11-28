@@ -1,5 +1,6 @@
 import { usePage } from '@inertiajs/react';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
+import { Maximize2, MessageCircle, Minimize2, Sparkles, X } from 'lucide-react';
 import * as React from 'react';
 
 import { ChatbotLauncher } from '@/components/chat/ChatbotLauncher';
@@ -7,13 +8,16 @@ import { MarkdownText } from '@/components/chat/MarkdownText';
 import type { MessageListItem } from '@/components/chat/MessageList';
 import type { ChatbotHistoryTurn, ChatProduct } from '@/components/chat/types';
 import { DialogDescription, DialogRoot, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { IconButton } from '@/components/ui/icon-button';
 import { formatChatTimestamp } from '@/hooks/useChatConversations';
+import { consumeChatDockTarget, subscribeChatDock, type ChatDockTarget } from '@/lib/chat-dock';
 import { cx } from '@/lib/cx';
 import { useTranslation } from '@/lib/i18n';
 
 import shellStyles from './chat-launcher.module.css';
 
 const ChatbotPanel = React.lazy(() => import('./ChatbotPanel'));
+const ChatWorkspace = React.lazy(() => import('./ChatWorkspace').then((module) => ({ default: module.ChatWorkspace })));
 
 type StoredMessage = {
     id: number;
@@ -32,6 +36,7 @@ type ChatDockProps = {
 type ChatDockPageProps = {
     csrfToken?: string;
     auth?: { user?: { id: number } | null } | null;
+    chatUnreadCount?: number;
 };
 
 const STORAGE_KEY = 'shopnest.chatbot.messages.v2';
@@ -166,9 +171,12 @@ export function ChatDock({ enabled = true, defaultOpen = false, unreadCount = 0 
     const pathname = page.url.split('?')[0];
     const csrfToken = page.props.csrfToken;
     const isAuthenticated = Boolean(page.props.auth?.user);
+    const chatUnreadCount = page.props.chatUnreadCount ?? 0;
     const storageKey = `${STORAGE_KEY}.${page.props.auth?.user?.id ?? 'guest'}`;
 
     const [open, setOpen] = React.useState(defaultOpen && isAuthenticated);
+    const [tab, setTab] = React.useState<'messages' | 'assistant'>('messages');
+    const [target, setTarget] = React.useState<ChatDockTarget | null>(null);
     const [messages, setMessages] = React.useState<StoredMessage[]>(() => loadStoredMessages(storageKey));
     const [typing, setTyping] = React.useState(false);
     const [error, setError] = React.useState<string | null>(null);
@@ -181,6 +189,28 @@ export function ChatDock({ enabled = true, defaultOpen = false, unreadCount = 0 
     const persistedStorageKey = React.useRef(storageKey);
 
     React.useEffect(() => () => sendController.current?.abort(), []);
+
+    React.useEffect(() => {
+        if (!isAuthenticated) {
+            return;
+        }
+
+        const applyTarget = (next: ChatDockTarget) => {
+            setTarget(next);
+            setTab(next.tab ?? 'messages');
+            setOpen(true);
+            setError(null);
+        };
+
+        const unsubscribe = subscribeChatDock(applyTarget);
+        const pending = consumeChatDockTarget();
+
+        if (pending) {
+            applyTarget(pending);
+        }
+
+        return unsubscribe;
+    }, [isAuthenticated]);
 
     React.useEffect(() => {
         if (persistedStorageKey.current !== storageKey) {
@@ -231,7 +261,7 @@ export function ChatDock({ enabled = true, defaultOpen = false, unreadCount = 0 
 
     // Server là nguồn lịch sử chính: đăng nhập máy khác vẫn thấy hội thoại cũ.
     React.useEffect(() => {
-        if (!open || !isAuthenticated || historySynced.current) {
+        if (!open || tab !== 'assistant' || !isAuthenticated || historySynced.current) {
             return;
         }
 
@@ -276,7 +306,7 @@ export function ChatDock({ enabled = true, defaultOpen = false, unreadCount = 0 
             cancelled = true;
             controller.abort();
         };
-    }, [open, isAuthenticated]);
+    }, [open, tab, isAuthenticated]);
 
     if (!enabled || !isAuthenticated || !isChatDockVisible(pathname)) {
         return null;
@@ -328,7 +358,12 @@ export function ChatDock({ enabled = true, defaultOpen = false, unreadCount = 0 
         if (next) {
             setResolvedUnread(0);
             setError(null);
+
+            return;
         }
+
+        setTarget(null);
+        setTab('messages');
     };
 
     const handleSend = async (content: string) => {
@@ -431,34 +466,99 @@ export function ChatDock({ enabled = true, defaultOpen = false, unreadCount = 0 
         products: message.products,
     }));
 
+    const initialPartner = target?.partnerId ? { id: target.partnerId, name: target.partnerName ?? '' } : null;
+    const launcherUnread = chatUnreadCount > 0 ? chatUnreadCount : resolvedUnread;
+
     return (
         <DialogRoot open={open} onOpenChange={handleOpenChange}>
             <DialogTrigger asChild>
-                <ChatbotLauncher open={open} unreadCount={resolvedUnread} />
+                <ChatbotLauncher open={open} unreadCount={launcherUnread} />
             </DialogTrigger>
 
             <DialogPrimitive.Portal>
                 <DialogPrimitive.Content className={cx('sn-glass-surface', shellStyles.dockContent)} data-expanded={expanded ? 'true' : undefined}>
-                    <DialogTitle className="sn-visually-hidden">{t('ShopNest assistant')}</DialogTitle>
+                    <DialogTitle className="sn-visually-hidden">{tab === 'messages' ? t('Messages') : t('ShopNest assistant')}</DialogTitle>
                     <DialogDescription className="sn-visually-hidden">
-                        {t('Chat window with the ShopNest assistant. Press Escape to close.')}
+                        {tab === 'messages'
+                            ? t('Chat with shops and sellers. Press Escape to close.')
+                            : t('Chat window with the ShopNest assistant. Press Escape to close.')}
                     </DialogDescription>
 
-                    <React.Suspense fallback={<div className={shellStyles.dockLoading} aria-busy="true" />}>
-                        <ChatbotPanel
-                            messages={panelMessages}
-                            onSend={handleSend}
-                            onClose={() => handleOpenChange(false)}
-                            onMinimize={() => handleOpenChange(false)}
-                            typing={typing}
-                            error={error}
-                            onDismissError={() => setError(null)}
-                            onClearHistory={handleClearHistory}
-                            clearing={clearing}
-                            expanded={expanded}
-                            onToggleExpanded={() => setExpanded((current) => !current)}
-                        />
-                    </React.Suspense>
+                    <div className={shellStyles.dockTabs}>
+                        <div className={shellStyles.dockTabList} role="tablist" aria-label={t('Messages')}>
+                            <button
+                                type="button"
+                                role="tab"
+                                aria-selected={tab === 'messages'}
+                                className={shellStyles.dockTab}
+                                data-active={tab === 'messages' ? 'true' : undefined}
+                                onClick={() => setTab('messages')}
+                            >
+                                <MessageCircle aria-hidden="true" />
+                                <span>{t('Messages')}</span>
+                                {chatUnreadCount > 0 ? (
+                                    <span className={shellStyles.dockTabBadge}>{chatUnreadCount > 9 ? '9+' : chatUnreadCount}</span>
+                                ) : null}
+                            </button>
+                            <button
+                                type="button"
+                                role="tab"
+                                aria-selected={tab === 'assistant'}
+                                className={shellStyles.dockTab}
+                                data-active={tab === 'assistant' ? 'true' : undefined}
+                                onClick={() => setTab('assistant')}
+                            >
+                                <Sparkles aria-hidden="true" />
+                                <span>{t('Assistant')}</span>
+                            </button>
+                        </div>
+
+                        <div className={shellStyles.dockTabActions}>
+                            {tab === 'assistant' ? (
+                                <IconButton
+                                    label={t(expanded ? 'Collapse chat' : 'Expand chat')}
+                                    variant="ghost"
+                                    size="sm"
+                                    onClick={() => setExpanded((current) => !current)}
+                                >
+                                    {expanded ? <Minimize2 aria-hidden="true" /> : <Maximize2 aria-hidden="true" />}
+                                </IconButton>
+                            ) : null}
+                            <IconButton label={t('Close chat')} variant="ghost" size="sm" onClick={() => handleOpenChange(false)}>
+                                <X aria-hidden="true" />
+                            </IconButton>
+                        </div>
+                    </div>
+
+                    <div className={shellStyles.dockBody}>
+                        <React.Suspense fallback={<div className={shellStyles.dockLoading} aria-busy="true" />}>
+                            {tab === 'messages' ? (
+                                <ChatWorkspace
+                                    key={target?.requestId ?? 0}
+                                    variant="dock"
+                                    initialPartner={initialPartner}
+                                    initialConversationId={target?.conversationId ?? null}
+                                    requestId={target?.requestId ?? 0}
+                                    order={target?.order ?? null}
+                                />
+                            ) : (
+                                <ChatbotPanel
+                                    embedded
+                                    messages={panelMessages}
+                                    onSend={handleSend}
+                                    onClose={() => handleOpenChange(false)}
+                                    onMinimize={() => handleOpenChange(false)}
+                                    typing={typing}
+                                    error={error}
+                                    onDismissError={() => setError(null)}
+                                    onClearHistory={handleClearHistory}
+                                    clearing={clearing}
+                                    expanded={expanded}
+                                    onToggleExpanded={() => setExpanded((current) => !current)}
+                                />
+                            )}
+                        </React.Suspense>
+                    </div>
                 </DialogPrimitive.Content>
             </DialogPrimitive.Portal>
         </DialogRoot>

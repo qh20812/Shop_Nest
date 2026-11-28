@@ -9,6 +9,7 @@ import { CheckoutStepper } from '@/components/commerce/CheckoutStepper';
 import { OrderSummary } from '@/components/commerce/OrderSummary';
 import { PaymentOption } from '@/components/commerce/PaymentOption';
 import { PromoField } from '@/components/commerce/PromoField';
+import { PromotionPicker, type AppliedPromotion, type PromotionOption } from '@/components/commerce/PromotionPicker';
 import { PageContainer } from '@/components/layout/PageContainer';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { StorefrontLayout } from '@/components/layout/StorefrontLayout';
@@ -114,7 +115,9 @@ interface PageProps {
     total?: number;
     addresses?: Address[];
     paymentMethods?: PaymentMethod[];
-    promotion?: { code: string; discount?: number } | null;
+    promotion?: AppliedPromotion | null;
+    promotionOptions?: PromotionOption[];
+    promotionIneligible?: PromotionOption[];
     [key: string]: unknown;
 }
 
@@ -148,6 +151,8 @@ export default function Checkout() {
     const order = pageProps.order;
     const totals = pageProps.totals;
     const promotion = pageProps.promotion ?? null;
+    const promotionOptions = pageProps.promotionOptions ?? [];
+    const promotionIneligible = pageProps.promotionIneligible ?? [];
     const addresses = React.useMemo(() => (Array.isArray(pageProps.addresses) ? pageProps.addresses : []), [pageProps.addresses]);
     const isBuyNowCheckout = Boolean(order && orderItems.length > 0 && totals);
     const items = isBuyNowCheckout ? orderItems : cartItems;
@@ -176,10 +181,11 @@ export default function Checkout() {
     });
     const [selectedPayment, setSelectedPayment] = React.useState(() => availablePaymentMethods[0]?.id ?? '');
     const [promoCode, setPromoCode] = React.useState('');
-    const [appliedPromo, setAppliedPromo] = React.useState(promotion);
+    const [appliedPromo, setAppliedPromo] = React.useState<AppliedPromotion | null>(promotion);
     const [orderNotes, setOrderNotes] = React.useState('');
     const [processing, setProcessing] = React.useState(false);
     const [applyingPromo, setApplyingPromo] = React.useState(false);
+    const [applyingPromotionId, setApplyingPromotionId] = React.useState<number | null>(null);
     const [promoError, setPromoError] = React.useState<string | null>(null);
     const [showAddressModal, setShowAddressModal] = React.useState(false);
     const [hasUnsavedChanges, setHasUnsavedChanges] = React.useState(false);
@@ -271,42 +277,106 @@ export default function Checkout() {
         return toNumericPrice(item.total_price) / Math.max(1, item.quantity);
     };
 
+    const promotionReloadProps = isBuyNowCheckout
+        ? ['promotion', 'promotionOptions', 'promotionIneligible', 'totals']
+        : ['promotion', 'promotionOptions', 'promotionIneligible', 'discount', 'total', 'subtotal', 'shipping'];
+
+    const promotionReasonText = (reason: string | undefined, fallback: string, minOrder?: number | null): string => {
+        switch (reason) {
+            case 'min_order':
+                return minOrder ? t('Minimum order :amount', { amount: money(minOrder) }) : t('This offer needs a higher order total');
+            case 'per_customer':
+                return t('Already used');
+            case 'usage_limit':
+                return t('Usage limit reached');
+            case 'first_time':
+                return t('New customers only');
+            case 'no_matching_items':
+                return t('Does not apply to items in this order');
+            case 'budget':
+                return t('Promotion budget exhausted');
+            case 'expired':
+                return t('Expired');
+            case 'upcoming':
+                return t('Not started yet');
+            default:
+                return fallback;
+        }
+    };
+
+    const handleSelectPromotion = async (option: PromotionOption) => {
+        if (applyingPromotionId !== null) return;
+
+        setApplyingPromotionId(option.id);
+        setPromoError(null);
+
+        try {
+            const response = await axios.post('/checkout/promotions/apply', {
+                promotion_id: option.id,
+                ...(isBuyNowCheckout && order ? { order_id: order.order_id } : {}),
+            });
+
+            if (response.data?.success === false) {
+                setPromoError(promotionReasonText(response.data?.reason, t('Could not apply this offer'), option.min_order_amount));
+                return;
+            }
+
+            success(t('Promotion applied'));
+            router.reload({ only: promotionReloadProps });
+        } catch (error) {
+            const reason = axios.isAxiosError(error) ? (error.response?.data as { reason?: string } | undefined)?.reason : undefined;
+            setPromoError(promotionReasonText(reason, t('Could not apply this offer'), option.min_order_amount));
+        } finally {
+            setApplyingPromotionId(null);
+        }
+    };
+
     const handleApplyPromo = async () => {
-        if (!promoCode.trim()) return;
+        if (!promoCode.trim() || applyingPromo) return;
 
         setApplyingPromo(true);
         setPromoError(null);
 
         try {
-            const response = await axios.post('/cart/apply-promotion', { code: promoCode.trim() });
+            const response = await axios.post('/checkout/promotions/apply', {
+                code: promoCode.trim(),
+                ...(isBuyNowCheckout && order ? { order_id: order.order_id } : {}),
+            });
+
             if (response.data?.success === false) {
-                setPromoError(response.data?.message || t('Invalid promotion code.'));
+                setPromoError(promotionReasonText(response.data?.reason, t('Invalid promotion code.')));
                 return;
             }
 
-            setAppliedPromo(response.data?.promotion ?? { code: promoCode.trim() });
             setPromoCode('');
             success(t('Promotion applied'));
-            router.reload();
+            router.reload({ only: promotionReloadProps });
         } catch (error) {
-            if (axios.isAxiosError(error)) {
-                setPromoError(error.response?.data?.message || t('Invalid promotion code.'));
-            } else {
-                setPromoError(t('Could not apply promotion code.'));
-            }
+            const reason = axios.isAxiosError(error) ? (error.response?.data as { reason?: string } | undefined)?.reason : undefined;
+            setPromoError(promotionReasonText(reason, t('Invalid promotion code.')));
         } finally {
             setApplyingPromo(false);
         }
     };
 
     const handleRemovePromo = async () => {
+        if (applyingPromotionId !== null) return;
+
+        setApplyingPromotionId(appliedPromo?.id ?? 0);
+        setPromoError(null);
+
         try {
-            await axios.post('/cart/remove-promotion');
+            await axios.post('/checkout/promotions/remove', {
+                ...(isBuyNowCheckout && order ? { order_id: order.order_id } : {}),
+            });
+
             setAppliedPromo(null);
             success(t('Promotion removed'));
-            router.reload();
+            router.reload({ only: promotionReloadProps });
         } catch {
             showError(t('Could not remove promotion code'));
+        } finally {
+            setApplyingPromotionId(null);
         }
     };
 
@@ -509,6 +579,32 @@ export default function Checkout() {
                             </div>
                         </section>
 
+                        <section className={styles.checkSection}>
+                            <div className={styles.sectionHeadSimple}>
+                                <Heading level={2} size="headline-3">
+                                    {t('Promotions')}
+                                </Heading>
+                            </div>
+                            <PromotionPicker
+                                options={promotionOptions}
+                                ineligible={promotionIneligible}
+                                applied={appliedPromo}
+                                applyingId={applyingPromotionId}
+                                error={promoError}
+                                onSelect={handleSelectPromotion}
+                                onRemove={appliedPromo ? handleRemovePromo : undefined}
+                                codeSlot={
+                                    <PromoField
+                                        value={promoCode}
+                                        onChange={setPromoCode}
+                                        onApply={handleApplyPromo}
+                                        loading={applyingPromo}
+                                        hideLabel
+                                    />
+                                }
+                            />
+                        </section>
+
                         <section>
                             <FormField
                                 label={t('Delivery note (optional)')}
@@ -534,18 +630,6 @@ export default function Checkout() {
                             shipping={finalShipping}
                             shippingLabel={finalShipping > 0 ? money(finalShipping) : t('Free')}
                             total={finalTotal}
-                            promotion={
-                                <PromoField
-                                    value={promoCode}
-                                    onChange={setPromoCode}
-                                    onApply={handleApplyPromo}
-                                    onRemove={handleRemovePromo}
-                                    appliedCode={appliedPromo?.code}
-                                    appliedLabel={appliedPromo ? `- ${t('Discount')} ${money(finalDiscount)}` : undefined}
-                                    error={promoError}
-                                    loading={applyingPromo}
-                                />
-                            }
                             ctaLabel={t('Place order')}
                             onCheckout={handleCheckout}
                             loading={processing}

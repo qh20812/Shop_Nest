@@ -20,6 +20,7 @@ type ChatMessageProps = {
     status?: 'sending' | 'sent' | 'delivered' | 'failed';
     assistantName?: string;
     avatar?: React.ReactNode;
+    showAvatar?: boolean;
     order?: OrderAnnouncementModel | null;
     products?: ChatProduct[];
     className?: string;
@@ -56,6 +57,7 @@ export function ChatMessage({
     status,
     assistantName,
     avatar,
+    showAvatar = true,
     order,
     products,
     className,
@@ -75,7 +77,7 @@ export function ChatMessage({
 
     return (
         <div className={cx(styles.messageRow, className)} data-outgoing={isOutgoing ? 'true' : undefined}>
-            {!isOutgoing ? (
+            {!isOutgoing && showAvatar ? (
                 <span className={styles.messageAvatar} data-error={isError ? 'true' : undefined} aria-hidden="true">
                     {avatar ?? (isError ? <AlertTriangle /> : <Sparkles />)}
                 </span>
@@ -108,7 +110,7 @@ export function ChatMessage({
 
                 <span className={styles.messageMeta}>
                     {timestamp ? <span>{timestamp}</span> : null}
-                    {status ? <span>· {t(statusLabelKeys[status])}</span> : null}
+                    {status ? <span>{t(statusLabelKeys[status])}</span> : null}
                 </span>
             </div>
         </div>

@@ -1,17 +1,19 @@
-import { Head, router, usePage } from '@inertiajs/react';
-import { BarChart3, Filter, Package, ShoppingBag, Store, Users } from 'lucide-react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
+import { Filter, Package, Users } from 'lucide-react';
 import { useMemo, useState } from 'react';
 
 import AnalyticsChart from '@/components/admin/analytics/AnalyticsChart';
+import { PageHeader } from '@/components/layout/PageHeader';
 import WorkspaceLayout from '@/components/layout/WorkspaceLayout';
 import { Button } from '@/components/ui/button';
-import Header from '@/components/ui/header';
+import FormField from '@/components/ui/form-field';
 import { Input } from '@/components/ui/input';
-import Insights from '@/components/ui/insights';
+import { cx } from '@/lib/cx';
 import { formatNumber, formatVnd } from '@/lib/format';
 import { useTranslation } from '@/lib/i18n';
 
-import styles from '@/components/admin/admin.module.css';
+import ShopRegister from './components/ShopRegister';
+import styles from './Shops.module.css';
 
 interface ShopSummary {
     id: number;
@@ -56,10 +58,10 @@ export default function Statistics() {
     const chartData = useMemo(() => (statistics.trend ?? []).map((point) => ({ label: point.month, value: point.revenue })), [statistics.trend]);
 
     const summaryItems = [
-        { icon: Package, value: formatNumber(statistics.products?.total ?? 0), label: t('Total Products') },
-        { icon: ShoppingBag, value: formatNumber(statistics.orders?.orders ?? 0), label: t('Orders') },
-        { icon: Store, value: formatNumber(statistics.orders?.itemsSold ?? 0), label: t('Items Sold') },
-        { icon: BarChart3, value: formatVnd(statistics.orders?.revenue ?? 0), label: t('Revenue') },
+        { key: 'products', value: formatNumber(statistics.products?.total ?? 0), label: t('Total Products') },
+        { key: 'orders', value: formatNumber(statistics.orders?.orders ?? 0), label: t('Orders') },
+        { key: 'sold', value: formatNumber(statistics.orders?.itemsSold ?? 0), label: t('Items Sold') },
+        { key: 'revenue', value: formatVnd(statistics.orders?.revenue ?? 0), label: t('Revenue') },
     ];
 
     const applyFilters = () => {
@@ -70,113 +72,114 @@ export default function Statistics() {
         <WorkspaceLayout>
             <Head title={`${shopName} - ${t('Shop Statistics')}`} />
 
-            <Header
-                title={t('Shop Statistics')}
-                breadcrumbs={[
-                    { label: t('Dashboard'), href: '/admin/dashboard' },
-                    { label: t('Shops'), href: '/admin/shops' },
-                    { label: shopName, href: `/admin/shops/${shop.id}` },
-                    { label: t('Statistics'), href: `/admin/shops/${shop.id}/statistics`, active: true },
-                ]}
-            />
+            <div className={styles.page}>
+                <PageHeader
+                    breadcrumbs={[
+                        { label: t('Dashboard'), href: '/admin/dashboard' },
+                        { label: t('Shops'), href: '/admin/shops' },
+                        { label: shopName, href: `/admin/shops/${shop.id}` },
+                        { label: t('Statistics'), current: true },
+                    ]}
+                    title={t('Shop Statistics')}
+                    description={shopName}
+                    actions={
+                        <Button asChild variant="secondary" size="sm">
+                            <Link href={`/admin/shops/${shop.id}`}>{t('Back to Shop')}</Link>
+                        </Button>
+                    }
+                />
 
-            <section className={`${styles.filterSection} sn-glass-surface`}>
-                <div className={styles.sectionHead}>
-                    <h2 className={styles.sectionTitle}>
-                        <Filter aria-hidden="true" className={styles.sectionIcon} />
-                        {t('Date Range')}
-                    </h2>
-                </div>
-                <div className={styles.filterRow}>
-                    <div className={styles.filterField}>
-                        <span className={styles.filterLabel}>{t('From')}</span>
-                        <Input
-                            type="date"
-                            value={from}
-                            onChange={(event) => setFrom(event.target.value)}
-                            aria-label={t('From date')}
-                            surface="glass"
-                        />
-                    </div>
-                    <div className={styles.filterField}>
-                        <span className={styles.filterLabel}>{t('To')}</span>
-                        <Input type="date" value={to} onChange={(event) => setTo(event.target.value)} aria-label={t('To date')} surface="glass" />
-                    </div>
+                <form
+                    className={cx(styles.filters, 'sn-glass-surface')}
+                    aria-label={t('Filters')}
+                    onSubmit={(event) => {
+                        event.preventDefault();
+                        applyFilters();
+                    }}
+                >
+                    <FormField className={styles.filterField} label={t('From')} htmlFor="statistics-from">
+                        <Input id="statistics-from" type="date" value={from} onChange={(event) => setFrom(event.target.value)} surface="glass" />
+                    </FormField>
+
+                    <FormField className={styles.filterField} label={t('To')} htmlFor="statistics-to">
+                        <Input id="statistics-to" type="date" value={to} onChange={(event) => setTo(event.target.value)} surface="glass" />
+                    </FormField>
+
                     <div className={styles.filterActions}>
-                        <Button type="button" variant="primary" onClick={applyFilters}>
+                        <Button type="submit" variant="primary" leftIcon={Filter}>
                             {t('Apply')}
                         </Button>
                     </div>
-                </div>
-            </section>
+                </form>
 
-            <Insights items={summaryItems} />
+                <ShopRegister items={summaryItems} columns={4} ariaLabel={t('Shop Summary')} />
 
-            <AnalyticsChart
-                type="line"
-                data={chartData}
-                title={t('Revenue Trend')}
-                description={t('Monthly revenue for this shop')}
-                valueFormatter={formatVnd}
-                valueLabel={t('Revenue')}
-            />
+                <AnalyticsChart
+                    type="line"
+                    data={chartData}
+                    title={t('Revenue Trend')}
+                    description={t('Monthly revenue for this shop')}
+                    valueFormatter={formatVnd}
+                    valueLabel={t('Revenue')}
+                />
 
-            <section className={styles.section}>
-                <div className={styles.sectionHead}>
-                    <h2 className={styles.sectionTitle}>
-                        <Package aria-hidden="true" className={styles.sectionIcon} />
-                        {t('Product Statistics')}
-                    </h2>
-                </div>
-                <div className={styles.detailGrid}>
-                    <div className={styles.detailItem}>
-                        <span className={styles.detailLabel}>{t('Total Products')}</span>
-                        <span className={styles.detailValue}>{formatNumber(statistics.products?.total ?? 0)}</span>
+                <section className={styles.panel}>
+                    <div className={styles.panelSection}>
+                        <div className={styles.sectionHead}>
+                            <h2 className={styles.sectionTitle}>
+                                <Package aria-hidden="true" className={styles.sectionIcon} />
+                                {t('Product Statistics')}
+                            </h2>
+                        </div>
+                        <dl className={styles.facts}>
+                            <div className={styles.fact}>
+                                <dt className={styles.factLabel}>{t('Active')}</dt>
+                                <dd className={styles.factValue}>{formatNumber(statistics.products?.active ?? 0)}</dd>
+                            </div>
+                            <div className={styles.fact}>
+                                <dt className={styles.factLabel}>{t('Inactive')}</dt>
+                                <dd className={styles.factValue}>{formatNumber(statistics.products?.inactive ?? 0)}</dd>
+                            </div>
+                            <div className={styles.fact}>
+                                <dt className={styles.factLabel}>{t('Low Stock Variants')}</dt>
+                                <dd className={styles.factValue}>{formatNumber(statistics.products?.lowStockVariants ?? 0)}</dd>
+                            </div>
+                            <div className={styles.fact}>
+                                <dt className={styles.factLabel}>{t('Out of Stock Variants')}</dt>
+                                <dd className={styles.factValue}>{formatNumber(statistics.products?.outOfStockVariants ?? 0)}</dd>
+                            </div>
+                        </dl>
                     </div>
-                    <div className={styles.detailItem}>
-                        <span className={styles.detailLabel}>{t('Active')}</span>
-                        <span className={styles.detailValue}>{formatNumber(statistics.products?.active ?? 0)}</span>
-                    </div>
-                    <div className={styles.detailItem}>
-                        <span className={styles.detailLabel}>{t('Inactive')}</span>
-                        <span className={styles.detailValue}>{formatNumber(statistics.products?.inactive ?? 0)}</span>
-                    </div>
-                    <div className={styles.detailItem}>
-                        <span className={styles.detailLabel}>{t('Low Stock Variants')}</span>
-                        <span className={styles.detailValue}>{formatNumber(statistics.products?.lowStockVariants ?? 0)}</span>
-                    </div>
-                    <div className={styles.detailItem}>
-                        <span className={styles.detailLabel}>{t('Out of Stock Variants')}</span>
-                        <span className={styles.detailValue}>{formatNumber(statistics.products?.outOfStockVariants ?? 0)}</span>
-                    </div>
-                </div>
-            </section>
+                </section>
 
-            <section className={styles.section}>
-                <div className={styles.sectionHead}>
-                    <h2 className={styles.sectionTitle}>
-                        <Users aria-hidden="true" className={styles.sectionIcon} />
-                        {t('Recent Customers')}
-                    </h2>
-                </div>
-                {statistics.recentCustomers && statistics.recentCustomers.length > 0 ? (
-                    <ul className={styles.logList}>
-                        {statistics.recentCustomers.map((customer, index) => {
-                            const name = customer
-                                ? `${customer.first_name ?? ''} ${customer.last_name ?? ''}`.trim() || customer.username || '-'
-                                : '-';
+                <section className={styles.panel}>
+                    <div className={styles.panelSection}>
+                        <div className={styles.sectionHead}>
+                            <h2 className={styles.sectionTitle}>
+                                <Users aria-hidden="true" className={styles.sectionIcon} />
+                                {t('Recent Customers')}
+                            </h2>
+                        </div>
+                        {statistics.recentCustomers && statistics.recentCustomers.length > 0 ? (
+                            <ul className={styles.logList}>
+                                {statistics.recentCustomers.map((customer, index) => {
+                                    const name = customer
+                                        ? `${customer.first_name ?? ''} ${customer.last_name ?? ''}`.trim() || customer.username || '-'
+                                        : '-';
 
-                            return (
-                                <li key={customer?.id ?? index} className={styles.logItem}>
-                                    <span className={styles.logReason}>{name}</span>
-                                </li>
-                            );
-                        })}
-                    </ul>
-                ) : (
-                    <p className={styles.muted}>{t('No customer activity recorded')}</p>
-                )}
-            </section>
+                                    return (
+                                        <li key={customer?.id ?? index} className={styles.logItem}>
+                                            <span className={styles.logReason}>{name}</span>
+                                        </li>
+                                    );
+                                })}
+                            </ul>
+                        ) : (
+                            <p className={styles.muted}>{t('No customer activity recorded')}</p>
+                        )}
+                    </div>
+                </section>
+            </div>
         </WorkspaceLayout>
     );
 }

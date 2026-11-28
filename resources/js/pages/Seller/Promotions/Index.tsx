@@ -1,4 +1,3 @@
-import Toast from '@/components/admin/users/Toast';
 import WorkspaceLayout from '@/components/layout/WorkspaceLayout';
 import ActionButtons, { type ActionConfig } from '@/components/ui/action-buttons';
 import ConfirmationModal from '@/components/ui/confirmation-modal';
@@ -8,11 +7,12 @@ import Insights from '@/components/ui/insights';
 import Pagination from '@/components/ui/pagination';
 import { Progress } from '@/components/ui/progress';
 import StatusBadge from '@/components/ui/status-badge';
+import { useToast } from '@/components/ui/toast';
 import { formatDate, formatVnd } from '@/lib/format';
 import { useTranslation } from '@/lib/i18n';
 import { Head, router, usePage } from '@inertiajs/react';
 import { Eye, Gift, Pause, Pencil, Play, PlayCircle, Plus, Target, Trash2, Wallet } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 
 import styles from '../seller.module.css';
 
@@ -61,11 +61,6 @@ interface Wallet {
     total_spent?: number;
 }
 
-interface FlashMessages {
-    success?: string;
-    error?: string;
-}
-
 interface PageProps extends Record<string, unknown> {
     promotions?: PromotionsPaginator;
     filters?: {
@@ -78,7 +73,6 @@ interface PageProps extends Record<string, unknown> {
         total?: number;
     };
     wallet?: Wallet;
-    flash?: FlashMessages;
 }
 
 type ConfirmAction = 'pause' | 'resume' | 'delete';
@@ -160,6 +154,7 @@ const getPercentValue = (spent: number, allocated: number) => {
 
 export default function Index() {
     const { t } = useTranslation();
+    const { success: showSuccess, error: showError } = useToast();
     const page = usePage<PageProps>().props;
     const promotionsPayload = useMemo(() => page.promotions ?? { data: [], links: [] }, [page.promotions]);
     const filters = page.filters ?? {};
@@ -169,7 +164,6 @@ export default function Index() {
     const [statusFilter, setStatusFilter] = useState(filters.status ?? '');
     const [dateRange, setDateRange] = useState(filters.date_range ?? '');
     const [budgetRange, setBudgetRange] = useState(filters.budget_range ?? '');
-    const [toast, setToast] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
     const [confirmModal, setConfirmModal] = useState<ConfirmModalState>({
         isOpen: false,
         promotionId: null,
@@ -200,18 +194,6 @@ export default function Index() {
 
         return { active };
     }, [promotionRows]);
-
-    useEffect(() => {
-        const flashMessages = page.flash ?? {};
-
-        if (flashMessages.success) {
-            setToast({ type: 'success', message: flashMessages.success });
-        } else if (flashMessages.error) {
-            setToast({ type: 'error', message: flashMessages.error });
-        }
-    }, [page.flash]);
-
-    const closeToast = () => setToast(null);
 
     const handleApplyFilters = () => {
         router.get(
@@ -341,11 +323,11 @@ export default function Index() {
             const successMessage =
                 payload?.message ?? (action === 'pause' ? t('Promotion paused successfully.') : t('Promotion resumed successfully.'));
 
-            setToast({ type: 'success', message: successMessage });
+            showSuccess(successMessage);
             router.reload({ only: ['promotions', 'pagination'] });
         } catch (error) {
             const fallback = action === 'pause' ? t('Unable to pause the promotion.') : t('Unable to resume the promotion.');
-            setToast({ type: 'error', message: error instanceof Error ? error.message : fallback });
+            showError(error instanceof Error ? error.message : fallback);
         }
     };
 
@@ -505,8 +487,6 @@ export default function Index() {
     return (
         <WorkspaceLayout>
             <Head title={t('My Promotions')} />
-
-            {toast && <Toast type={toast.type} message={toast.message} onClose={closeToast} />}
 
             <FilterPanel
                 title={t('My Promotions')}

@@ -8,6 +8,7 @@ type WorkspaceNavItem = {
     icon: LucideIcon;
     label: string;
     href: string;
+    badge?: number;
 };
 
 type WorkspaceSidebarProps = {
@@ -49,6 +50,9 @@ export function WorkspaceSidebar({ items, open, roleLabel, onNavigate }: Workspa
                                     >
                                         <Icon aria-hidden="true" className="sn-workspace__nav-icon" />
                                         <span className="sn-workspace__nav-label">{item.label}</span>
+                                        {item.badge && item.badge > 0 ? (
+                                            <span className="sn-workspace__nav-badge">{item.badge > 9 ? '9+' : item.badge}</span>
+                                        ) : null}
                                     </Link>
                                 </li>
                             );

@@ -1,4 +1,4 @@
-import { Head, router } from '@inertiajs/react';
+import { Head, router, usePage } from '@inertiajs/react';
 import { ChevronLeft, ChevronRight, MessageCircle } from 'lucide-react';
 import * as React from 'react';
 
@@ -18,6 +18,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { IconButton } from '@/components/ui/icon-button';
 import { TextLink } from '@/components/ui/text-link';
 import { useToast } from '@/components/ui/toast';
+import { openChatDock } from '@/lib/chat-dock';
 import { formatNumber } from '@/lib/format';
 import { useTranslation } from '@/lib/i18n';
 import type { ProductCardModel } from '@/types/commerce';
@@ -59,6 +60,7 @@ interface Image {
 
 interface Shop {
     id: number;
+    owner_id: number;
     name: string;
     logo: string | null;
     rating: number;
@@ -70,7 +72,7 @@ interface Product {
     id: number;
     name: string;
     description: string;
-    category: { id: number; name: string } | null;
+    category: { id: number; name: string; slug: string } | null;
     brand: { id: number; name: string } | null;
     images: Image[];
     variants: Variant[];
@@ -150,6 +152,7 @@ function normalizeImage(src: string | null | undefined): string {
 
 export default function Detail({ product, reviews, rating, sold_count, relatedProducts = [] }: DetailProps) {
     const { t } = useTranslation();
+    const page = usePage<{ auth?: { user?: { id: number } | null } | null }>();
     const [selectedVariant, setSelectedVariant] = React.useState<Variant | null>(
         product.variants.find((variant) => variant.variant_id === product.default_variant_id) || product.variants[0] || null,
     );
@@ -347,6 +350,24 @@ export default function Detail({ product, reviews, rating, sold_count, relatedPr
           }
         : undefined;
 
+    const handleChat = () => {
+        if (!page.props.auth?.user) {
+            router.visit('/login');
+
+            return;
+        }
+
+        if (!product.shop?.owner_id) {
+            return;
+        }
+
+        openChatDock({
+            tab: 'messages',
+            partnerId: product.shop.owner_id,
+            partnerName: product.shop.name,
+        });
+    };
+
     const specRows: Array<{ label: string; value: string }> = [];
 
     if (product.category) {
@@ -370,7 +391,7 @@ export default function Detail({ product, reviews, rating, sold_count, relatedPr
 
     const hasDescription = product.description.replace(/<[^>]*>/g, '').trim().length > 0;
     const hasSpecs = specRows.length > 0;
-    const relatedHref = product.category ? `/search?category_ids[]=${product.category.id}` : '/search';
+    const relatedHref = product.category?.slug ? `/danh-muc/${product.category.slug}` : '/search';
 
     const relatedCards: ProductCardModel[] = relatedProducts.map((item) => ({
         id: item.id,
@@ -403,7 +424,7 @@ export default function Detail({ product, reviews, rating, sold_count, relatedPr
                     className={styles.breadcrumbs}
                     items={[
                         { label: t('Market'), href: '/' },
-                        ...(product.category ? [{ label: product.category.name, href: `/search?category_ids[]=${product.category.id}` }] : []),
+                        ...(product.category?.slug ? [{ label: product.category.name, href: `/danh-muc/${product.category.slug}` }] : []),
                         { label: product.name, current: true },
                     ]}
                 />
@@ -428,7 +449,7 @@ export default function Detail({ product, reviews, rating, sold_count, relatedPr
                                     variant="compact"
                                     chatLabel={t('Chat with the shop')}
                                     viewShopLabel={t('See more products')}
-                                    onChat={() => toast.info(t('Shop chat is coming soon'))}
+                                    onChat={handleChat}
                                     onViewShop={() => router.visit(relatedHref)}
                                 />
                             )}

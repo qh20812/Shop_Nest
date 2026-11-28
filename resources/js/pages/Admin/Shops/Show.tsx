@@ -1,16 +1,19 @@
 import { Head, Link, usePage } from '@inertiajs/react';
 import { AlertTriangle, ArrowLeft, BarChart3, Package, ShoppingBag, Store, Users } from 'lucide-react';
 
+import { PageHeader } from '@/components/layout/PageHeader';
 import WorkspaceLayout from '@/components/layout/WorkspaceLayout';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import DataTable from '@/components/ui/data-table';
-import Header from '@/components/ui/header';
-import Insights from '@/components/ui/insights';
 import { formatDate, formatDateTime, formatNumber, formatVnd } from '@/lib/format';
 import { useTranslation } from '@/lib/i18n';
 
-import styles from '@/components/admin/admin.module.css';
+import ShopIdentity from './components/ShopIdentity';
+import ShopRegister from './components/ShopRegister';
+import ShopStatusBadge from './components/ShopStatusBadge';
+import { getOwnerName, getShopName } from './shop-utils';
+import styles from './Shops.module.css';
 
 interface ShopUser {
     id: number;
@@ -24,11 +27,15 @@ interface ShopUser {
     suspended_until?: string | null;
     rejection_reason?: string | null;
     suspension_reason?: string | null;
+    shop_logo?: string | null;
+    avatar?: string | null;
+    avatar_url?: string | null;
 }
 
 interface ShopRecord {
     name?: string | null;
     description?: string | null;
+    logo?: string | null;
 }
 
 interface Statistics {
@@ -97,14 +104,15 @@ export default function Show() {
     const { t } = useTranslation();
     const { shop, shop_record, statistics = {}, recentOrders = [], recentViolations = [], auditLogs = [] } = usePage<PageProps>().props;
 
-    const shopName = shop_record?.name || shop.username || `#${shop.id}`;
-    const ownerName = `${shop.first_name ?? ''} ${shop.last_name ?? ''}`.trim() || shop.username || '-';
+    const shopName = shop_record?.name || getShopName(shop);
+    const ownerName = getOwnerName(shop);
+    const shopIdentity = { ...shop, shop_logo: shop_record?.logo ?? shop.shop_logo };
 
     const summaryItems = [
-        { icon: Package, value: formatNumber(statistics.products?.total ?? 0), label: t('Total Products') },
-        { icon: ShoppingBag, value: formatNumber(statistics.orders?.orders ?? 0), label: t('Orders') },
-        { icon: BarChart3, value: formatNumber(statistics.orders?.itemsSold ?? 0), label: t('Items Sold') },
-        { icon: Store, value: formatVnd(statistics.orders?.revenue ?? 0), label: t('Revenue') },
+        { key: 'products', value: formatNumber(statistics.products?.total ?? 0), label: t('Total Products') },
+        { key: 'orders', value: formatNumber(statistics.orders?.orders ?? 0), label: t('Orders') },
+        { key: 'sold', value: formatNumber(statistics.orders?.itemsSold ?? 0), label: t('Items Sold') },
+        { key: 'revenue', value: formatVnd(statistics.orders?.revenue ?? 0), label: t('Revenue') },
     ];
 
     const orderColumns = [
@@ -122,7 +130,7 @@ export default function Show() {
             key: 'total_amount',
             header: t('Total Amount'),
             align: 'right' as const,
-            cell: (order: RecentOrder) => <span className={styles.price}>{formatVnd(Number(order.total_amount ?? 0))}</span>,
+            cell: (order: RecentOrder) => <span className={styles.amount}>{formatVnd(Number(order.total_amount ?? 0))}</span>,
         },
     ];
 
@@ -130,174 +138,184 @@ export default function Show() {
         <WorkspaceLayout>
             <Head title={`${shopName} - ${t('Shop Details')}`} />
 
-            <Header
-                title={t('Shop Details')}
-                breadcrumbs={[
-                    { label: t('Dashboard'), href: '/admin/dashboard' },
-                    { label: t('Shops'), href: '/admin/shops' },
-                    { label: shopName, href: `/admin/shops/${shop.id}`, active: true },
-                ]}
-            />
+            <div className={styles.page}>
+                <PageHeader
+                    breadcrumbs={[
+                        { label: t('Dashboard'), href: '/admin/dashboard' },
+                        { label: t('Shops'), href: '/admin/shops' },
+                        { label: shopName, current: true },
+                    ]}
+                    title={shopName}
+                    description={
+                        <span className={styles.headerMeta}>
+                            <ShopStatusBadge status={shop.shop_status} />
+                            <span>{ownerName}</span>
+                        </span>
+                    }
+                    actions={
+                        <>
+                            <Button asChild variant="secondary" size="sm">
+                                <Link href="/admin/shops">
+                                    <ArrowLeft aria-hidden="true" />
+                                    {t('Back to Shops')}
+                                </Link>
+                            </Button>
+                            <Button asChild variant="secondary" size="sm">
+                                <Link href={`/admin/shops/${shop.id}/statistics`}>
+                                    <BarChart3 aria-hidden="true" />
+                                    {t('Statistics')}
+                                </Link>
+                            </Button>
+                            <Button asChild variant="secondary" size="sm">
+                                <Link href={`/admin/shops/${shop.id}/violations`}>
+                                    <AlertTriangle aria-hidden="true" />
+                                    {t('Violations')}
+                                </Link>
+                            </Button>
+                        </>
+                    }
+                />
 
-            <div className={styles.actions}>
-                <Button asChild variant="secondary">
-                    <Link href="/admin/shops">
-                        <ArrowLeft aria-hidden="true" />
-                        {t('Back to Shops')}
-                    </Link>
-                </Button>
-                <Button asChild variant="secondary">
-                    <Link href={`/admin/shops/${shop.id}/statistics`}>
-                        <BarChart3 aria-hidden="true" />
-                        {t('Statistics')}
-                    </Link>
-                </Button>
-                <Button asChild variant="secondary">
-                    <Link href={`/admin/shops/${shop.id}/violations`}>
-                        <AlertTriangle aria-hidden="true" />
-                        {t('Violations')}
-                    </Link>
-                </Button>
+                <section className={styles.panel}>
+                    <div className={styles.panelSection}>
+                        <div className={styles.sectionHead}>
+                            <h2 className={styles.sectionTitle}>
+                                <Store aria-hidden="true" className={styles.sectionIcon} />
+                                {t('Shop Overview')}
+                            </h2>
+                        </div>
+
+                        <ShopIdentity shop={shopIdentity} showOwner={false} showEmail={false} showId />
+
+                        <dl className={styles.facts}>
+                            <div className={styles.fact}>
+                                <dt className={styles.factLabel}>{t('Owner')}</dt>
+                                <dd className={styles.factValue}>{ownerName}</dd>
+                            </div>
+                            <div className={styles.fact}>
+                                <dt className={styles.factLabel}>Email</dt>
+                                <dd className={styles.factValue}>{shop.email || '-'}</dd>
+                            </div>
+                            <div className={styles.fact}>
+                                <dt className={styles.factLabel}>{t('Joined')}</dt>
+                                <dd className={styles.factValue}>{shop.created_at ? formatDate(shop.created_at) : '-'}</dd>
+                            </div>
+                            <div className={styles.fact}>
+                                <dt className={styles.factLabel}>{t('Approved At')}</dt>
+                                <dd className={styles.factValue}>{shop.approved_at ? formatDate(shop.approved_at) : '-'}</dd>
+                            </div>
+                            <div className={styles.fact}>
+                                <dt className={styles.factLabel}>{t('Suspended Until')}</dt>
+                                <dd className={styles.factValue}>{shop.suspended_until ? formatDate(shop.suspended_until) : '-'}</dd>
+                            </div>
+                        </dl>
+
+                        {shop_record?.description && <p className={styles.sectionProse}>{shop_record.description}</p>}
+                    </div>
+                </section>
+
+                <ShopRegister items={summaryItems} columns={4} ariaLabel={t('Shop Summary')} />
+
+                <section className={styles.panel}>
+                    <div className={styles.panelSection}>
+                        <div className={styles.sectionHead}>
+                            <h2 className={styles.sectionTitle}>
+                                <Package aria-hidden="true" className={styles.sectionIcon} />
+                                {t('Product Statistics')}
+                            </h2>
+                        </div>
+                        <dl className={styles.facts}>
+                            <div className={styles.fact}>
+                                <dt className={styles.factLabel}>{t('Active')}</dt>
+                                <dd className={styles.factValue}>{formatNumber(statistics.products?.active ?? 0)}</dd>
+                            </div>
+                            <div className={styles.fact}>
+                                <dt className={styles.factLabel}>{t('Inactive')}</dt>
+                                <dd className={styles.factValue}>{formatNumber(statistics.products?.inactive ?? 0)}</dd>
+                            </div>
+                            <div className={styles.fact}>
+                                <dt className={styles.factLabel}>{t('Low Stock Variants')}</dt>
+                                <dd className={styles.factValue}>{formatNumber(statistics.products?.lowStockVariants ?? 0)}</dd>
+                            </div>
+                            <div className={styles.fact}>
+                                <dt className={styles.factLabel}>{t('Out of Stock Variants')}</dt>
+                                <dd className={styles.factValue}>{formatNumber(statistics.products?.outOfStockVariants ?? 0)}</dd>
+                            </div>
+                        </dl>
+                    </div>
+                </section>
+
+                <div className={styles.table}>
+                    <DataTable
+                        columns={orderColumns}
+                        data={recentOrders}
+                        headerTitle={t('Recent Orders')}
+                        headerIcon={ShoppingBag}
+                        emptyMessage={t('No recent orders')}
+                    />
+                </div>
+
+                <section className={styles.panel}>
+                    <div className={styles.panelSection}>
+                        <div className={styles.sectionHead}>
+                            <h2 className={styles.sectionTitle}>
+                                <AlertTriangle aria-hidden="true" className={styles.sectionIcon} />
+                                {t('Recent Violations')}
+                            </h2>
+                        </div>
+                        {recentViolations.length > 0 ? (
+                            <ul className={styles.logList}>
+                                {recentViolations.map((violation) => (
+                                    <li key={violation.id} className={styles.logItem}>
+                                        <div className={styles.logTop}>
+                                            <Badge tone={severityTone(violation.severity)}>{t(ucfirst(violation.severity ?? 'low'))}</Badge>
+                                            <span className={styles.logReason}>{violation.violation_type || t('Violation')}</span>
+                                        </div>
+                                        <span className={styles.muted}>{violation.description}</span>
+                                        <div className={styles.logMeta}>
+                                            <span>{violation.created_at ? formatDateTime(violation.created_at) : '-'}</span>
+                                            <span>{violation.status ? t(ucfirst(violation.status)) : '-'}</span>
+                                        </div>
+                                    </li>
+                                ))}
+                            </ul>
+                        ) : (
+                            <p className={styles.muted}>{t('No violations recorded')}</p>
+                        )}
+                    </div>
+                </section>
+
+                <section className={styles.panel}>
+                    <div className={styles.panelSection}>
+                        <div className={styles.sectionHead}>
+                            <h2 className={styles.sectionTitle}>
+                                <Users aria-hidden="true" className={styles.sectionIcon} />
+                                {t('Audit Trail')}
+                            </h2>
+                        </div>
+                        {auditLogs.length > 0 ? (
+                            <ul className={styles.logList}>
+                                {auditLogs.map((log) => (
+                                    <li key={log.id} className={styles.logItem}>
+                                        <div className={styles.logTop}>
+                                            <span className={styles.logReason}>{log.action || '-'}</span>
+                                            <span className={styles.faint}>{log.created_at ? formatDateTime(log.created_at) : '-'}</span>
+                                        </div>
+                                        {log.notes && <span className={styles.muted}>{log.notes}</span>}
+                                        <span className={styles.logMeta}>
+                                            {log.admin
+                                                ? `${log.admin.first_name ?? ''} ${log.admin.last_name ?? ''}`.trim() || log.admin.username
+                                                : t('System')}
+                                        </span>
+                                    </li>
+                                ))}
+                            </ul>
+                        ) : (
+                            <p className={styles.muted}>{t('No audit entries recorded')}</p>
+                        )}
+                    </div>
+                </section>
             </div>
-
-            <section className={styles.section}>
-                <div className={styles.sectionHead}>
-                    <h2 className={styles.sectionTitle}>
-                        <Store aria-hidden="true" className={styles.sectionIcon} />
-                        {t('Shop Overview')}
-                    </h2>
-                    <Badge tone={shop.shop_status === 'active' ? 'success' : shop.shop_status === 'pending' ? 'warning' : 'accent'}>
-                        {t(ucfirst(shop.shop_status ?? 'pending'))}
-                    </Badge>
-                </div>
-
-                <div className={styles.detailGrid}>
-                    <div className={styles.detailItem}>
-                        <span className={styles.detailLabel}>{t('Shop Name')}</span>
-                        <span className={styles.detailValue}>{shopName}</span>
-                    </div>
-                    <div className={styles.detailItem}>
-                        <span className={styles.detailLabel}>{t('Owner')}</span>
-                        <span className={styles.detailValue}>{ownerName}</span>
-                    </div>
-                    <div className={styles.detailItem}>
-                        <span className={styles.detailLabel}>Email</span>
-                        <span className={styles.detailValue}>{shop.email || '-'}</span>
-                    </div>
-                    <div className={styles.detailItem}>
-                        <span className={styles.detailLabel}>{t('Joined')}</span>
-                        <span className={styles.detailValue}>{shop.created_at ? formatDate(shop.created_at) : '-'}</span>
-                    </div>
-                    <div className={styles.detailItem}>
-                        <span className={styles.detailLabel}>{t('Approved At')}</span>
-                        <span className={styles.detailValue}>{shop.approved_at ? formatDate(shop.approved_at) : '-'}</span>
-                    </div>
-                    <div className={styles.detailItem}>
-                        <span className={styles.detailLabel}>{t('Suspended Until')}</span>
-                        <span className={styles.detailValue}>{shop.suspended_until ? formatDate(shop.suspended_until) : '-'}</span>
-                    </div>
-                </div>
-
-                {shop_record?.description && <p className={styles.detailProse}>{shop_record.description}</p>}
-            </section>
-
-            <Insights items={summaryItems} />
-
-            <section className={styles.section}>
-                <div className={styles.sectionHead}>
-                    <h2 className={styles.sectionTitle}>
-                        <Package aria-hidden="true" className={styles.sectionIcon} />
-                        {t('Product Statistics')}
-                    </h2>
-                </div>
-                <div className={styles.detailGrid}>
-                    <div className={styles.detailItem}>
-                        <span className={styles.detailLabel}>{t('Total Products')}</span>
-                        <span className={styles.detailValue}>{formatNumber(statistics.products?.total ?? 0)}</span>
-                    </div>
-                    <div className={styles.detailItem}>
-                        <span className={styles.detailLabel}>{t('Active')}</span>
-                        <span className={styles.detailValue}>{formatNumber(statistics.products?.active ?? 0)}</span>
-                    </div>
-                    <div className={styles.detailItem}>
-                        <span className={styles.detailLabel}>{t('Inactive')}</span>
-                        <span className={styles.detailValue}>{formatNumber(statistics.products?.inactive ?? 0)}</span>
-                    </div>
-                    <div className={styles.detailItem}>
-                        <span className={styles.detailLabel}>{t('Low Stock Variants')}</span>
-                        <span className={styles.detailValue}>{formatNumber(statistics.products?.lowStockVariants ?? 0)}</span>
-                    </div>
-                    <div className={styles.detailItem}>
-                        <span className={styles.detailLabel}>{t('Out of Stock Variants')}</span>
-                        <span className={styles.detailValue}>{formatNumber(statistics.products?.outOfStockVariants ?? 0)}</span>
-                    </div>
-                </div>
-            </section>
-
-            <DataTable
-                columns={orderColumns}
-                data={recentOrders}
-                headerTitle={t('Recent Orders')}
-                headerIcon={ShoppingBag}
-                emptyMessage={t('No recent orders')}
-            />
-
-            <section className={styles.section}>
-                <div className={styles.sectionHead}>
-                    <h2 className={styles.sectionTitle}>
-                        <AlertTriangle aria-hidden="true" className={styles.sectionIcon} />
-                        {t('Recent Violations')}
-                    </h2>
-                </div>
-                {recentViolations.length > 0 ? (
-                    <ul className={styles.logList}>
-                        {recentViolations.map((violation) => (
-                            <li key={violation.id} className={styles.logItem}>
-                                <div className={styles.logTop}>
-                                    <Badge tone={severityTone(violation.severity)}>{t(ucfirst(violation.severity ?? 'low'))}</Badge>
-                                    <span className={styles.logReason}>{violation.violation_type || t('Violation')}</span>
-                                </div>
-                                <span className={styles.muted}>{violation.description}</span>
-                                <div className={styles.logMeta}>
-                                    <span>{violation.created_at ? formatDateTime(violation.created_at) : '-'}</span>
-                                    <span>{violation.status ? t(ucfirst(violation.status)) : '-'}</span>
-                                </div>
-                            </li>
-                        ))}
-                    </ul>
-                ) : (
-                    <p className={styles.muted}>{t('No violations recorded')}</p>
-                )}
-            </section>
-
-            <section className={styles.section}>
-                <div className={styles.sectionHead}>
-                    <h2 className={styles.sectionTitle}>
-                        <Users aria-hidden="true" className={styles.sectionIcon} />
-                        {t('Audit Trail')}
-                    </h2>
-                </div>
-                {auditLogs.length > 0 ? (
-                    <ul className={styles.logList}>
-                        {auditLogs.map((log) => (
-                            <li key={log.id} className={styles.logItem}>
-                                <div className={styles.logTop}>
-                                    <span className={styles.logReason}>{log.action || '-'}</span>
-                                    <span className={styles.faint}>{log.created_at ? formatDateTime(log.created_at) : '-'}</span>
-                                </div>
-                                {log.notes && <span className={styles.muted}>{log.notes}</span>}
-                                <span className={styles.logMeta}>
-                                    {log.admin
-                                        ? `${log.admin.first_name ?? ''} ${log.admin.last_name ?? ''}`.trim() || log.admin.username
-                                        : t('System')}
-                                </span>
-                            </li>
-                        ))}
-                    </ul>
-                ) : (
-                    <p className={styles.muted}>{t('No audit entries recorded')}</p>
-                )}
-            </section>
         </WorkspaceLayout>
     );
 }

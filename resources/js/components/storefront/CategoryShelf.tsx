@@ -12,6 +12,7 @@ import styles from './storefront.module.css';
 
 type CategoryItem = {
     id?: number | string | null;
+    slug?: string | null;
     name: string;
     imageUrl?: string | null;
     icon?: string | null;
@@ -46,6 +47,10 @@ function getCategoryIcon(name: string): LucideIcon {
 }
 
 function getCategoryHref(category: CategoryItem): string {
+    if (category.slug) {
+        return `/danh-muc/${category.slug}`;
+    }
+
     return category.id ? `/search?category_ids[]=${category.id}` : `/search?search=${encodeURIComponent(category.name)}`;
 }
 
@@ -61,7 +66,7 @@ export function CategoryShelf({ categories = [], title, action, className }: Cat
                     title={title ?? t('Featured categories')}
                     action={
                         action ?? (
-                            <TextLink href="/search" tone="muted" underline={false}>
+                            <TextLink href="/danh-muc" tone="muted" underline={false}>
                                 {t('All categories')}
                             </TextLink>
                         )

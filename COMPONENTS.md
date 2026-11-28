@@ -111,7 +111,7 @@ Workspace chrome dùng `.sn-glass-surface` từ `components/glass.css`: topbar l
 
 ### Commerce
 
-`Price`, `Rating`, `ReviewCard`, `ReviewSummary`, `QuantityStepper`, `VariantSelector`, `ProductGallery`, `ProductGrid`, `BuyBox`, `SpecTable`, `OrderTable`, `OrderSummary`, `OrderItemRow`, `OrderTimeline`, `OrderAnnouncementCard`, `PaymentOption`, `PaymentMarks`, `CheckoutStepper`, `CheckoutAddressForm`, `AddressCard`, `CartLine`, `PromoField`, `FilterRail`, `FilterGroup`, `ActiveFilters`, `CategoryPills`, `Countdown`, `NotificationRow`, `ShopIdentity`.
+`Price`, `Rating`, `ReviewCard`, `ReviewSummary`, `QuantityStepper`, `VariantSelector`, `ProductGallery`, `ProductGrid`, `BuyBox`, `SpecTable`, `OrderTable`, `OrderSummary`, `OrderItemRow`, `OrderTimeline`, `OrderAnnouncementCard`, `PaymentOption`, `PaymentMarks`, `CheckoutStepper`, `CheckoutAddressForm`, `AddressCard`, `CartLine`, `PromoField`, `PromotionPicker`, `FilterRail`, `FilterGroup`, `ActiveFilters`, `CategoryPills`, `Countdown`, `NotificationRow`, `ShopIdentity`.
 
 `ProductCard` là frosted media card: nền `--sn-glass-control`, hairline, inset highlight, `--sn-shadow-card`, bo `--sn-radius-card` 16; ảnh 1:1 inset 8px bo `--sn-radius-media` 10. Sale pill trên ảnh, wishlist và quick-action pill dùng `surface="overlay"`. Quick pill label "Choose options", hiện khi hover/focus, luôn hiện dưới 768px hoặc thiết bị không hover. `actionLabel`/`actionIcon` cho phép override nhãn và icon hành động (mặc định "Choose options" + `ShoppingCart`).
 
@@ -123,7 +123,9 @@ Workspace chrome dùng `.sn-glass-surface` từ `components/glass.css`: topbar l
 
 `ProductGallery` nhận `images`, `activeIndex`, `onChange`, `productName`, `wishlisted`, `onToggleWishlist`; hiển thị tất cả ảnh trong strip cuộn ngang, counter `n / total`, disable điều hướng khi chỉ có một ảnh. `BuyBox` chỉ nhận price/compareAt/stock/canBuy/quantity/CTA/delivery/trust và `children` (variant selector); không render title, shop hay rating. `ShopIdentity` nhận `variant="compact"`, `chatLabel`, `viewShopLabel`. `ReviewSummary` render hàng breakdown tĩnh khi không có `onFilter`, chỉ dùng button khi filter được truyền. `SpecTable` là ledger 2 cột từ 640px, nhận rows từ category/brand/SKU và thuộc tính của biến thể đang chọn.
 
-`Customer/Checkout` là app screen: header không eyebrow, stepper rail 3 đoạn, desktop 7/5 với form hairline và order slip sticky, mobile có fixed bottom bar `Tổng cộng` + `Đặt hàng`; ChatDock ẩn trên checkout. Address/payment dùng `RadioCard`, shipping là ledger row phẳng, note là `FormField` + `Textarea`; CTA không disabled ở trạng thái nghỉ, validate và cuộn tới section thiếu. `Checkout.module.css` sở hữu layout; `customer.module.css` không còn được trang này import.
+`Customer/Checkout` là app screen: header không eyebrow, stepper rail 3 đoạn, desktop 7/5 với form hairline và order slip sticky, mobile có fixed bottom bar `Tổng cộng` + `Đặt hàng`; ChatDock ẩn trên checkout. Address/payment dùng `RadioCard`, shipping là ledger row phẳng, note là `FormField` + `Textarea`; CTA không disabled ở trạng thái nghỉ, validate và cuộn tới section thiếu. Ưu đãi là section trong form ngay trên Delivery note. `Checkout.module.css` sở hữu layout; `customer.module.css` không còn được trang này import.
+
+`PromotionPicker` nhận `options` (ưu đãi công khai đang hợp lệ), `ineligible` (kèm `reason`), `applied`, `applyingId`, `error`, `onSelect`, `onRemove`, `codeSlot`. Hàng hợp lệ là radio một surface hairline, hiện tên, điều kiện và số tiền tiết kiệm thật; hàng đang dùng có nhãn `Đang dùng`. Ưu đãi không đủ điều kiện nằm trong disclosure `Không đủ điều kiện`, không có radio, lý do lấy từ `reason` (`min_order`, `per_customer`, `usage_limit`, `first_time`, `no_matching_items`, `budget`). Toolbar trên danh sách hiện `Ưu đãi tốt nhất đang được áp dụng` và action `Bỏ ưu đãi`; mã riêng nằm trong disclosure `Có mã riêng?` dùng lại `PromoField` với `hideLabel`. Server tự áp ưu đãi tốt nhất khi vào trang, lưu lựa chọn trong session và tôn trọng lần bỏ chọn. Route: `POST /checkout/promotions/apply`, `POST /checkout/promotions/remove` (nhận `promotion_id` hoặc `code`, kèm `order_id` cho buy-now).
 
 `OrderSummary` nhận `mobileActionBar?: boolean`: khi bật, CTA trong card ẩn dưới 1024 và một fixed bar hiện total + CTA; desktop giữ card sticky, toggle tĩnh và title hiện. Item ảnh 1:1 48px với `width`/`height`/`alt=""` và `onError`; legal note dùng `--sn-text-xs` muted; trust dùng check icon. `PaymentOption` đặt `PaymentMarks` dưới description thay vì meta để title không bị ép. `CheckoutStepper` là grid 3 cột marker + label, bỏ separator `/` và thanh accent rời.
 
@@ -153,6 +155,10 @@ Workspace chrome dùng `.sn-glass-surface` từ `components/glass.css`: topbar l
 
 `Admin/Orders/Show` là order record: `PageHeader` mã đơn + badge status/payment, grid 2 cột ≥1024 gồm panel items ledger (thumb, tên, variant, qty, đơn giá, thành tiền) + Payment Summary, rail customer/shipping address/payment/timeline/notes. Assign Shipper và Refund dùng route hiện có, chỉ hiện khi còn hiệu lực; controller đã sửa eager-load `shippingAddress`, product image, role shipper `name->en` và cột `shipment_journeys` để trang không 500.
 
+`Admin/Shops` là shop ledger: `PageHeader` + quick actions Dashboard/Pending, filter slab Search/Status + Áp dụng/Đặt lại, register 5 metrics toàn bộ shop (Tổng/Active/Pending/Suspended/Rejected), bulk bar giữ nguyên, `DataTable` 6 cột (Shop identity logo/initial + owner/email, Status, Catalog products/orders, Revenue, Risk open violations + joined/last activity, Actions) với `headerMeta` range, View/Approve/Reject/Suspend/Reactivate. `Admin/Shops/Pending` dùng cùng ledger cho danh sách chờ duyệt, register 2 ô.
+
+`Admin/Shops/Show` là shop record: `PageHeader` status + owner, overview identity/facts, register 4 (Products/Orders/Items Sold/Revenue), Product Statistics facts, Recent Orders, Recent Violations và Audit Trail; giữ link Statistics/Violations. `Dashboard`, `Statistics`, `Violations` chuyển sang `PageHeader` + register/date/filter slab + chart/table, bỏ `Header`/`Insights` và label in hoa; giữ metrics, revenue trend, top shops, product stats, recent customers, filter và pagination.
+
 `Admin/Categories/Create` và `Edit` dùng chung `CategoryForm`: `PageHeader`, grid 2 cột gồm form panel (tên EN/VI, mô tả rich text full width, parent/status) và rail ảnh 1:1 + tóm tắt. Parent options build cây nhiều cấp, loại self + descendants, thụt depth, inactive bị disable trừ parent hiện tại; Edit giữ nguyên payload `_method: PUT`, preview ảnh current/new và ngày tạo.
 
 `Admin/Products` là directory 5 cột: `PageHeader` (badge totalProducts filtered), filter toolbar kính có label Tìm kiếm/Danh mục/Thương hiệu/Trạng thái + nút Áp dụng, `DataTable` với ProductInfoCell, Seller + brand, Price + stock, Status, Actions; `headerMeta` là range phân trang. Status actions, toast, modal, pagination giữ nguyên; giá dùng text thường, không accent. Draft/pending có thêm View để mở trang chi tiết trước khi duyệt.
@@ -175,11 +181,19 @@ Chart: `YAxis` dùng compact formatter (`N`/`Tr`/`NT`) + width 64; grid 1px; kh�
 
 ### Wallet
 
-`Wallet/Index` (`/wallet`, mọi role đã đăng nhập) chọn layout theo prop `layout`: `AccountLayout` cho customer, `WorkspaceLayout` cho admin/seller/shipper. Cột trái là số dư (không card: label, số tabular, hairline, Đã nhận/Đã dùng) và sổ giao dịch 5 cột có filter Loại/Từ ngày/Đến ngày giữ state trên URL; cột phải là phiếu nạp: preset 100k/200k/500k/1m + input, khi có mã thì hiện mã 6 ký tự, số tiền, ngân hàng/STK/chủ TK kèm nút copy, QR VietQR trên nền giấy cố định, đếm ngược 24 giờ, nút "Tôi đã chuyển"/"Huỷ mã", poll 15 giây. "Yêu cầu nạp gần đây" giữ rejected/expired vì hai trạng thái này không có dòng sổ cái.
+`Wallet/Index` (`/wallet`, chỉ Customer và Seller) chọn layout theo prop `layout`: `AccountLayout` cho customer, `WorkspaceLayout` cho seller. Admin và shipper bị `wallet.access` chặn (redirect dashboard; API 403) vì không có đường tiêu ví; admin chỉ giữ queue duyệt nạp. Cột trái là số dư (không card: label, số tabular, hairline, Đã nhận/Đã dùng) và sổ giao dịch 5 cột có filter Loại/Từ ngày/Đến ngày giữ state trên URL; cột phải là phiếu nạp: preset 100k/200k/500k/1m + input, khi có mã thì hiện mã 6 ký tự, số tiền, ngân hàng/STK/chủ TK kèm nút copy, QR VietQR trên nền giấy cố định, đếm ngược 24 giờ, nút "Tôi đã chuyển"/"Huỷ mã", poll 15 giây. "Yêu cầu nạp gần đây" giữ rejected/expired vì hai trạng thái này không có dòng sổ cái.
 
 `Admin/WalletTopups` là review queue: `PageHeader` + rail 5 trạng thái đếm thật (`statusCounts`), filter kính Trạng thái/Mã, `DataTable` 8 cột (Người dùng, Mã, Khai báo, Ghi có, Trạng thái, Chờ, Hạn, Actions). Mặc định lọc `transferred` và sắp cũ nhất trước; dialog duyệt nhập số tiền ghi có, hiện chênh lệch live, cảnh báo khi user chưa báo chuyển, từ chối bằng disclosure lý do (không mở modal thứ hai). Trang tự poll 8 giây (dừng khi tab ẩn, refresh khi focus), cập nhật row/count trong chỗ và highlight row mới 10 giây; không reload sau khi duyệt.
 
 Trang ví và queue dùng `LiveStatus` (nhãn "Cập nhật lúc HH:mm" + nút làm mới). `/wallet` poll `GET /wallet/state` mỗi 10 giây; queue poll JSON admin mỗi 8 giây; action trả state/counts mới nên không cần `router.reload`.
+
+### Orders
+
+`Seller/Orders/Show` giữ layout hai cột cũ nhưng bỏ select số: trạng thái lấy từ `allowedStatuses` (enum string, chỉ bước kế tiếp), có panel bàn giao carrier (hãng + mã vận đơn) và select cập nhật trạng thái vận chuyển. `Seller/Orders/Index` lọc theo enum string.
+
+`Admin/Orders/Show` thay panel gán shipper bằng panel vận chuyển: bàn giao/override hãng + mã, cập nhật trạng thái vận chuyển, nút xác nhận COD; refund có checkbox "Ghi nhận thủ công" cho đơn thiếu payment intent. Shippers/Assign Shipper không còn trong luồng.
+
+`Customer/Orders/Show` thêm khối vận chuyển (hãng, mã, timeline, link tracking) và nút "Đã nhận hàng" khi đơn đã giao và COD đã được ghi nhận.
 
 ### Chat
 
@@ -188,6 +202,10 @@ Trang ví và queue dùng `LiveStatus` (nhãn "Cập nhật lúc HH:mm" + nút l
 - `ChatDock` mount một lần trong `StorefrontLayout`.
 - `ChatbotPanel` lazy (`React.lazy` + `Suspense`) để tách chat/commerce CSS khỏi shell.
 - Launcher/shell dùng `chat-launcher.module.css`; panel dùng `chat.module.css`.
+- `ChatWorkspace` nhận `variant="dock" | "page"`: dock một pane list/thread, page grid 20rem + thread từ 1024px. Thread header là identity bar; order strip giữ dạng band hairline. Gửi tin dùng optimistic message `status="sending"`; `clearSendError` là callback ổn định trong `useChatConversations`.
+- `MessageList` thêm `showDateSeparators` và `createdAt` trên item; kẻ ngày `Hôm nay`/`Hôm qua`/`dd/mm` dùng `chatDate.ts`. Assistant giữ mặc định tắt.
+- `ChatMessage` hai giọng: outgoing accent đặc + `on-accent`, incoming `surface`, error `danger-wash`; không border bubble. `ChatComposer` dùng field content bo 12, hint `Enter để gửi` khi focus desktop, safe-area mobile.
+- `ConversationList` có dòng đếm thật và row phẳng; active `surface-sunken`, không inset accent trái. Empty dùng icon muted, không tile. Search `size="sm"` cần rule leading padding trong `field.css`.
 
 ## 6. Pattern sử dụng
 

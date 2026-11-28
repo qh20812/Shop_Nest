@@ -7,6 +7,8 @@ import { PageHeader } from '@/components/layout/PageHeader';
 import WorkspaceLayout from '@/components/layout/WorkspaceLayout';
 import Avatar from '@/components/ui/avatar';
 import DataTable from '@/components/ui/data-table';
+import LedgerPanel from '@/components/ui/ledger-panel';
+import StatRail from '@/components/ui/stat-rail';
 import StatusBadge from '@/components/ui/status-badge';
 import { formatDate, formatNumber, formatTime } from '@/lib/format';
 import { useTranslation } from '@/lib/i18n';
@@ -223,16 +225,7 @@ export default function Index() {
             <div className={styles.page}>
                 <PageHeader breadcrumbs={breadcrumbs} title={t('Dashboard')} description={updatedLabel} />
 
-                <h2 className="sn-visually-hidden">{t('Overview')}</h2>
-
-                <dl className={styles.kpiRail}>
-                    {kpis.map((kpi) => (
-                        <div key={kpi.key} className={styles.kpi} title={kpi.tooltip}>
-                            <dt className={styles.kpiLabel}>{kpi.label}</dt>
-                            <dd className={styles.kpiValue}>{kpi.value}</dd>
-                        </div>
-                    ))}
-                </dl>
+                <StatRail items={kpis} label={t('Overview')} />
 
                 <section className={styles.signalGrid} aria-label={t('Overview charts')}>
                     <AnalyticsChart
@@ -267,28 +260,18 @@ export default function Index() {
                         />
                     </div>
 
-                    <section className={styles.arrivals} aria-labelledby="dashboard-new-users">
-                        <div className={styles.ledgerHead}>
-                            <h2 id="dashboard-new-users" className={styles.ledgerTitle}>
-                                <UserPlus aria-hidden="true" className={styles.ledgerIcon} />
-                                {t('New Users')}
-                            </h2>
-                            <span className={styles.ledgerMeta}>{newUsers.length}</span>
-                        </div>
-
-                        {newUsers.length > 0 ? (
-                            <ul className={styles.ledgerList}>
-                                {newUsers.map((user) => (
-                                    <li key={user.id} className={styles.ledgerRow}>
-                                        <span className={styles.ledgerName}>{user.username}</span>
-                                        <span className={styles.ledgerDate}>{formatDate(user.created_at)}</span>
-                                    </li>
-                                ))}
-                            </ul>
-                        ) : (
-                            <p className={styles.ledgerEmpty}>{t('No new users')}</p>
-                        )}
-                    </section>
+                    <LedgerPanel
+                        id="dashboard-new-users"
+                        icon={UserPlus}
+                        title={t('New Users')}
+                        meta={newUsers.length}
+                        items={newUsers.map((user) => ({
+                            key: user.id,
+                            primary: user.username,
+                            secondary: formatDate(user.created_at),
+                        }))}
+                        empty={t('No new users')}
+                    />
                 </div>
             </div>
         </WorkspaceLayout>

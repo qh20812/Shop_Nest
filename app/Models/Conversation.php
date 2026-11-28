@@ -14,6 +14,13 @@ class Conversation extends Model
     protected $fillable = [
         'user_id',
         'receiver_id',
+        'user_last_read_at',
+        'receiver_last_read_at',
+    ];
+
+    protected $casts = [
+        'user_last_read_at' => 'datetime',
+        'receiver_last_read_at' => 'datetime',
     ];
 
     /**

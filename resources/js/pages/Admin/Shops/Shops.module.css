@@ -1,0 +1,478 @@
+/* Hallmark · component: admin shop ledger · genre: editorial · theme: project glass · shape: app screen · states: full/empty/error · contrast: pass · v2.0.0 */
+/* Hallmark · the shop identity leads each row; catalog, revenue and risk stay on one quiet line */
+/* Hallmark · waive 26b · the module defines layout only · controls are Button, Input, Select and Badge primitives whose states live in their own files */
+
+.headerMeta {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--sn-space-2);
+}
+
+.page {
+    display: flex;
+    flex-direction: column;
+    gap: var(--sn-space-6);
+}
+
+.filters {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--sn-space-4);
+    padding: var(--sn-space-5);
+}
+
+.filters :focus-visible {
+    outline: 2px solid var(--sn-color-focus);
+    outline-offset: 2px;
+}
+
+.filterField {
+    min-width: 0;
+}
+
+.filterSingle {
+    max-width: 26rem;
+}
+
+.filterSingle.filterSingle {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.filterActions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: var(--sn-space-3);
+}
+
+.register {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1px;
+    margin: 0;
+    overflow: hidden;
+    border: 1px solid var(--sn-color-border);
+    border-radius: var(--sn-radius-card);
+    background: var(--sn-color-border);
+    box-shadow:
+        inset 0 1px 0 var(--sn-glass-highlight),
+        var(--sn-shadow-card);
+}
+
+.registerItem {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: var(--sn-space-1);
+    padding: var(--sn-space-4) var(--sn-space-5);
+    background: var(--sn-glass-control);
+}
+
+.registerValue {
+    order: -1;
+    margin: 0;
+    overflow-wrap: anywhere;
+    color: var(--sn-color-text);
+    font-size: var(--sn-text-xl);
+    font-weight: var(--sn-weight-semibold);
+    line-height: var(--sn-leading-tight);
+    font-variant-numeric: tabular-nums;
+}
+
+.registerLabel {
+    color: var(--sn-color-text-muted);
+    font-size: var(--sn-text-xs);
+    line-height: var(--sn-leading-snug);
+}
+
+.shop {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    gap: var(--sn-space-3);
+}
+
+.shopImage,
+.shopInitial {
+    width: 2.5rem;
+    height: 2.5rem;
+    flex-shrink: 0;
+    border: 1px solid var(--sn-color-border);
+    border-radius: var(--sn-radius-sm);
+    background: var(--sn-color-surface);
+}
+
+.shopImage {
+    padding: var(--sn-space-1);
+    object-fit: contain;
+}
+
+.shopInitial {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--sn-color-surface-sunken);
+    color: var(--sn-color-text-muted);
+    font-size: var(--sn-text-sm);
+    font-weight: var(--sn-weight-semibold);
+}
+
+.shopBody {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 0.125rem;
+}
+
+.shopName {
+    overflow: hidden;
+    color: var(--sn-color-text);
+    font-size: var(--sn-text-sm);
+    font-weight: var(--sn-weight-medium);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.shopOwner,
+.shopEmail,
+.shopMeta {
+    overflow: hidden;
+    color: var(--sn-color-text-muted);
+    font-size: var(--sn-text-xs);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.shopMeta {
+    font-variant-numeric: tabular-nums;
+}
+
+.catalog {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 0.125rem;
+}
+
+.catalogLine {
+    color: var(--sn-color-text);
+    font-size: var(--sn-text-sm);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.catalogLabel {
+    color: var(--sn-color-text-muted);
+}
+
+.amount,
+.numeric {
+    color: var(--sn-color-text);
+    font-size: var(--sn-text-sm);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.amount {
+    font-weight: var(--sn-weight-medium);
+}
+
+.muted {
+    color: var(--sn-color-text-muted);
+    font-size: var(--sn-text-sm);
+}
+
+.faint {
+    color: var(--sn-color-text-faint);
+    font-size: var(--sn-text-xs);
+}
+
+.risk {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 0.125rem;
+}
+
+.riskValue {
+    color: var(--sn-color-text);
+    font-size: var(--sn-text-sm);
+    font-variant-numeric: tabular-nums;
+}
+
+.riskAlert {
+    color: var(--sn-color-danger-text);
+    font-weight: var(--sn-weight-medium);
+}
+
+.riskMeta {
+    color: var(--sn-color-text-muted);
+    font-size: var(--sn-text-xs);
+    white-space: nowrap;
+}
+
+.bulkBar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--sn-space-3);
+    padding: var(--sn-space-3) var(--sn-space-4);
+    border: 1px solid var(--sn-color-accent);
+    border-radius: var(--sn-radius-control);
+    background: var(--sn-color-accent-wash);
+}
+
+.bulkCount {
+    color: var(--sn-color-accent-text);
+    font-size: var(--sn-text-sm);
+    font-weight: var(--sn-weight-medium);
+    font-variant-numeric: tabular-nums;
+}
+
+.bulkActions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--sn-space-2);
+    margin-inline-start: auto;
+}
+
+.table {
+    min-width: 0;
+}
+
+.tableCheckbox {
+    width: 1rem;
+    height: 1rem;
+    accent-color: var(--sn-color-accent);
+}
+
+.dialogField {
+    display: flex;
+    flex-direction: column;
+    gap: var(--sn-space-2);
+    padding-bottom: var(--sn-space-4);
+}
+
+.dialogLabel {
+    color: var(--sn-color-text);
+    font-size: var(--sn-text-sm);
+    font-weight: var(--sn-weight-medium);
+}
+
+.formError {
+    margin: 0;
+    color: var(--sn-color-danger-text);
+    font-size: var(--sn-text-xs);
+}
+
+/* DataTable owns a top margin; the stack gap already provides rhythm */
+.table > section {
+    margin-top: 0;
+}
+
+.panel {
+    min-width: 0;
+    overflow: hidden;
+    border: 1px solid var(--sn-color-border);
+    border-radius: var(--sn-radius-lg);
+    background: var(--sn-color-surface);
+}
+
+.panelSection {
+    display: flex;
+    flex-direction: column;
+    gap: var(--sn-space-4);
+    padding: var(--sn-space-5);
+}
+
+.panelSection + .panelSection {
+    border-top: 1px solid var(--sn-color-border);
+}
+
+.sectionHead {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--sn-space-2);
+}
+
+.sectionTitle {
+    display: flex;
+    align-items: center;
+    gap: var(--sn-space-2);
+    margin: 0;
+    color: var(--sn-color-text);
+    font-size: var(--sn-text-md);
+    font-weight: var(--sn-weight-semibold);
+    line-height: var(--sn-leading-snug);
+}
+
+.sectionIcon {
+    width: var(--sn-icon-sm);
+    height: var(--sn-icon-sm);
+    flex-shrink: 0;
+    color: var(--sn-color-text-muted);
+}
+
+.sectionMeta {
+    color: var(--sn-color-text-muted);
+    font-size: var(--sn-text-xs);
+    font-variant-numeric: tabular-nums;
+}
+
+.sectionProse {
+    margin: 0;
+    max-width: 65ch;
+    color: var(--sn-color-text-muted);
+    font-size: var(--sn-text-sm);
+    line-height: var(--sn-leading-relaxed);
+    overflow-wrap: anywhere;
+}
+
+.factsGrid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--sn-space-4);
+}
+
+.facts {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+}
+
+.fact {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--sn-space-3);
+    padding: var(--sn-space-2) 0;
+    border-top: 1px solid var(--sn-color-border);
+}
+
+.fact:first-child {
+    padding-top: 0;
+    border-top: 0;
+}
+
+.factLabel {
+    color: var(--sn-color-text-muted);
+    font-size: var(--sn-text-sm);
+}
+
+.factValue {
+    margin: 0;
+    overflow-wrap: anywhere;
+    color: var(--sn-color-text);
+    font-size: var(--sn-text-sm);
+    font-weight: var(--sn-weight-medium);
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+}
+
+.logList {
+    display: flex;
+    flex-direction: column;
+    gap: var(--sn-space-3);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.logItem {
+    display: flex;
+    flex-direction: column;
+    gap: var(--sn-space-1);
+    padding: var(--sn-space-3) 0;
+    border-top: 1px solid var(--sn-color-border);
+}
+
+.logItem:first-child {
+    padding-top: 0;
+    border-top: 0;
+}
+
+.logTop {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--sn-space-2);
+}
+
+.logReason {
+    color: var(--sn-color-text);
+    font-size: var(--sn-text-sm);
+    font-weight: var(--sn-weight-medium);
+}
+
+.logMeta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--sn-space-3);
+    color: var(--sn-color-text-muted);
+    font-size: var(--sn-text-xs);
+    font-variant-numeric: tabular-nums;
+}
+
+.empty {
+    display: block;
+    padding: var(--sn-space-4);
+    color: var(--sn-color-text-muted);
+    font-size: var(--sn-text-sm);
+    text-align: center;
+}
+
+@media (min-width: 640px) {
+    .filters {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .filterActions {
+        grid-column: 1 / -1;
+    }
+
+    .register[data-columns='3'],
+    .register[data-columns='4'],
+    .register[data-columns='5'],
+    .register[data-columns='6'] {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .factsGrid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (min-width: 1024px) {
+    .filters {
+        grid-template-columns: minmax(14rem, 2fr) minmax(12rem, 1fr) auto;
+        align-items: end;
+    }
+
+    .filterActions {
+        grid-column: auto;
+    }
+
+    .register[data-columns='3'] {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .register[data-columns='4'] {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .register[data-columns='5'] {
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+    }
+
+    .register[data-columns='6'] {
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+    }
+
+    .factsGrid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}

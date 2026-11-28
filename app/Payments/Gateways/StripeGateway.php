@@ -3,6 +3,7 @@
 namespace App\Payments\Gateways;
 
 use App\Models\Order;
+use App\Models\Transaction;
 use App\Payments\Contracts\PaymentGateway;
 use App\Payments\PaymentConstants;
 use App\Services\ExchangeRateService;
@@ -195,5 +196,60 @@ class StripeGateway implements PaymentGateway
             'event_id' => $payload['id'] ?? null,
             'message' => 'Stripe checkout session completed',
         ];
+    }
+
+    public function refund(Order $order, float $amount, string $reason): array
+    {
+        $payment = Transaction::query()
+            ->where('order_id', $order->order_id)
+            ->where('type', 'payment')
+            ->where('status', 'completed')
+            ->latest('id')
+            ->first();
+
+        $paymentIntent = $payment?->gateway_transaction_id;
+
+        if (! $paymentIntent) {
+            return [
+                'status' => 'manual_required',
+                'refund_id' => null,
+                'message' => 'No Stripe payment intent is stored for this order.',
+            ];
+        }
+
+        try {
+            $targetCurrency = strtolower((string) config('services.stripe.currency', 'USD'));
+            $sourceCurrency = strtoupper((string) ($order->currency ?? 'VND'));
+
+            $converted = ExchangeRateService::convert($amount, $sourceCurrency, strtoupper($targetCurrency));
+            $multiplier = in_array($targetCurrency, self::ZERO_DECIMAL_CURRENCIES, true)
+                ? 1
+                : PaymentConstants::CENTS_MULTIPLIER;
+
+            $stripeAmount = max(1, (int) round($converted * $multiplier));
+
+            $refund = $this->stripe->refunds->create([
+                'payment_intent' => $paymentIntent,
+                'amount' => $stripeAmount,
+                'metadata' => [
+                    'order_id' => (string) $order->order_id,
+                    'reason' => mb_substr($reason, 0, 450),
+                ],
+            ], [
+                'idempotency_key' => 'refund-'.$order->order_id.'-'.sha1($amount.'|'.$reason),
+            ]);
+
+            return [
+                'status' => 'refunded',
+                'refund_id' => $refund->id ?? null,
+                'message' => 'Stripe refund created.',
+            ];
+        } catch (Throwable $exception) {
+            return [
+                'status' => 'failed',
+                'refund_id' => null,
+                'message' => $exception->getMessage(),
+            ];
+        }
     }
 }

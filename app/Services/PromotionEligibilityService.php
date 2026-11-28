@@ -44,6 +44,26 @@ class PromotionEligibilityService
     }
 
     /**
+     * Full subtotal of the given cart or order items.
+     */
+    public function subtotal(iterable $items): float
+    {
+        $subtotal = 0.0;
+
+        foreach ($items as $item) {
+            $row = $this->normalizeItem($item);
+
+            if ($row === null) {
+                continue;
+            }
+
+            $subtotal += $row['price'] * $row['quantity'];
+        }
+
+        return round($subtotal, 2);
+    }
+
+    /**
      * @return array{product_id: int|null, category_id: int|null, price: float, quantity: int}|null
      */
     private function normalizeItem(mixed $item): ?array

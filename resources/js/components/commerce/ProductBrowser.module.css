@@ -1,0 +1,85 @@
+/* Hallmark · component: product browser · genre: editorial · theme: project glass · states: 8 · contrast: pass · v2.0.0 */
+/* Hallmark · waive 26b · filter controls are Button, Checkbox and Input primitives; their active and disabled states live in button.css, field.css and checkbox.css · this module only owns layout */
+/* Hallmark · the filter rail is content, the sheet is chrome; only the sheet inherits the slab, the results grid stays solid. */
+.toolbar {
+    display: flex;
+    flex-direction: column;
+    gap: var(--sn-space-4);
+    margin-top: var(--sn-space-5);
+}
+
+.layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--sn-space-6);
+    margin-top: var(--sn-space-6);
+}
+
+.rail {
+    display: none;
+}
+
+.results {
+    min-width: 0;
+}
+
+.mobileBar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--sn-space-3);
+    margin-bottom: var(--sn-space-4);
+}
+
+.mobileCount {
+    color: var(--sn-color-text-muted);
+    font-family: var(--sn-font-numeric);
+    font-size: var(--sn-text-xs);
+}
+
+.sheetAction {
+    width: 100%;
+}
+
+.sheetAction:focus-visible {
+    outline: 2px solid var(--sn-color-focus);
+    outline-offset: 2px;
+}
+
+.filterList {
+    display: flex;
+    max-height: 14rem;
+    flex-direction: column;
+    gap: var(--sn-space-2);
+    overflow-y: auto;
+    padding-right: var(--sn-space-1);
+}
+
+.priceRow {
+    display: flex;
+    align-items: center;
+    gap: var(--sn-space-2);
+}
+
+.priceSeparator {
+    color: var(--sn-color-text-faint);
+}
+
+.pagination {
+    margin-top: var(--sn-space-8);
+}
+
+@media (min-width: 1024px) {
+    .layout {
+        grid-template-columns: var(--sn-filter-rail) minmax(0, 1fr);
+        gap: var(--sn-space-6);
+    }
+
+    .rail {
+        display: block;
+    }
+
+    .mobileBar {
+        display: none;
+    }
+}

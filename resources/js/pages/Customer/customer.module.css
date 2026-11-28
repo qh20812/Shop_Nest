@@ -851,3 +851,53 @@
         width: 18rem;
     }
 }
+
+.shippingFacts {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+}
+
+.shippingRow {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--sn-space-4);
+    padding: var(--sn-space-2) 0;
+    border-top: 1px solid var(--sn-color-border);
+}
+
+.shippingRow dt {
+    color: var(--sn-color-text-muted);
+    font-size: var(--sn-text-sm);
+}
+
+.shippingRow dd {
+    margin: 0;
+    color: var(--sn-color-text);
+    font-size: var(--sn-text-sm);
+    font-weight: var(--sn-weight-medium);
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+}
+
+.shippingTimeline {
+    display: flex;
+    flex-direction: column;
+    gap: var(--sn-space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.shippingEvent {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--sn-space-2);
+    padding-top: var(--sn-space-2);
+    border-top: 1px solid var(--sn-color-border);
+    color: var(--sn-color-text);
+    font-size: var(--sn-text-sm);
+}

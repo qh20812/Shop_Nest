@@ -1,8 +1,7 @@
-import { Head, Link, useForm, usePage } from '@inertiajs/react';
+import { Head, Link, useForm } from '@inertiajs/react';
 import React from 'react';
 
 import BrandForm from '@/components/admin/brands/BrandForm';
-import Toast from '@/components/admin/users/Toast';
 import { PageHeader } from '@/components/layout/PageHeader';
 import WorkspaceLayout from '@/components/layout/WorkspaceLayout';
 import { Button } from '@/components/ui/button';
@@ -17,14 +16,8 @@ interface BrandFormData {
     is_active: boolean;
 }
 
-interface PageProps {
-    flash?: { success?: string; error?: string };
-    [key: string]: unknown;
-}
-
 export default function Create() {
     const { t } = useTranslation();
-    const { flash } = usePage<PageProps>().props;
 
     const { data, setData, post, processing, errors } = useForm<BrandFormData>({
         name: '',
@@ -41,8 +34,6 @@ export default function Create() {
     return (
         <WorkspaceLayout>
             <Head title={t('Create Brand')} />
-
-            {flash?.error && <Toast type="error" message={flash.error} onClose={() => {}} />}
 
             <div className={adminStyles.stack}>
                 <PageHeader

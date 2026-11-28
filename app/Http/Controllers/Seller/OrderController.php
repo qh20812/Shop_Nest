@@ -2,22 +2,27 @@
 
 namespace App\Http\Controllers\Seller;
 
+use App\Enums\OrderStatus;
+use App\Enums\ShippingStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Order;
+use App\Services\OrderStatusService;
+use App\Services\ShipmentService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
+use InvalidArgumentException;
 
 class OrderController extends Controller
 {
-    /**
-     * Helper method để kiểm tra quyền truy cập của Seller vào một đơn hàng.
-     *
-     * @param Order $order
-     */
+    public function __construct(
+        private OrderStatusService $statusService,
+        private ShipmentService $shipmentService,
+    ) {}
+
     private function authorizeSellerAccess(Order $order): void
     {
         $isSellerOrder = $order->items()
@@ -25,72 +30,124 @@ class OrderController extends Controller
                 $query->where('seller_id', Auth::id());
             })->exists();
 
-        if (!$isSellerOrder) {
+        if (! $isSellerOrder) {
             abort(403, 'Bạn không có quyền truy cập đơn hàng này.');
         }
     }
 
-    /**
-     * Hiển thị danh sách các đơn hàng có chứa sản phẩm của Seller.
-     */
-    public function index(): Response
+    public function index(Request $request): Response
     {
-        $orders = Order::whereHas('items.variant.product', function ($query) {
+        $filters = $request->validate([
+            'search' => ['nullable', 'string', 'max:100'],
+            'status' => ['nullable', 'string'],
+        ]);
+
+        $query = Order::whereHas('items.variant.product', function ($query) {
             $query->where('seller_id', Auth::id());
-        })
-        ->with('customer') // Tải sẵn thông tin khách hàng để tránh N+1 query
-        ->latest()
-        ->paginate(15);
+        })->with('customer');
+
+        if (! empty($filters['search'])) {
+            $search = $filters['search'];
+            $query->where(function ($query) use ($search) {
+                $query->where('order_number', 'like', "%{$search}%")
+                    ->orWhereHas('customer', function ($customer) use ($search) {
+                        $customer->where('first_name', 'like', "%{$search}%")
+                            ->orWhere('last_name', 'like', "%{$search}%");
+                    });
+            });
+        }
+
+        if (! empty($filters['status']) && in_array($filters['status'], OrderStatus::values(), true)) {
+            $query->where('status', $filters['status']);
+        }
 
         return Inertia::render('Seller/Orders/Index', [
-            'orders' => $orders,
+            'orders' => $query->latest()->paginate(15)->withQueryString(),
+            'filters' => [
+                'search' => $filters['search'] ?? '',
+                'status' => $filters['status'] ?? '',
+            ],
         ]);
     }
 
-    /**
-     * Hiển thị thông tin chi tiết của một đơn hàng.
-     */
     public function show(Order $order): Response
     {
         $this->authorizeSellerAccess($order);
 
-        // Tải tất cả các thông tin liên quan cần thiết
-        $order->load(['customer', 'shippingAddress', 'items.variant.product']);
+        $order->load(['customer', 'shippingAddress', 'items.variant.product', 'shippingDetail', 'statusEvents']);
 
         return Inertia::render('Seller/Orders/Show', [
             'order' => $order,
+            'allowedStatuses' => array_map(
+                fn (OrderStatus $status) => ['value' => $status->value, 'label' => $this->statusService->label($status)],
+                $this->statusService->allowedTransitions($order->status),
+            ),
+            'shipping' => $this->shipmentService->tracking($order),
+            'providers' => collect($this->shipmentService->providers())
+                ->map(fn (array $provider) => $provider['label'])
+                ->all(),
+            'canHandover' => $this->shipmentService->canHandover($order),
         ]);
     }
 
-    /**
-     * Cập nhật trạng thái của một đơn hàng.
-     */
     public function updateStatus(Request $request, Order $order): RedirectResponse
     {
         $this->authorizeSellerAccess($order);
 
-        // Giả sử model Order có các hằng số định nghĩa trạng thái
-        $validated = $request->validate([
-            'status' => ['required', 'string', Rule::in([
-                'pending_confirmation',
-                'processing',
-                'pending_assignment',
-                'assigned_to_shipper',
-                'delivering',
-                'delivered',
-                'completed',
-                'cancelled',
-                'returned',
-            ])],
+        $data = $request->validate([
+            'status' => ['required', Rule::enum(OrderStatus::class)],
+            'note' => ['nullable', 'string', 'max:500'],
         ]);
 
-        $order->update(['status' => $validated['status']]);
+        try {
+            $this->statusService->transition($order, OrderStatus::from($data['status']), $request->user(), $data['note'] ?? null);
+        } catch (InvalidArgumentException $exception) {
+            return back()->withErrors(['status' => $exception->getMessage()]);
+        }
 
-        // Nâng cao: Gửi thông báo cho khách hàng về việc cập nhật trạng thái.
-        // Notification::send($order->customer, new OrderStatusUpdated($order));
+        return back()->with('success', 'Cập nhật trạng thái đơn hàng thành công.');
+    }
 
-        return redirect()->route('seller.orders.show', $order->order_id)
-                         ->with('success', 'Cập nhật trạng thái đơn hàng thành công.');
+    public function handover(Request $request, Order $order): RedirectResponse
+    {
+        $this->authorizeSellerAccess($order);
+
+        $data = $request->validate([
+            'shipping_provider' => ['required', 'string', Rule::in(array_keys($this->shipmentService->providers()))],
+            'provider_name' => ['nullable', 'string', 'max:100'],
+            'tracking_number' => ['required', 'string', 'max:100'],
+        ]);
+
+        try {
+            $this->shipmentService->handover(
+                $order,
+                $data['shipping_provider'],
+                $data['provider_name'] ?? null,
+                $data['tracking_number'],
+                $request->user(),
+            );
+        } catch (InvalidArgumentException $exception) {
+            return back()->withErrors(['tracking_number' => $exception->getMessage()]);
+        }
+
+        return back()->with('success', 'Đã bàn giao đơn hàng cho đơn vị vận chuyển.');
+    }
+
+    public function updateShipment(Request $request, Order $order): RedirectResponse
+    {
+        $this->authorizeSellerAccess($order);
+
+        $data = $request->validate([
+            'status' => ['required', Rule::enum(ShippingStatus::class)],
+            'note' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        try {
+            $this->shipmentService->updateStatus($order, ShippingStatus::from($data['status']), $request->user(), $data['note'] ?? null);
+        } catch (InvalidArgumentException $exception) {
+            return back()->withErrors(['status' => $exception->getMessage()]);
+        }
+
+        return back()->with('success', 'Cập nhật trạng thái vận chuyển thành công.');
     }
 }
-

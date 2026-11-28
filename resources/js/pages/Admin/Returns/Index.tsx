@@ -3,7 +3,6 @@ import { RotateCcw } from 'lucide-react';
 import { useMemo, useState } from 'react';
 
 import WorkspaceLayout from '@/components/layout/WorkspaceLayout';
-import Alert from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import DataTable from '@/components/ui/data-table';
 import FilterPanel from '@/components/ui/filter-panel';
@@ -39,7 +38,6 @@ interface PageProps {
         links: { url: string | null; label: string; active: boolean }[];
     };
     filters: { search?: string; status?: string };
-    flash?: { success?: string; error?: string };
     [key: string]: unknown;
 }
 
@@ -53,7 +51,7 @@ const statusMeta: Record<number, { label: string; tone: 'warning' | 'accent' | '
 
 export default function Index() {
     const { t } = useTranslation();
-    const { returns = { data: [], links: [] }, filters = {}, flash = {} } = usePage<PageProps>().props;
+    const { returns = { data: [], links: [] }, filters = {} } = usePage<PageProps>().props;
 
     const [search, setSearch] = useState(filters.search || '');
     const [status, setStatus] = useState(filters.status || '');
@@ -109,9 +107,6 @@ export default function Index() {
     return (
         <WorkspaceLayout>
             <Head title={t('Return Management')} />
-
-            {flash?.success && <Alert tone="success" title={flash.success} />}
-            {flash?.error && <Alert tone="danger" title={flash.error} />}
 
             <FilterPanel
                 title={t('Return Management')}

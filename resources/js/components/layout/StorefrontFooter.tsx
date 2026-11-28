@@ -73,9 +73,9 @@ export function StorefrontFooter({ compact = false, onNewsletterSubmit, classNam
                                 <Phone aria-hidden="true" className="sn-footer__contact-icon" />
                                 1900 6886
                             </a>
-                            <a href="mailto:hotro@shopnest.vn" className="sn-footer__contact-line">
+                            <a href="mailto:support@shopnest.id.vn" className="sn-footer__contact-line">
                                 <Mail aria-hidden="true" className="sn-footer__contact-icon" />
-                                hotro@shopnest.vn
+                                support@shopnest.id.vn
                             </a>
                         </div>
                     </div>

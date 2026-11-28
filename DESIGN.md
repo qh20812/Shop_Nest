@@ -236,9 +236,14 @@ Mọi bề mặt kính phải kèm ba fallback, tất cả đặt nền đặc v
 | 8 | Workspace sidebar, topbar, ambient wash, filter bar, stat card frosted | Xong |
 | 9 | Data table, QA sweep toàn UI | Tiếp theo |
 | 10 | Ví trả trước: sổ cái + phiếu nạp, admin duyệt nạp | Xong |
+| 11 | Toast toàn cục: flash listener, glass menu, progress/pause | Xong |
+| 12 | Chat 1-1 customer/seller: dock hai tab, inbox seller, read marker, tìm theo vai trò | Xong |
+| 13 | Chat 1-1: sổ đối thoại trong dock, list phẳng, composer đặc | Xong |
 
 - Phase 2 đã hấp thụ override navbar (search pill, icon bubble, login pill) vào `button.css` và `field.css`; layout chỉ còn kích thước và trạng thái mở menu.
 - Phase 6: chat dùng một slab kính cho dock (header/footer chrome), message list giữ nền đặc để đọc; composer và quick reply là field alpha, không blur.
+- Phase 11: toast dùng glass-menu không blur, top-right dưới header, stack tối đa 3, pause + progress; flash backend là nguồn cho mutation qua Inertia, luồng axios/fetch giữ toast thủ công, không toast lỗi validate và không toast polling.
+- Phase 12: chat 1-1 dùng dock kính hai tab Tin nhắn/Trợ lý ở storefront, nội dung thread và composer bề mặt đặc; seller có inbox riêng trong workspace, không bubble nổi. Badge chưa đọc đọc từ mốc `last_read_at` của từng phía; tìm người chat giới hạn customer thấy seller đang hoạt động, seller thấy customer đã có hội thoại hoặc đã mua.
 - Phase 4: category tile dùng cùng recipe frosted với media card, ảnh 1:1 inset 8px bo `--sn-radius-media`, hover nhấc 3px + zoom 1.03, focus chỉ đổi border để ring không fade. Rating chip chỉ dùng ở ProductCard và BuyBox; Price discount chip là pill accent-wash.
 - Phase 5: sheet kính nổi inset 12px bo 28, body cuộn riêng; dialog surface đặc bo 16, close 32px hit 44; tooltip overlay 10 không blur; filter rail đặc bo 12, header/footer cố định, body cuộn và clear all luôn tới được.
 - Trang chủ customer đã redesign full composition: hero “storefront window”, flash sale thành band, suggestions thành rail, brand/editorial/trust bỏ card; mobile shelf 2 cột. Chi tiết ở 6.8.
@@ -296,12 +301,35 @@ Definition of done cho toàn UI:
 - Header: breadcrumb, H1, count badge, mô tả ngắn; **không eyebrow**, không label in hoa. Count badge giữ một pill duy nhất.
 - Stepper là rail 3 cột đều, marker tròn + label, active đậm và accent, không dấu `/`, không thanh accent rời; mobile thu label về `--sn-text-xs`, vẫn một hàng.
 - Desktop 7/5: form bên trái, order slip bên phải. Form dùng hairline section, address và payment là radio card, shipping là ledger row phẳng không card, note là field. Payment marks nằm dưới description, không chen vào head để title không bị ép.
-- Order slip là content card đặc: item ảnh 1:1 48px, promo, totals, total `--sn-text-2xl`, CTA primary. Desktop sticky theo `calc(var(--sn-header-stuck) + var(--sn-space-2))`. Mobile là disclosure, CTA trong card ẩn dưới 1024.
+- Ưu đãi là section trong cột form, ngay trên Delivery note. Server tự áp ưu đãi công khai giảm nhiều nhất khi vào trang nếu người dùng chưa bỏ chọn. Danh sách chỉ gồm promotion không có code đang hoạt động; mỗi hàng có tên, giá trị, số tiền tiết kiệm thật và điều kiện (đơn tối thiểu, hạn dùng). Chọn một ưu đãi tại một thời điểm; hàng đang dùng có radio checked và nhãn `Đang dùng`.
+- Ưu đãi không đủ điều kiện nằm trong disclosure `Không đủ điều kiện`, không có radio, kèm lý do thật: đơn tối thiểu, đã dùng, hết lượt, chỉ khách mới, không khớp sản phẩm, hết ngân sách. Mã riêng nằm trong disclosure `Có mã riêng?`; code không trả về client trừ mã người dùng tự nhập.
+- Khi có ưu đãi đang dùng, toolbar phía trên danh sách hiện `Ưu đãi tốt nhất đang được áp dụng` nếu đó là ưu đãi tốt nhất, và action `Bỏ ưu đãi`. Bỏ ưu đãi được ghi nhớ trong session để reload không tự áp lại.
+- Order slip là content card đặc: item ảnh 1:1 48px, dòng `Giảm giá`, totals, total `--sn-text-2xl`, CTA primary. Desktop sticky theo `calc(var(--sn-header-stuck) + var(--sn-space-2))`. Mobile là disclosure, CTA trong card ẩn dưới 1024.
 - Mobile có fixed bottom bar gồm `Tổng cộng`, total và `Đặt hàng`; bar dùng `--sn-z-sticky`, surface đặc, hairline trên, safe-area padding. ChatDock ẩn trên checkout để không đè CTA; footer checkout có bottom padding bằng chiều cao bar.
 - CTA không disabled ở trạng thái nghỉ; click validate, toast và cuộn tới `#shipping-address` hoặc `#payment-method`. Chỉ loading khi request chạy.
 - Ảnh order item lấy `image_url` trước, fallback `/storage/{image_path}`, cuối cùng default; `width`/`height`/`alt=""`/`onError` để không CLS và không lặp tên.
 - Legal note dưới CTA dùng `--sn-text-xs` muted, căn trái, không middle dot; note tiền tệ là hai câu. Trust dùng check icon, không dùng lock cho "Đổi trả".
-- Không card lồng card; không glass cho content; không thêm claim, delivery date hay badge mới. Ảnh 375/768/1024/1440, light/dark, zoom 200%, reduced motion, empty/processing/promo error phải qua.
+- Không card lồng card; không glass cho content; không thêm claim, delivery date hay badge mới. Ảnh 375/768/1024/1440, light/dark, zoom 200%, reduced motion, empty/processing/promo error/promo disabled phải qua.
+
+### 6.12 Chat 1-1 trong dock
+
+- Dock là **glass slab duy nhất**; thread, list và composer giữ bề mặt đặc. Một pane tại một thời điểm: danh sách hoặc thread. Desktop 432px, mobile sheet 85dvh; launcher và tab bar giữ nguyên.
+- Header thread: back trên mobile, avatar 40, tên `--sn-text-base` 600, status `--sn-text-xs` muted. Chấm success 6px chỉ khi online; bỏ icon store. Order strip là band hairline, icon receipt, mã đơn, link accent.
+- Thread là **sổ đối thoại hai giọng**: nền `--sn-color-canvas`, kẻ ngày `Hôm nay`, `Hôm qua`, `dd/mm` với hairline hai bên. Incoming là khối `--sn-color-surface` không viền; outgoing là khối `--sn-color-accent` với chữ `--sn-color-on-accent`; error là `danger-wash`. Không border bubble, không tail, không card lồng.
+- Meta thời gian dùng `--sn-text-2xs` muted, tabular; trạng thái `Đang gửi` đến từ optimistic message. Không hiện bubble typing của đối phương khi mình đang gửi.
+- Composer là bar đặc, hairline trên, field content bo `--sn-radius-control` 12, nút gửi accent. Hint `Enter để gửi` chỉ hiện khi focus desktop; padding bottom cộng `env(safe-area-inset-bottom)`.
+- List: search full width, dòng đếm thật `n cuộc trò chuyện`, row phẳng, active `surface-sunken`, unread pill accent. Empty dùng icon 20px muted, không icon tile.
+- States: loading skeleton, empty, full, sending, error. Ảnh 375/768/1024/1440, light/dark, zoom 200%, reduced motion.
+
+### 6.13 Trang danh mục
+
+- `/danh-muc` là **directory**, không phải landing: `PageHeader` + các nhóm danh mục gốc xếp dọc, ngăn bằng hairline, không card. Mỗi nhóm có media 56px (ảnh thật hoặc icon `Store`), tên, số sản phẩm thật và lưới danh mục con 1/2/3/4 cột. Không glass, không shadow cho hàng nội dung.
+- `/danh-muc/{slug}` là **product record theo danh mục**: breadcrumb `Market / Danh mục / …`, H1, mô tả và ảnh danh mục nếu có, chip danh mục con, rồi product grid. Ảnh hero là media card 16:9, chỉ dùng khi `image_url` tồn tại; thiếu ảnh thì bỏ cột media, không dùng ảnh giả.
+- Sản phẩm của trang cha gồm **toàn bộ danh mục con**; số sản phẩm trong directory và chip cũng tính theo cây con. Không hiển thị số liệu ước lượng.
+- Bộ lọc giữ đầy đủ brand, giá, rating, tình trạng, sort và phân trang như `/search`; danh mục đang xem là **khoá**, không hiện lại nhóm filter danh mục và không nhận `category_ids` từ query.
+- `slug` tự sinh từ tên tiếng Việt, unique, giữ ổn định khi đổi tên; admin không sửa slug. Danh mục inactive hoặc slug lạ trả 404.
+- Product card tái dùng `ProductCard`; filter rail tái dùng `FilterRail`; mobile dùng sheet. Empty state nêu lý do và link về `/danh-muc`. Không thêm badge, rating hay claim mới.
+- Trang công khai, không yêu cầu đăng nhập. Nav `Danh mục` trỏ `/danh-muc`; shelf trang chủ và breadcrumb PDP trỏ thẳng `/danh-muc/{slug}`. Ảnh 375/768/1024/1440, light/dark, zoom 200%, reduced motion phải qua.
 
 ## 7. Motion
 

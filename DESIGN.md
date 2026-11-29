@@ -239,6 +239,7 @@ Mọi bề mặt kính phải kèm ba fallback, tất cả đặt nền đặc v
 | 11 | Toast toàn cục: flash listener, glass menu, progress/pause | Xong |
 | 12 | Chat 1-1 customer/seller: dock hai tab, inbox seller, read marker, tìm theo vai trò | Xong |
 | 13 | Chat 1-1: sổ đối thoại trong dock, list phẳng, composer đặc | Xong |
+| 14 | Khuyến mãi: band Flash Sale + promotion ledger, trang chi tiết | Xong |
 
 - Phase 2 đã hấp thụ override navbar (search pill, icon bubble, login pill) vào `button.css` và `field.css`; layout chỉ còn kích thước và trạng thái mở menu.
 - Phase 6: chat dùng một slab kính cho dock (header/footer chrome), message list giữ nền đặc để đọc; composer và quick reply là field alpha, không blur.
@@ -330,6 +331,17 @@ Definition of done cho toàn UI:
 - `slug` tự sinh từ tên tiếng Việt, unique, giữ ổn định khi đổi tên; admin không sửa slug. Danh mục inactive hoặc slug lạ trả 404.
 - Product card tái dùng `ProductCard`; filter rail tái dùng `FilterRail`; mobile dùng sheet. Empty state nêu lý do và link về `/danh-muc`. Không thêm badge, rating hay claim mới.
 - Trang công khai, không yêu cầu đăng nhập. Nav `Danh mục` trỏ `/danh-muc`; shelf trang chủ và breadcrumb PDP trỏ thẳng `/danh-muc/{slug}`. Ảnh 375/768/1024/1440, light/dark, zoom 200%, reduced motion phải qua.
+
+### 6.14 Trang khuyến mãi
+
+- `/promotion` là **promotion board**: PageHeader + band Flash Sale đang chạy + danh sách ưu đãi public. Không hero marketing, không card nội dung.
+- Flash Sale tái dùng `FlashSaleModule`: countdown thật, product grid thật, link sản phẩm về PDP. Không có event active thì bỏ toàn bộ band.
+- Promotion ledger dùng hairline, không phải 3 card bằng nhau: cột trái là giá trị lớn (`37%`, `52.368 ₫`, `Miễn phí`), cột giữa là tên + mô tả + điều kiện, cột phải là hạn dùng + CTA `Mua sắm` + `Chi tiết`.
+- Chỉ hiện promotion `publiclyVisible`: active, trong thời gian, chưa hết lượt/ngân sách, không có code riêng đang active. Ưu đãi không còn dùng được bị ẩn hoàn toàn.
+- Filter loại bằng `Tabs variant="filter"` với count thật; sort `Sắp hết hạn` mặc định, `Mới nhất`. Không hiện budget/spent/usage nội bộ.
+- `/promotion/{promotion}` là promotion record: breadcrumb, giá trị lớn, mô tả, hạn dùng, ledger điều kiện, phạm vi áp dụng (category chip hoặc product grid), terms. Promotion không public trả 404.
+- CTA đi theo phạm vi: có category thì `/danh-muc/{slug}`, có product thì `/search`, không target thì `/search`. Không có nút “áp dụng” giả khi chưa có giỏ hàng.
+- Nav `Promotions` trỏ `/promotion`; band Flash Sale trên trang chủ có link `Xem tất cả ưu đãi`. Ảnh 375/768/1024/1440, light/dark, zoom 200%, reduced motion phải qua.
 
 ## 7. Motion
 

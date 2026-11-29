@@ -9,6 +9,7 @@ import { FlashSaleModule } from '@/components/storefront/FlashSaleModule';
 import { HeroEditorial } from '@/components/storefront/HeroEditorial';
 import { ProductShelf } from '@/components/storefront/ProductShelf';
 import { TrustStrip } from '@/components/storefront/TrustStrip';
+import { TextLink } from '@/components/ui/text-link';
 import { useToast } from '@/components/ui/toast';
 import { useTranslation } from '@/lib/i18n';
 import type { ProductCardModel } from '@/types/commerce';
@@ -248,6 +249,11 @@ export default function Index() {
                     endsAt={flashSale.event.end_time}
                     name={flashSale.event.name}
                     products={flashProducts}
+                    action={
+                        <TextLink href="/promotion" tone="muted" underline={false}>
+                            {t('View all promotions')}
+                        </TextLink>
+                    }
                     onAddToCart={handleAddToCart}
                     onToggleWishlist={handleWishlist}
                 />

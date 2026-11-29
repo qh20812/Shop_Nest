@@ -23,6 +23,7 @@ class ProductCatalogService
     {
         $keyword = trim((string) ($filters['search'] ?? ''));
         $categoryIds = $this->intList($filters['category_ids'] ?? []);
+        $productIds = $this->intList($filters['product_ids'] ?? []);
         $brandIds = $this->intList($filters['brand_ids'] ?? []);
         $priceMin = $this->numberOrNull($filters['price_min'] ?? null);
         $priceMax = $this->numberOrNull($filters['price_max'] ?? null);
@@ -54,6 +55,10 @@ class ProductCatalogService
 
         if ($categoryIds !== []) {
             $query->whereIn('category_id', $categoryIds);
+        }
+
+        if ($productIds !== []) {
+            $query->whereIn('product_id', $productIds);
         }
 
         if ($brandIds !== []) {

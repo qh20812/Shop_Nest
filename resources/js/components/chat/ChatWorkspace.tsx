@@ -1,5 +1,5 @@
 import { Link } from '@inertiajs/react';
-import { Check, ReceiptText, Search } from 'lucide-react';
+import { Check, MessagesSquare, ReceiptText } from 'lucide-react';
 import * as React from 'react';
 
 import { ChatComposer } from '@/components/chat/ChatComposer';
@@ -41,7 +41,7 @@ export function ChatWorkspace({
     order,
     className,
 }: ChatWorkspaceProps) {
-    const { t } = useTranslation();
+    const { t, locale } = useTranslation();
     const {
         currentUserId,
         conversations,
@@ -71,7 +71,12 @@ export function ChatWorkspace({
     const [composeSearching, setComposeSearching] = React.useState(false);
     const [draftPartner, setDraftPartner] = React.useState<ChatUser | null>(initialPartner);
     const [pendingMessage, setPendingMessage] = React.useState<{ content: string; createdAt: string } | null>(null);
+    const [now, setNow] = React.useState<number | null>(null);
     const handledTargetRef = React.useRef<string | null>(null);
+
+    React.useEffect(() => {
+        setNow(Date.now());
+    }, []);
 
     React.useEffect(() => {
         setDraft('');
@@ -119,6 +124,39 @@ export function ChatWorkspace({
         };
     }, [composeOpen, composeQuery, searchUsers]);
 
+    /**
+     * Presence is derived from the partner's last activity. The server sends a
+     * pre-formatted Vietnamese label; it is only the pre-mount fallback so the
+     * first client paint matches the server one.
+     */
+    const resolvePresence = (status?: string | null, lastActivityAt?: string | null) => {
+        if (now === null) {
+            return { online: status === 'Đang trực tuyến', label: status ?? t('Offline') };
+        }
+
+        const timestamp = lastActivityAt ? new Date(lastActivityAt).getTime() : Number.NaN;
+
+        if (!Number.isFinite(timestamp)) {
+            return { online: false, label: t('Offline') };
+        }
+
+        const minutes = Math.round((now - timestamp) / 60000);
+
+        if (minutes < 5) {
+            return { online: true, label: t('Online now') };
+        }
+
+        const relative = new Intl.RelativeTimeFormat(locale === 'vi' ? 'vi' : 'en', { numeric: 'auto' });
+        const time =
+            minutes < 60
+                ? relative.format(-minutes, 'minute')
+                : minutes < 1440
+                  ? relative.format(-Math.round(minutes / 60), 'hour')
+                  : relative.format(-Math.round(minutes / 1440), 'day');
+
+        return { online: false, label: t('Active :time', { time }) };
+    };
+
     const targetKey = `${requestId}:${initialConversationId ?? ''}:${initialPartner?.id ?? ''}`;
 
     React.useEffect(() => {
@@ -160,7 +198,7 @@ export function ChatWorkspace({
         preview: conversation.lastMessagePreview,
         timestamp: formatConversationTimestamp(conversation.lastMessageAt),
         unreadCount: conversation.unreadCount,
-        online: conversation.partnerStatus === 'Đang trực tuyến',
+        online: resolvePresence(conversation.partnerStatus, conversation.partnerLastActivityAt).online,
     }));
 
     const messageItems = [
@@ -190,7 +228,10 @@ export function ChatWorkspace({
           ([draftPartner.first_name, draftPartner.last_name].filter(Boolean).join(' ') || draftPartner.username || draftPartner.email || ''))
         : '';
     const threadName = activeConversation?.partnerName ?? draftPartnerName;
-    const threadStatus = activeConversation?.partnerStatus ?? t('Start a conversation');
+    const threadPresence = activeConversation
+        ? resolvePresence(activeConversation.partnerStatus, activeConversation.partnerLastActivityAt)
+        : { online: false, label: t('Start a conversation') };
+    const threadStatus = threadPresence.label;
     const hasThread = Boolean(activeConversation || draftPartner);
 
     const handleSend = async () => {
@@ -251,13 +292,7 @@ export function ChatWorkspace({
 
     const threadContent = hasThread ? (
         <>
-            <ChatHeader
-                variant="shop"
-                title={threadName}
-                subtitle={threadStatus}
-                online={activeConversation?.partnerStatus === 'Đang trực tuyến'}
-                onBack={handleBack}
-            />
+            <ChatHeader variant="shop" title={threadName} subtitle={threadStatus} online={threadPresence.online} onBack={handleBack} />
 
             {order ? (
                 <div className={styles.dockOrder}>
@@ -300,7 +335,7 @@ export function ChatWorkspace({
             ) : (
                 <>
                     <span className={styles.workspaceEmptyIcon}>
-                        <Search aria-hidden="true" className={styles.headerIconSvg} />
+                        <MessagesSquare aria-hidden="true" className={styles.workspaceEmptyGlyph} />
                     </span>
                     <span className={styles.workspaceEmptyTitle}>{t('Choose a conversation')}</span>
                     <span className={styles.workspaceEmptyText}>{t('Choose a conversation on the left, or start a new one.')}</span>
@@ -313,7 +348,7 @@ export function ChatWorkspace({
     );
 
     return (
-        <div className={cx(styles.workspace, variant === 'dock' && styles.workspaceDock, className)}>
+        <div className={cx(styles.workspace, variant === 'page' && styles.workspacePage, variant === 'dock' && styles.workspaceDock, className)}>
             {variant === 'dock' ? (
                 hasThread ? (
                     <section className={styles.dockThread} aria-label={t('Messages')}>

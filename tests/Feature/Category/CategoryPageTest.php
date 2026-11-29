@@ -129,6 +129,22 @@ class CategoryPageTest extends TestCase
         $this->assertSame('do-gia-dung-2', $second->slug);
     }
 
+    public function test_directory_uses_search_fallback_when_slug_is_missing(): void
+    {
+        $category = Category::factory()->create([
+            'name' => ['vi' => 'Chưa có slug', 'en' => 'Missing slug'],
+            'is_active' => true,
+        ]);
+
+        $category->forceFill(['slug' => null])->saveQuietly();
+
+        $this->get('/danh-muc')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Home/Categories/Index')
+                ->where('categories.0.url', '/search?category_ids[]='.$category->category_id));
+    }
+
     public function test_search_page_still_uses_the_shared_catalog_query(): void
     {
         $category = Category::factory()->create([

@@ -10,6 +10,7 @@ use App\Http\Controllers\Debug\InventoryDebugController;
 use App\Http\Controllers\DetailController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\ProductController;
+use App\Http\Controllers\PromotionController;
 use App\Http\Controllers\SearchProductController;
 use App\Http\Controllers\WalletController;
 use App\Models\User;
@@ -28,6 +29,10 @@ Route::get('/search', [SearchProductController::class, 'index'])->name('search.i
 // Storefront category directory and category landing pages.
 Route::get('/danh-muc', [CategoryController::class, 'index'])->name('categories.index');
 Route::get('/danh-muc/{category:slug}', [CategoryController::class, 'show'])->name('categories.show');
+
+// Storefront promotions board and promotion detail.
+Route::get('/promotion', [PromotionController::class, 'index'])->name('promotions.index');
+Route::get('/promotion/{promotion}', [PromotionController::class, 'show'])->name('promotions.show');
 
 // Public routes (accessible without login)
 Route::get('/', [HomeController::class, 'index'])->name('home');

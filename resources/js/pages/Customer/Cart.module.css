@@ -1,0 +1,168 @@
+/* Hallmark · v2.0.0 · screen: customer cart · scope: app · system: Bảng Hiệu 2.0 (DESIGN.md) · shape: app screen · nav: storefront dock · footer: compact
+ * Hallmark · pre-emit critique: P4 H5 E4 S3 R5 V4 · weakest: S, the ledger is the category's native anatomy; the variation is the money rail and the compact slip, not a new metaphor
+ * Hallmark · waive 26b · this module owns layout and page chrome, not form controls · active, disabled and focus states live in the Button, Checkbox, IconButton and QuantityStepper primitives
+ */
+/* Hallmark · dropped onCheckout={() => router.visit('/checkout')} · rewritten as handleCheckout so pending quantities save before the checkout visit, per the owner's save-before-continue choice */
+/* Cart page module. Tokens only. */
+
+.page {
+    padding-block: var(--sn-space-8);
+}
+
+.layout {
+    display: grid;
+    gap: var(--sn-space-6);
+    margin-top: var(--sn-space-6);
+}
+
+.main {
+    min-width: 0;
+}
+
+.aside {
+    min-width: 0;
+}
+
+.toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--sn-space-3);
+    padding-block: var(--sn-space-2) var(--sn-space-3);
+    border-bottom: 1px solid var(--sn-color-border);
+}
+
+.toolbarEnd {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--sn-space-3);
+}
+
+.dirtyNote {
+    color: var(--sn-color-text-muted);
+    font-size: var(--sn-text-xs);
+    font-variant-numeric: tabular-nums;
+}
+
+.ledger {
+    --cart-columns: 1rem 4.5rem minmax(0, 1fr) 6.875rem 6.875rem 2rem;
+
+    display: flex;
+    flex-direction: column;
+}
+
+.ledgerHead {
+    display: none;
+}
+
+.ledgerFoot {
+    display: flex;
+    justify-content: flex-end;
+    padding-block: var(--sn-space-4) var(--sn-space-2);
+    border-top: 1px solid var(--sn-color-border);
+}
+
+.dangerAction {
+    color: var(--sn-color-danger-text);
+}
+
+.pendingNote {
+    margin-top: var(--sn-space-3);
+    color: var(--sn-color-text-muted);
+    font-size: var(--sn-text-xs);
+    line-height: var(--sn-leading-normal);
+}
+
+.empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--sn-space-3);
+    margin-top: var(--sn-space-8);
+    padding: var(--sn-space-16) var(--sn-space-4);
+    border-bottom: 1px solid var(--sn-color-border);
+    text-align: center;
+}
+
+.emptyIcon {
+    width: var(--sn-icon-lg);
+    height: var(--sn-icon-lg);
+    color: var(--sn-color-text-muted);
+}
+
+.emptyTitle {
+    margin: 0;
+}
+
+.emptyText {
+    max-width: var(--sn-measure-lead);
+    margin: 0;
+    text-wrap: pretty;
+}
+
+.emptyActions {
+    margin-top: var(--sn-space-3);
+}
+
+@media (max-width: 639.98px) {
+    .dirtyNote {
+        display: none;
+    }
+}
+
+@media (max-width: 1023.98px) {
+    .footerWithBar {
+        padding-bottom: calc(4.5rem + env(safe-area-inset-bottom));
+    }
+}
+
+@media (min-width: 1024px) {
+    .page {
+        padding-block: var(--sn-space-10);
+    }
+
+    .layout {
+        grid-template-columns: repeat(12, minmax(0, 1fr));
+    }
+
+    .main {
+        grid-column: span 8;
+    }
+
+    .aside {
+        grid-column: span 4;
+    }
+}
+
+@media (min-width: 1280px) {
+    .toolbar {
+        border-bottom: 0;
+    }
+
+    .ledgerHead {
+        display: grid;
+        grid-template-columns: var(--cart-columns);
+        align-items: center;
+        gap: var(--sn-space-4);
+        padding: var(--sn-space-2) var(--sn-space-3);
+        border-bottom: 1px solid var(--sn-color-border);
+        color: var(--sn-color-text-muted);
+        font-size: var(--sn-text-xs);
+    }
+
+    .ledgerHeadProduct {
+        grid-column: 3;
+    }
+
+    .ledgerHeadQty {
+        grid-column: 4;
+        text-align: center;
+    }
+
+    .ledgerHeadTotal {
+        grid-column: 5;
+        text-align: right;
+    }
+}

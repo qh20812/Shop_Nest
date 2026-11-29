@@ -77,6 +77,22 @@
     gap: var(--sn-space-4);
 }
 
+/* The page variant owns the viewport: the dock keeps its fixed panel height. */
+.workspacePage {
+    height: max(24rem, calc(100dvh - 13rem));
+    min-height: 0;
+}
+
+.workspacePage .workspaceGrid {
+    min-height: 0;
+}
+
+@media (min-width: 768px) {
+    .workspacePage {
+        height: max(30rem, calc(100dvh - 13rem));
+    }
+}
+
 .workspaceGrid {
     display: flex;
     min-height: var(--sn-chat-panel-height);
@@ -123,6 +139,11 @@
     align-items: center;
     justify-content: center;
     color: var(--sn-color-text-muted);
+}
+
+.workspaceEmptyGlyph {
+    width: var(--sn-icon-lg);
+    height: var(--sn-icon-lg);
 }
 
 .workspaceEmptyTitle {
@@ -189,6 +210,11 @@
     flex-direction: column;
     gap: var(--sn-space-1);
     overflow-y: auto;
+}
+
+/* Customer ledger: one hairline between conversations, never above the first. */
+.conversationScroll > .conversationRow + .conversationRow {
+    border-top: 1px solid var(--sn-color-border);
 }
 
 .conversationEmpty {
@@ -526,7 +552,10 @@
 
 /* Messages */
 .messageList {
+    display: flex;
+    min-height: 0;
     flex: 1;
+    flex-direction: column;
     overflow-y: auto;
     background: var(--sn-color-canvas);
     scrollbar-color: var(--sn-color-border) transparent;
@@ -578,6 +607,7 @@
     display: flex;
     flex-direction: column;
     gap: var(--sn-space-3);
+    margin-top: auto;
     padding: var(--sn-space-4);
 }
 
@@ -936,10 +966,6 @@
 
 .railHidden {
     display: none;
-}
-
-.conversationList {
-    max-height: 15rem;
 }
 
 @media (min-width: 1024px) {

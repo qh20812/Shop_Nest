@@ -61,7 +61,7 @@ type StorefrontHeaderProps = {
 
 const navItems = [
     { labelKey: 'Categories', href: '/danh-muc', icon: Store },
-    { labelKey: 'Deals', href: '/#flash-sale', icon: Tag },
+    { labelKey: 'Promotions', href: '/promotion', icon: Tag },
     { labelKey: 'Vietnamese shops', href: '/#shop-viet', icon: Truck },
     { labelKey: 'Orders', href: '/user/orders', icon: Package },
 ];
@@ -178,7 +178,9 @@ export function StorefrontHeader({ cartCount, unreadCount, className }: Storefro
                                     key={item.href}
                                     href={item.href}
                                     aria-current={
-                                        item.href === currentUrl || (item.href === '/danh-muc' && currentUrl.startsWith('/danh-muc'))
+                                        item.href === currentUrl ||
+                                        (item.href === '/danh-muc' && currentUrl.startsWith('/danh-muc')) ||
+                                        (item.href === '/promotion' && currentUrl.startsWith('/promotion'))
                                             ? 'page'
                                             : undefined
                                     }

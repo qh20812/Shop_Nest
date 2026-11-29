@@ -14,6 +14,7 @@ type ChildCategory = {
     id: number;
     name: string;
     slug: string;
+    url: string;
     product_count: number;
 };
 
@@ -21,6 +22,7 @@ type CategoryGroup = {
     id: number;
     name: string;
     slug: string;
+    url: string;
     description: string | null;
     image_url: string | null;
     product_count: number;
@@ -57,7 +59,7 @@ export default function CategoriesIndex() {
                         {categories.map((category, index) => (
                             <section key={category.id} className={styles.group} aria-labelledby={`category-group-${category.id}`}>
                                 <div className={styles.groupHead}>
-                                    <Link href={`/danh-muc/${category.slug}`} className={styles.groupIdentity}>
+                                    <Link href={category.url} className={styles.groupIdentity}>
                                         <span className={styles.groupMedia}>
                                             {category.image_url ? (
                                                 <img
@@ -82,7 +84,7 @@ export default function CategoriesIndex() {
                                         </span>
                                     </Link>
 
-                                    <Link href={`/danh-muc/${category.slug}`} className={styles.groupAction}>
+                                    <Link href={category.url} className={styles.groupAction}>
                                         {t('View category')}
                                     </Link>
                                 </div>
@@ -92,7 +94,7 @@ export default function CategoriesIndex() {
                                 {category.children.length > 0 && (
                                     <div className={styles.childGrid}>
                                         {category.children.map((child) => (
-                                            <Link key={child.id} href={`/danh-muc/${child.slug}`} className={styles.childLink}>
+                                            <Link key={child.id} href={child.url} className={styles.childLink}>
                                                 <span className={styles.childName}>{child.name}</span>
                                                 <span className={styles.childCount}>
                                                     {t(':count products', { count: formatNumber(child.product_count) })}

@@ -116,6 +116,7 @@ class CategoryController extends Controller
                 'id' => $child->category_id,
                 'name' => $child->localizedName($locale),
                 'slug' => (string) $child->slug,
+                'url' => $this->categoryUrl($child),
                 'product_count' => $this->totalProductCount($child, $childrenByParent),
             ])
             ->all();
@@ -124,11 +125,21 @@ class CategoryController extends Controller
             'id' => $category->category_id,
             'name' => $category->localizedName($locale),
             'slug' => (string) $category->slug,
+            'url' => $this->categoryUrl($category),
             'description' => $category->localizedDescription($locale),
             'image_url' => $this->imageUrl($category->image_url),
             'product_count' => $this->totalProductCount($category, $childrenByParent),
             'children' => $children,
         ];
+    }
+
+    private function categoryUrl(Category $category): string
+    {
+        if (filled($category->slug)) {
+            return '/danh-muc/'.$category->slug;
+        }
+
+        return '/search?category_ids[]='.$category->category_id;
     }
 
     /**

@@ -1,5 +1,6 @@
 /* Hallmark · component: commerce · genre: editorial · theme: project glass · states: 8 · contrast: pass · v2.0.0 */
 /* Hallmark · waive 26b · product card actions are Button and IconButton primitives, whose active and disabled states live in button.css · the disabled state belongs to the glass button component, not the card */
+/* Hallmark · dismissed F7 · the shared recipe is the order paper (summary, order table, order card); one stock is the point, roles differ by content rather than fill */
 /* Commerce domain module — Phase 4. Tokens only. */
 
 /* Price */
@@ -1392,33 +1393,49 @@
 
 /* Cart line */
 .cartLine {
-    display: flex;
-    align-items: flex-start;
-    gap: var(--sn-space-3);
-    padding-block: var(--sn-space-5);
+    display: grid;
+    grid-template-columns: 1rem 4.5rem minmax(0, 1fr);
+    grid-template-areas:
+        'check media body'
+        'foot foot foot';
+    align-items: start;
+    column-gap: var(--sn-space-3);
+    row-gap: var(--sn-space-3);
+    padding: var(--sn-space-4) var(--sn-space-3);
     border-top: 1px solid var(--sn-color-border);
+    border-radius: var(--sn-radius-md);
+    transition: background-color var(--sn-dur-fast) var(--sn-ease-standard);
 }
 
-.cartLine:first-child {
-    padding-top: 0;
+.cartLine:first-of-type {
     border-top: 0;
 }
 
+.cartLine:hover {
+    background: var(--sn-color-surface);
+}
+
+.cartLine[data-selected='true'] {
+    background: var(--sn-color-accent-wash);
+}
+
 .cartLineCheck {
-    padding-top: var(--sn-space-2);
+    grid-area: check;
+    padding-top: var(--sn-space-1);
 }
 
 .cartLineMedia {
-    width: 5rem;
-    height: 6.25rem;
-    flex-shrink: 0;
+    grid-area: media;
+    width: 4.5rem;
+    aspect-ratio: 1;
     overflow: hidden;
     border: 1px solid var(--sn-color-border);
-    border-radius: var(--sn-radius-md);
+    border-radius: var(--sn-radius-media);
     background: var(--sn-color-surface-sunken);
 }
 
 .cartLineImage {
+    display: block;
     width: 100%;
     height: 100%;
     object-fit: cover;
@@ -1427,7 +1444,7 @@
 .cartLineBody {
     display: flex;
     min-width: 0;
-    flex: 1;
+    grid-area: body;
     flex-direction: column;
     gap: var(--sn-space-1);
 }
@@ -1441,16 +1458,14 @@
 
 .cartLineShop {
     color: var(--sn-color-text-muted);
-    font-family: var(--sn-font-numeric);
-    font-size: var(--sn-text-2xs);
+    font-size: var(--sn-text-xs);
     font-weight: var(--sn-weight-medium);
-    letter-spacing: var(--sn-tracking-wider);
-    text-transform: uppercase;
 }
 
 .cartLineVariant {
     color: var(--sn-color-text-muted);
-    font-size: var(--sn-text-sm);
+    font-size: var(--sn-text-xs);
+    font-variant-numeric: tabular-nums;
 }
 
 .cartLineTitle {
@@ -1459,6 +1474,8 @@
     color: var(--sn-color-text);
     font-size: var(--sn-text-md);
     font-weight: var(--sn-weight-medium);
+    line-height: var(--sn-leading-snug);
+    overflow-wrap: break-word;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
 }
@@ -1471,27 +1488,79 @@ a.cartLineTitle:hover {
     margin-top: var(--sn-space-1);
 }
 
-.cartLineFooter {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--sn-space-3);
-    margin-top: var(--sn-space-3);
+.cartLineNote {
+    margin: 0;
+    color: var(--sn-color-warning-text);
+    font-size: var(--sn-text-2xs);
+    line-height: var(--sn-leading-normal);
 }
 
-.cartLineActions {
+.cartLineNote[data-tone='danger'] {
+    color: var(--sn-color-danger-text);
+}
+
+.cartLineFoot {
     display: flex;
+    grid-area: foot;
     align-items: center;
     gap: var(--sn-space-3);
+}
+
+.cartLineQty {
+    flex-shrink: 0;
 }
 
 .cartLineTotal {
+    margin-left: auto;
     color: var(--sn-color-text);
     font-family: var(--sn-font-numeric);
-    font-size: var(--sn-text-sm);
+    font-size: var(--sn-text-base);
     font-weight: var(--sn-weight-semibold);
     font-variant-numeric: tabular-nums;
+    text-align: right;
+    white-space: nowrap;
+}
+
+.cartLineRemove {
+    flex-shrink: 0;
+}
+
+@media (min-width: 1280px) {
+    .cartLine {
+        grid-template-columns: var(--cart-columns, 1rem 4.5rem minmax(0, 1fr) 6.875rem 6.875rem 2rem);
+        grid-template-areas: 'check media body qty total remove';
+        align-items: center;
+        column-gap: var(--sn-space-4);
+        row-gap: 0;
+        padding-block: var(--sn-space-5);
+    }
+
+    .cartLineCheck {
+        padding-top: 0;
+    }
+
+    .cartLineMedia {
+        align-self: center;
+    }
+
+    .cartLineFoot {
+        display: contents;
+    }
+
+    .cartLineQty {
+        grid-area: qty;
+        justify-self: center;
+    }
+
+    .cartLineTotal {
+        grid-area: total;
+        margin-left: 0;
+    }
+
+    .cartLineRemove {
+        grid-area: remove;
+        justify-self: end;
+    }
 }
 
 /* Order summary */

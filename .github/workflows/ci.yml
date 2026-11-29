@@ -46,6 +46,11 @@ jobs:
       - name: Install PHP dependencies
         run: composer install --no-interaction --prefer-dist --optimize-autoloader
 
+      # Fails fast when the lock file needs a PHP newer than the runtime image
+      # (this is what broke `docker build` when the image was still 8.3).
+      - name: Verify platform requirements
+        run: composer check-platform-reqs --no-dev
+
       - name: Install Node dependencies
         run: npm ci
 

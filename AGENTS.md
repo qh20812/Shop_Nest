@@ -11,7 +11,7 @@ ShopNest is a Laravel 13 + Inertia 3 + React 19 marketplace with four roles (adm
 - PHP 8.5 locally prints a `PDO::MYSQL_ATTR_SSL_CA` DEPRECATION on every test run; noise, not a failure. CI uses PHP 8.4.
 - Formatting/lint: `vendor/bin/pint`; `npm run format` (Prettier **write**, `resources/` only); `npm run format:check`; `npm run types` (`tsc --noEmit`); `npm run lint` (ESLint **with `--fix`**, not a check). CI (`.github/workflows/lint.yml`) is **check-only**: `pint --test` on the PHP files a change touches (the tree still carries legacy Pint drift), `format:check`, `npx eslint .`, `npm run check:css`. `types` still runs locally only.
 - CI/CD (`.github/workflows/`): `ci.yml` runs on **every push and PR** (PHPUnit + asset build + Docker image build) and is reusable (`workflow_call`); `cd.yml` deploys on push to `main`. See "Deploy & CI/CD" below.
-- Docker: `docker compose up --build -d` serves `localhost:8080` (PHP 8.3-fpm + nginx) with MySQL on `localhost:3307`, but passes the repo `.env` via `env_file`, so it still uses the remote Aiven DB unless you override `DB_*`.
+- Docker: `docker compose up --build -d` serves `localhost:8080` (PHP 8.4-fpm + nginx) with MySQL on `localhost:3307`, but passes the repo `.env` via `env_file`, so it still uses the remote Aiven DB unless you override `DB_*`. Runtime images use PHP 8.4: `composer.lock` pulls Symfony 8.1 (`php >= 8.4.1`) and `spatie/laravel-translatable` 6.15 (`^8.4`), so 8.3 is no longer installable — `composer.json` pins `config.platform.php = 8.4.1` and CI runs `composer check-platform-reqs`.
 
 ## UI work (branch `refactor/ui-web`)
 

@@ -8,7 +8,7 @@
 # Stage 3 "runtime": php-fpm only. Nginx lives in a separate container (see
 #                    docker-compose.prod.yml) and talks FastCGI to this image.
 
-FROM php:8.3-cli AS deps
+FROM php:8.4-cli AS deps
 
 WORKDIR /app
 
@@ -60,7 +60,7 @@ RUN composer dump-autoload --optimize --no-dev --no-interaction \
     && npm run build \
     && rm -rf node_modules
 
-FROM php:8.3-fpm AS runtime
+FROM php:8.4-fpm AS runtime
 
 LABEL org.opencontainers.image.title="shopnest" \
       org.opencontainers.image.description="ShopNest marketplace (Laravel + Inertia/React)" \

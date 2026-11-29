@@ -6,7 +6,7 @@ ShopNest là nền tảng thương mại điện tử được xây dựng bằn
 
 | Thành phần | Công nghệ |
 |---|---|
-| Backend | Laravel 13.42, PHP >= 8.3 |
+| Backend | Laravel 13.42, PHP >= 8.4 |
 | Frontend | Inertia.js 3, React 19, TypeScript 5.9, Vite 8 |
 | UI | CSS thuần (token `--sn-*` + CSS Modules), Radix UI, lucide-react |
 | Database | MySQL 8 (SQLite in-memory khi chạy test) |
@@ -103,7 +103,7 @@ tests/
 
 ## Yêu cầu hệ thống
 
-- **PHP >= 8.3** và Composer 2.
+- **PHP >= 8.4** và Composer 2.
 - **Node.js 22+** và npm (Vite 8 yêu cầu Node `^20.19.0` hoặc `>=22.12.0`).
 - **MySQL 8.0**.
 - (Tùy chọn) Docker Desktop để chạy bằng Docker.
@@ -319,10 +319,11 @@ docker compose exec app php artisan storage:link
 - Ứng dụng: **http://localhost:8080**
 - MySQL: `localhost:3307`
 
-Docker image được build theo 2 stage:
+Docker image được build theo 3 stage:
 
-- **Builder (PHP 8.3 + Node 22)**: cài PHP dependencies, `npm ci` và build Vite assets (bao gồm Wayfinder).
-- **Runtime (PHP 8.3 + Nginx + PHP-FPM)**: chạy ứng dụng.
+- **Deps (PHP 8.4)**: cài PHP dependencies bằng Composer (`--no-dev`).
+- **Assets (PHP 8.4 + Node 22)**: `npm ci` và build Vite assets (bao gồm Wayfinder, cần PHP).
+- **Runtime (PHP 8.4 + PHP-FPM)**: chạy ứng dụng. Nginx đứng riêng ở container `edge` (xem `docker-compose.prod.yml`).
 
 Sau khi thay đổi code, rebuild image:
 
@@ -337,7 +338,7 @@ docker compose up --build -d
 - Đang phát triển.
 - Các module chính đã được triển khai: mua hàng, thanh toán, quản lý sản phẩm, đơn hàng, khuyến mãi, tồn kho, quản trị và chat.
 - Shipper hiện có dashboard cơ bản; các nghiệp vụ giao hàng đang được mở rộng.
-- Docker image dùng PHP 8.3 và Node 22.
+- Docker image dùng PHP 8.4 và Node 22.
 
 ## Giấy phép
 

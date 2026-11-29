@@ -7,6 +7,7 @@ use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\IsAdmin;
 use App\Http\Middleware\IsSeller;
 use App\Http\Middleware\IsShipper;
+use App\Http\Middleware\RecordHttpMetrics;
 use App\Http\Middleware\SetLocale;
 use App\Providers\AppServiceProvider;
 use App\Providers\AuthServiceProvider;
@@ -37,6 +38,7 @@ return Application::configure(basePath: dirname(__DIR__))
         channels: __DIR__.'/../routes/channels.php',
         health: '/up',
         then: function () {
+            Route::group([], base_path('routes/health.php'));
             Route::middleware('web')->group(base_path('routes/admin.php'));
             Route::middleware('web')->group(base_path('routes/user.php'));
             Route::middleware('web')->group(base_path('routes/seller.php'));
@@ -63,6 +65,13 @@ return Application::configure(basePath: dirname(__DIR__))
             HandleAppearance::class,
             HandleInertiaRequests::class,
             AddLinkHeadersForPreloadedAssets::class,
+        ]);
+        // Prepended so the measurement wraps the whole request.
+        $middleware->web(prepend: [
+            RecordHttpMetrics::class,
+        ]);
+        $middleware->api(prepend: [
+            RecordHttpMetrics::class,
         ]);
         $middleware->alias([
             'is_admin' => IsAdmin::class,

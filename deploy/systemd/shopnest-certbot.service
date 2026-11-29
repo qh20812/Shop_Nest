@@ -1,0 +1,9 @@
+[Unit]
+Description=Renew the ShopNest Let's Encrypt certificate
+Documentation=https://eff-certbot.readthedocs.io/
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/srv/shopnest/deploy/certbot/renew.sh

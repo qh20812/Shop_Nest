@@ -7,6 +7,7 @@ use App\Models\Order;
 use App\Models\ProductVariant;
 use App\Observers\OrderObserver;
 use App\Observers\ProductVariantObserver;
+use App\Services\MetricsService;
 use GuzzleHttp\Client;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\URL;
@@ -24,6 +25,10 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
+        // One metrics registry per process: the middleware writes and the
+        // /metrics controller reads the very same in-memory aggregation.
+        $this->app->singleton(MetricsService::class);
+
         $this->app->singleton(StripeClient::class, function () {
             $client = new StripeClient(config('services.stripe.secret'));
 

@@ -19,6 +19,7 @@
         "laravel/tinker": "^3.0",
         "laravel/wayfinder": "^0.1.23",
         "predis/predis": "^3.7",
+        "promphp/prometheus_client_php": "^2.15",
         "spatie/laravel-translatable": "^6.15",
         "stripe/stripe-php": "^23.0",
         "tightenco/ziggy": "^2.6"

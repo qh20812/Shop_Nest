@@ -15,12 +15,31 @@ APP_DIR="${APP_DIR:-/srv/shopnest}"
 
 cd "$APP_DIR"
 
+CONF_DIR="$APP_DIR/certbot/conf"
+
+# The bootstrap step writes a throw-away self-signed certificate into
+# live/<domain>/ so nginx can start before the first issuance. Certbot refuses
+# to create a lineage when a real directory already exists there, so move the
+# placeholder aside (nginx keeps the already-loaded cert in memory until we
+# reload after the real one is written). A zero-byte renewal config left behind
+# by an interrupted attempt is removed as well.
+if [ -d "$CONF_DIR/live/$DOMAIN" ] && [ ! -L "$CONF_DIR/live/$DOMAIN" ]; then
+    mv "$CONF_DIR/live/$DOMAIN" "$CONF_DIR/live/$DOMAIN.bootstrap.$(date +%s)"
+    echo "[certbot] moved the self-signed placeholder aside"
+fi
+
+if [ -f "$CONF_DIR/renewal/$DOMAIN.conf" ] && [ ! -s "$CONF_DIR/renewal/$DOMAIN.conf" ]; then
+    rm -f "$CONF_DIR/renewal/$DOMAIN.conf"
+    echo "[certbot] removed an empty renewal config"
+fi
+
 certbot certonly \
     --webroot \
     --webroot-path "$APP_DIR/certbot/www" \
-    --config-dir "$APP_DIR/certbot/conf" \
+    --config-dir "$CONF_DIR" \
     --work-dir "$APP_DIR/certbot/work" \
     --logs-dir "$APP_DIR/certbot/logs" \
+    --cert-name "$DOMAIN" \
     --domains "$DOMAIN" \
     --email "$ACME_EMAIL" \
     --agree-tos \

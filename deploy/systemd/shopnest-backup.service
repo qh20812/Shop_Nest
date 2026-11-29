@@ -1,0 +1,11 @@
+[Unit]
+Description=Nightly ShopNest database backup
+Requires=docker.service
+After=docker.service
+ConditionPathExists=/srv/shopnest/.env
+
+[Service]
+Type=oneshot
+WorkingDirectory=/srv/shopnest
+ExecStart=/srv/shopnest/deploy/backup-db.sh
+TimeoutStartSec=600

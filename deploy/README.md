@@ -57,8 +57,25 @@ openssl rand -base64 32 | tr -d '/+=' | cut -c1-28                 # DB_ROOT_PAS
 cp deploy/systemd/shopnest.service        /etc/systemd/system/
 cp deploy/systemd/shopnest-certbot.service /etc/systemd/system/
 cp deploy/systemd/shopnest-certbot.timer   /etc/systemd/system/
+cp deploy/systemd/shopnest-backup.service  /etc/systemd/system/
+cp deploy/systemd/shopnest-backup.timer    /etc/systemd/system/
+chmod +x deploy/backup-db.sh deploy/deploy.sh deploy/certbot/*.sh
 systemctl daemon-reload
 systemctl enable --now shopnest-certbot.timer
+systemctl enable --now shopnest-backup.timer
+```
+
+## Backups
+
+`deploy/backup-db.sh` (driven by `shopnest-backup.timer` at 02:00) runs
+`mysqldump --single-transaction` inside the `db` container, gzips the dump into
+`/srv/shopnest/backups/<database>-<timestamp>.sql.gz`, keeps 7 days and fails
+loudly when the dump comes out empty. Restore:
+
+```bash
+gunzip -c /srv/shopnest/backups/shopnest-YYYYmmdd-HHMM.sql.gz \
+  | docker compose -f docker-compose.prod.yml exec -T db \
+      mysql -u root -p"$DB_ROOT_PASSWORD" shopnest
 ```
 
 ## First certificate

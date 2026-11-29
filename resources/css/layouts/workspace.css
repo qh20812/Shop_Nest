@@ -167,6 +167,23 @@
         white-space: nowrap;
     }
 
+    .sn-workspace__nav-badge {
+        display: inline-flex;
+        min-width: 1.25rem;
+        height: 1.25rem;
+        flex-shrink: 0;
+        align-items: center;
+        justify-content: center;
+        padding-inline: var(--sn-space-1);
+        border-radius: var(--sn-radius-pill);
+        background: var(--sn-color-accent);
+        color: var(--sn-color-on-accent);
+        font-family: var(--sn-font-numeric);
+        font-size: var(--sn-text-2xs);
+        font-variant-numeric: tabular-nums;
+        font-weight: var(--sn-weight-semibold);
+    }
+
     .sn-workspace__overlay {
         position: fixed;
         inset: 0;

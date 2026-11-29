@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Models\Message;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Carbon;
@@ -39,10 +40,41 @@ class ConversationResource extends JsonResource
                 'email' => $this->receiver->email,
             ]),
             'messages' => MessageResource::collection($this->whenLoaded('messages')),
+            'unread_count' => $this->resolveUnreadCount($authenticatedId),
+            'user_last_read_at' => $this->user_last_read_at,
+            'receiver_last_read_at' => $this->receiver_last_read_at,
             'partner_status' => $status['label'],
             'partner_last_activity_at' => $status['lastActivity'],
             'partner_id' => $partnerId,
         ];
+    }
+
+    /**
+     * Count messages the authenticated participant has not read yet.
+     */
+    private function resolveUnreadCount(?int $authenticatedId): int
+    {
+        if (! $authenticatedId || ! $this->relationLoaded('messages')) {
+            return 0;
+        }
+
+        $readAt = (int) $this->user_id === $authenticatedId
+            ? $this->user_last_read_at
+            : ((int) $this->receiver_id === $authenticatedId ? $this->receiver_last_read_at : null);
+
+        return $this->messages
+            ->filter(function (Message $message) use ($authenticatedId, $readAt): bool {
+                if ((int) $message->sender_id === $authenticatedId) {
+                    return false;
+                }
+
+                if (! $readAt) {
+                    return true;
+                }
+
+                return $message->created_at !== null && $message->created_at->gt($readAt);
+            })
+            ->count();
     }
 
     /**
@@ -110,19 +142,19 @@ class ConversationResource extends JsonResource
         }
 
         if ($diffInMinutes < 60) {
-            return 'Trực tuyến ' . $diffInMinutes . ' phút trước';
+            return 'Trực tuyến '.$diffInMinutes.' phút trước';
         }
 
         $diffInHours = $lastActivity->diffInHours($now);
 
         if ($diffInHours < 24) {
-            return 'Trực tuyến ' . $diffInHours . ' giờ trước';
+            return 'Trực tuyến '.$diffInHours.' giờ trước';
         }
 
         $diffInDays = $lastActivity->diffInDays($now);
 
         return $diffInDays === 1
             ? 'Trực tuyến 1 ngày trước'
-            : 'Trực tuyến ' . $diffInDays . ' ngày trước';
+            : 'Trực tuyến '.$diffInDays.' ngày trước';
     }
 }

@@ -1,0 +1,123 @@
+/* Hallmark · v2.0.0 · screen: seller products · scope: app · system: Bảng Hiệu 2.0 (DESIGN.md) · shape: app screen · nav: project shell · footer: none
+ * Hallmark · pre-emit critique: P4 H4 E4 S4 R4 V4 · weakest: V, a catalogue table with one honest move (a 74px row, one actions menu) rather than a new object
+ */
+
+/* Hallmark · waive 26b · the controls are shared primitives · Input, Select, Button, IconButton and TextLink own hover, active, disabled and focus, the page module styles no control */
+/* Hallmark · dropped onApplyFilters · FilterPanel was replaced by its own field primitives, applyFilters now runs from the form onSubmit */
+
+.page {
+    display: flex;
+    flex-direction: column;
+    gap: var(--sn-space-6);
+}
+
+/* Toolbar: the search gets its own row until there is room for five tracks,
+   so the select labels never truncate. */
+.toolbar {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+@media (min-width: 768px) {
+    .toolbar {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .toolbar > :first-child {
+        grid-column: 1 / -1;
+    }
+}
+
+@media (min-width: 1024px) and (max-width: 1279.98px) {
+    .toolbar {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+@media (min-width: 1280px) {
+    .toolbar {
+        grid-template-columns: minmax(12rem, 1.4fr) repeat(3, minmax(10.5rem, 1fr)) auto;
+    }
+
+    .toolbar > :first-child {
+        grid-column: auto;
+    }
+}
+
+/* Clear filters sits at the end of the toolbar grid, not stretched. */
+.clear {
+    justify-self: end;
+    align-self: center;
+}
+
+/* The row keeps its hover ground while a row link or menu holds keyboard focus;
+   the ring itself comes from the primitive that owns the control. */
+.table :global(.sn-table__row):has(:focus-visible) {
+    background: var(--sn-color-surface-sunken);
+}
+
+.productCell {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+}
+
+.stock {
+    color: var(--sn-color-text);
+    font-size: var(--sn-text-sm);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.stockEmpty {
+    color: var(--sn-color-danger-text);
+    font-size: var(--sn-text-sm);
+    font-weight: var(--sn-weight-medium);
+    white-space: nowrap;
+}
+
+.mobileMeta {
+    display: none;
+}
+
+.mobilePrice {
+    color: var(--sn-color-text);
+    font-size: var(--sn-text-sm);
+    font-weight: var(--sn-weight-medium);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+/* Below the table width the row becomes a one-column list entry: identity and
+   the actions menu stay, the numeric columns fold into the cell's meta line. */
+@media (max-width: 1439.98px) {
+    .hideBelow1440 {
+        display: none;
+    }
+}
+
+@media (max-width: 1279.98px) {
+    .hideBelow1280 {
+        display: none;
+    }
+
+    .table :global(.sn-table) {
+        table-layout: fixed;
+    }
+
+    .table :global(.sn-table__th:last-child),
+    .table :global(.sn-table__td:last-child) {
+        width: 4.5rem;
+    }
+
+    .table :global(.sn-table__head) {
+        display: none;
+    }
+
+    .mobileMeta {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--sn-space-1) var(--sn-space-3);
+        margin-top: var(--sn-space-2);
+    }
+}

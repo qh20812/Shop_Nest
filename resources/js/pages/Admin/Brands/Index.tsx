@@ -2,7 +2,6 @@ import { Head, Link, router, usePage } from '@inertiajs/react';
 import { EyeOff, Pencil, Plus, RotateCcw, Search, Store } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
-import Toast from '@/components/admin/users/Toast';
 import { PageHeader } from '@/components/layout/PageHeader';
 import WorkspaceLayout from '@/components/layout/WorkspaceLayout';
 import ActionButtons, { type ActionConfig } from '@/components/ui/action-buttons';
@@ -52,7 +51,6 @@ interface PageProps {
     totalBrands: number;
     statusCounts: Record<string, number>;
     filters: { search?: string; status?: string };
-    flash?: { success?: string; error?: string };
     [key: string]: unknown;
 }
 
@@ -80,11 +78,10 @@ const brandStatus = (brand: Brand): string => {
 
 export default function Index() {
     const { t, locale } = useTranslation();
-    const { brands = { data: [], links: [] }, totalBrands = 0, statusCounts = {}, filters = {}, flash } = usePage<PageProps>().props;
+    const { brands = { data: [], links: [] }, totalBrands = 0, statusCounts = {}, filters = {} } = usePage<PageProps>().props;
 
     const [search, setSearch] = useState(filters.search || '');
     const [status, setStatus] = useState(filters.status || '');
-    const [toast, setToast] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
     const [confirmModal, setConfirmModal] = useState<{
         isOpen: boolean;
         brandId: number | null;
@@ -97,14 +94,6 @@ export default function Index() {
         setSearch(filters.search || '');
         setStatus(filters.status || '');
     }, [filters.search, filters.status]);
-
-    useEffect(() => {
-        if (flash?.success) {
-            setToast({ type: 'success', message: flash.success });
-        } else if (flash?.error) {
-            setToast({ type: 'error', message: flash.error });
-        }
-    }, [flash?.success, flash?.error]);
 
     useEffect(() => {
         const delayTimer = setTimeout(() => {
@@ -277,8 +266,6 @@ export default function Index() {
     return (
         <WorkspaceLayout>
             <Head title={t('Brand Management')} />
-
-            {toast && <Toast type={toast.type} message={toast.message} onClose={() => setToast(null)} />}
 
             <div className={adminStyles.stack}>
                 <PageHeader

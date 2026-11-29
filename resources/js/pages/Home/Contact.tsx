@@ -27,7 +27,7 @@ type ContactItemMeta = {
 const contactItemsMeta: ContactItemMeta[] = [
     { icon: MapPin, titleKey: 'Address', value: 'Tầng 5 Tòa nhà Emporium, 184 Lê Đại Hành, Phường 15, Quận 11, TP. Hồ Chí Minh' },
     { icon: Phone, titleKey: 'Phone', value: '1900 6886', href: 'tel:19006886' },
-    { icon: Mail, titleKey: 'Email', value: 'hotro@shopnest.vn', href: 'mailto:hotro@shopnest.vn' },
+    { icon: Mail, titleKey: 'Email', value: 'support@shopnest.id.vn', href: 'mailto:support@shopnest.id.vn' },
     { icon: Clock, titleKey: 'Opening hours', valueKey: 'Mon - Fri: 8:00 - 18:00, Sat - Sun: 9:00 - 17:00' },
 ];
 

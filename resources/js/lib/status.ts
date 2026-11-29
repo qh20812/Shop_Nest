@@ -20,8 +20,8 @@ const backendOrderStatusMap: Record<string, OrderStatus> = {
 const backendOrderStatusKeyMap: Record<string, string> = {
     pending_confirmation: 'Pending confirmation',
     processing: 'Processing',
-    pending_assignment: 'Awaiting driver assignment',
-    assigned_to_shipper: 'Handed to driver',
+    pending_assignment: 'Awaiting carrier pickup',
+    assigned_to_shipper: 'Handed to carrier',
     delivering: 'Delivering',
     shipped: 'Delivering',
     delivered: 'Delivered',

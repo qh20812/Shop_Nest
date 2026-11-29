@@ -2,7 +2,6 @@ import { Head, router, usePage } from '@inertiajs/react';
 import { Eye, UserRound } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 
-import Toast from '@/components/admin/users/Toast';
 import WorkspaceLayout from '@/components/layout/WorkspaceLayout';
 import ActionButtons, { type ActionConfig } from '@/components/ui/action-buttons';
 import Avatar from '@/components/ui/avatar';
@@ -43,7 +42,6 @@ interface PageProps {
         search?: string;
     };
     statusOptions: Record<string, string>;
-    flash?: { success?: string; error?: string };
     [key: string]: unknown;
 }
 
@@ -56,19 +54,15 @@ const statusTone = (status: ShipperProfile['status']) => {
 
 export default function Index() {
     const { t } = useTranslation();
-    const { shippers, totalShippers = 0, filters = {}, statusOptions = {}, flash } = usePage<PageProps>().props;
+    const { shippers, totalShippers = 0, filters = {}, statusOptions = {} } = usePage<PageProps>().props;
 
     const [search, setSearch] = useState(filters.search || '');
     const [status, setStatus] = useState(filters.status || '');
-    const [toast, setToast] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
 
     useEffect(() => {
-        if (flash?.success) {
-            setToast({ type: 'success', message: flash.success });
-        } else if (flash?.error) {
-            setToast({ type: 'error', message: flash.error });
-        }
-    }, [flash]);
+        setSearch(filters.search || '');
+        setStatus(filters.status || '');
+    }, [filters.search, filters.status]);
 
     const applyFilters = () => {
         router.get('/admin/shippers', { search, status }, { preserveState: true });
@@ -143,8 +137,6 @@ export default function Index() {
     return (
         <WorkspaceLayout>
             <Head title={t('Shipper Management')} />
-
-            {toast && <Toast type={toast.type} message={toast.message} onClose={() => setToast(null)} />}
 
             <FilterPanel
                 title={t('Shipper Management')}

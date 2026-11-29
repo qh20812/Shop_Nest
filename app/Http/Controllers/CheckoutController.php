@@ -6,6 +6,7 @@ use App\Enums\OrderStatus;
 use App\Enums\PaymentStatus;
 use App\Enums\ProductStatus;
 use App\Exceptions\InventoryException;
+use App\Exceptions\PromotionEligibilityException;
 use App\Models\AdministrativeDivision;
 use App\Models\CartItem;
 use App\Models\Order;
@@ -13,9 +14,9 @@ use App\Models\Promotion;
 use App\Models\PromotionCode;
 use App\Models\User;
 use App\Services\CartService;
+use App\Services\CheckoutPromotionService;
 use App\Services\InventoryService;
 use App\Services\PaymentService;
-use App\Services\PromotionEligibilityService;
 use App\Services\PromotionUsageService;
 use App\Support\Localization;
 use Illuminate\Http\JsonResponse;
@@ -34,7 +35,7 @@ class CheckoutController extends Controller
         private CartService $cartService,
         private PromotionUsageService $promotionUsageService,
         private InventoryService $inventoryService,
-        private PromotionEligibilityService $promotionEligibility,
+        private CheckoutPromotionService $checkoutPromotion,
     ) {}
 
     /**
@@ -68,8 +69,8 @@ class CheckoutController extends Controller
                 'addresses' => $addressPayload,
                 'promotion' => null,
                 'paymentMethods' => PaymentService::list(),
-                'availablePromotions' => [],
-                'ineligiblePromotions' => [],
+                'promotionOptions' => [],
+                'promotionIneligible' => [],
             ]);
         }
 
@@ -92,8 +93,8 @@ class CheckoutController extends Controller
                 'addresses' => $addressPayload,
                 'promotion' => null,
                 'paymentMethods' => PaymentService::list(),
-                'availablePromotions' => [],
-                'ineligiblePromotions' => [],
+                'promotionOptions' => [],
+                'promotionIneligible' => [],
             ]);
         }
 
@@ -105,7 +106,37 @@ class CheckoutController extends Controller
         });
 
         $shipping = $this->calculateShippingFee($subtotal);
-        $discount = $this->calculatePromotionDiscount($promotion, $subtotal, $shipping, $cartItems);
+        $options = $this->checkoutPromotion->options($cartItems, $user, $subtotal, $shipping);
+        $autoApplied = false;
+
+        if ($promotion) {
+            $evaluation = $this->checkoutPromotion->evaluate($promotion, $cartItems, $user, $subtotal, $shipping);
+
+            if (! $evaluation['eligible']) {
+                $this->cartService->removePromotion($user, false);
+                $promotion = null;
+                $promotionCode = null;
+            }
+        }
+
+        if (! $promotion && ! $this->cartService->isPromotionOptedOut($user)) {
+            $bestId = $this->checkoutPromotion->bestEligible($options);
+
+            if ($bestId !== null) {
+                $bestPromotion = $this->checkoutPromotion->findPublicById($bestId);
+
+                if ($bestPromotion) {
+                    $this->cartService->rememberPromotion($user, $bestPromotion);
+                    $promotion = $bestPromotion;
+                    $promotionCode = null;
+                    $autoApplied = true;
+                }
+            }
+        }
+
+        $discount = $promotion
+            ? $this->checkoutPromotion->calculateDiscount($promotion, $cartItems, $subtotal, $shipping)
+            : 0.0;
         $total = max(0, $subtotal + $shipping - $discount);
 
         $formattedCartItems = $cartItems->map(function (CartItem $item) use ($locale) {
@@ -148,8 +179,6 @@ class CheckoutController extends Controller
             ];
         });
 
-        $promotionsData = $this->getAvailablePromotions(Request::create('/checkout/available-promotions', 'GET', []))->getData();
-
         return Inertia::render('Customer/Checkout', [
             'cartItems' => $formattedCartItems,
             'subtotal' => round($subtotal, 2),
@@ -157,9 +186,9 @@ class CheckoutController extends Controller
             'discount' => round($discount, 2),
             'total' => round($total, 2),
             'addresses' => $addressPayload,
-            'promotion' => $this->buildPromotionPayload($promotion, $promotionCode, $discount),
-            'availablePromotions' => $promotionsData->available_promotions ?? [],
-            'ineligiblePromotions' => $promotionsData->ineligible_promotions ?? [],
+            'promotion' => $this->buildPromotionPayload($promotion, $promotionCode, $discount, $autoApplied),
+            'promotionOptions' => $options['eligible'],
+            'promotionIneligible' => $options['ineligible'],
             'paymentMethods' => PaymentService::list(),
         ]);
     }
@@ -230,7 +259,20 @@ class CheckoutController extends Controller
         });
 
         $shippingFee = $this->calculateShippingFee($subtotal);
-        $discountAmount = $this->calculatePromotionDiscount($promotion, $subtotal, $shippingFee, $cartItems);
+
+        if ($promotion) {
+            $evaluation = $this->checkoutPromotion->evaluate($promotion, $cartItems, $user, $subtotal, $shippingFee);
+
+            if (! $evaluation['eligible']) {
+                $this->cartService->removePromotion($user, false);
+                $promotion = null;
+                $promotionCode = null;
+            }
+        }
+
+        $discountAmount = $promotion
+            ? $this->checkoutPromotion->calculateDiscount($promotion, $cartItems, $subtotal, $shippingFee)
+            : 0.0;
         $totalAmount = max(0, $subtotal + $shippingFee - $discountAmount);
 
         DB::beginTransaction();
@@ -307,7 +349,7 @@ class CheckoutController extends Controller
         if ($data['provider'] === 'cod') {
             // COD has no external redirect: commit stock now and clear the cart.
             $this->inventoryService->commitReservedForOrder($order);
-            $this->cartService->removePromotion($user);
+            $this->cartService->removePromotion($user, false);
             session()->forget('applied_promotion');
             CartItem::where('user_id', $user->id)->delete();
         }
@@ -404,205 +446,264 @@ class CheckoutController extends Controller
             ->all();
     }
 
-    private function calculatePromotionDiscount(?Promotion $promotion, float $subtotal, float $shippingFee, iterable $items = []): float
-    {
-        if (! $promotion || $subtotal <= 0) {
-            return 0.0;
-        }
-
-        if ($promotion->min_order_amount && $subtotal < (float) $promotion->min_order_amount) {
-            return 0.0;
-        }
-
-        $discountable = $this->promotionEligibility->eligibleSubtotal($promotion, $items);
-
-        if ($discountable <= 0) {
-            return 0.0;
-        }
-
-        $type = (int) $promotion->type;
-        $value = (float) $promotion->value;
-
-        $discount = match ($type) {
-            1 => $discountable * ($value / 100),
-            2 => $value,
-            3 => $shippingFee,
-            default => 0.0,
-        };
-
-        if ($promotion->max_discount_amount !== null) {
-            $discount = min($discount, (float) $promotion->max_discount_amount);
-        }
-
-        return max(0.0, min($discount, $discountable + $shippingFee));
-    }
-
     /**
      * @return array<string, mixed>|null
      */
-    private function buildPromotionPayload(?Promotion $promotion, ?PromotionCode $promotionCode, float $discount): ?array
+    private function buildPromotionPayload(?Promotion $promotion, ?PromotionCode $promotionCode, float $discount, bool $autoApplied = false): ?array
     {
         if (! $promotion) {
             return null;
         }
 
-        return [
-            'promotion_id' => $promotion->promotion_id,
-            'name' => $promotion->name,
-            'code' => $promotionCode?->code ?? '',
-            'discount' => round($discount, 2),
-            'type' => $promotion->type,
-            'value' => $promotion->value,
-            'max_discount_amount' => $promotion->max_discount_amount,
-        ];
+        return $this->checkoutPromotion->appliedPayload($promotion, $promotionCode, $discount, $autoApplied);
     }
 
     /**
-     * Get available promotions for checkout
+     * Return the public promotions for the current checkout context.
      */
-    public function getAvailablePromotions(Request $request)
+    public function getAvailablePromotions(Request $request): JsonResponse
     {
         $user = Auth::user();
-        $locale = app()->getLocale();
+        if (! $user instanceof User) {
+            abort(403);
+        }
 
-        // Get cart items or order items based on checkout type
-        $isBuyNow = $request->has('order_id');
-        $subtotal = 0;
-        $cartItems = collect();
+        $isBuyNow = $request->filled('order_id');
 
         if ($isBuyNow) {
-            $order = Order::with('items.variant.product')->findOrFail($request->order_id);
-            if ($order->customer_id !== $user->id) {
+            $order = Order::with('items.variant.product')->findOrFail((int) $request->input('order_id'));
+
+            if ((int) $order->customer_id !== (int) $user->id) {
                 abort(403);
             }
-            $cartItems = $order->items;
-            $subtotal = Localization::resolveNumber($order->sub_total, $locale);
+
+            $items = $order->items;
+            $subtotal = (float) $order->sub_total;
+            $shipping = (float) $order->shipping_fee;
         } else {
-            $cartItems = CartItem::with('variant.product')
+            $items = CartItem::with('variant.product')
                 ->where('user_id', $user->id)
                 ->get();
-            $subtotal = $cartItems->sum(function ($item) use ($locale) {
-                $unitPrice = Localization::resolveNumber($item->variant->discount_price ?? $item->variant->price, $locale);
-
-                return $item->quantity * $unitPrice;
-            });
+            $subtotal = $this->checkoutPromotion->subtotal($items);
+            $shipping = $this->calculateShippingFee($subtotal);
         }
 
-        // Get all active promotions
-        $promotions = Promotion::with('codes')
-            ->where('is_active', true)
-            ->where(function ($query) {
-                $query->whereNull('start_date')
-                    ->orWhere('start_date', '<=', now());
-            })
-            ->where(function ($query) {
-                $query->whereNull('end_date')
-                    ->orWhere('end_date', '>=', now());
-            })
-            ->orderBy('priority', 'desc')
-            ->get();
-
-        $availablePromotions = [];
-        $ineligiblePromotions = [];
-
-        foreach ($promotions as $promotion) {
-            $isEligible = $this->checkPromotionEligibility($promotion, $user, $subtotal, $cartItems);
-
-            $promotionData = [
-                'id' => $promotion->promotion_id,
-                'name' => $promotion->name,
-                'description' => $promotion->description,
-                'type' => $promotion->type,
-                'value' => $promotion->value,
-                'min_order_amount' => $promotion->min_order_amount,
-                'max_discount_amount' => $promotion->max_discount_amount,
-                'stackable' => $promotion->stackable,
-                'priority' => $promotion->priority,
-                'terms_and_conditions' => $promotion->terms_and_conditions,
-                'codes' => $promotion->codes->map(function ($code) {
-                    return [
-                        'id' => $code->promotion_code_id,
-                        'code' => $code->code,
-                    ];
-                }),
-            ];
-
-            if ($isEligible) {
-                $availablePromotions[] = $promotionData;
-            } else {
-                $ineligiblePromotions[] = $promotionData;
-            }
-        }
+        $options = $this->checkoutPromotion->options($items, $user, $subtotal, $shipping);
 
         return response()->json([
-            'available_promotions' => $availablePromotions,
-            'ineligible_promotions' => $ineligiblePromotions,
-            'current_subtotal' => $subtotal,
+            'available_promotions' => $options['eligible'],
+            'ineligible_promotions' => $options['ineligible'],
+            'current_subtotal' => round($subtotal, 2),
         ]);
     }
 
     /**
-     * Check if promotion is eligible for user and cart
+     * Apply a public promotion, or a private code, to the cart or a buy-now order.
      */
-    private function checkPromotionEligibility(Promotion $promotion, $user, float $subtotal, $cartItems): bool
+    public function applyPromotion(Request $request): JsonResponse
     {
-        // Check minimum order amount
-        if ($promotion->min_order_amount && $subtotal < $promotion->min_order_amount) {
-            return false;
+        $user = Auth::user();
+        if (! $user instanceof User) {
+            abort(403);
         }
 
-        if ($this->promotionEligibility->eligibleSubtotal($promotion, $cartItems) <= 0) {
-            return false;
+        $data = $request->validate([
+            'promotion_id' => ['nullable', 'integer'],
+            'code' => ['nullable', 'string', 'max:50'],
+            'order_id' => ['nullable', 'integer'],
+        ]);
+
+        $promotionId = isset($data['promotion_id']) ? (int) $data['promotion_id'] : 0;
+        $code = isset($data['code']) ? strtoupper(trim((string) $data['code'])) : '';
+
+        if ($promotionId <= 0 && $code === '') {
+            return response()->json([
+                'success' => false,
+                'reason' => 'missing_selection',
+                'message' => 'Choose a promotion or enter a code.',
+            ], 422);
         }
 
-        // Check usage limits
-        if ($promotion->usage_limit !== null && $promotion->used_count >= $promotion->usage_limit) {
-            return false;
+        if (! empty($data['order_id'])) {
+            return $this->applyPromotionToOrder($user, (int) $data['order_id'], $promotionId, $code);
         }
 
-        // Check budget
-        if ($promotion->isBudgetExceeded()) {
-            return false;
+        $cartItems = CartItem::with('variant.product')
+            ->where('user_id', $user->id)
+            ->get();
+
+        if ($cartItems->isEmpty()) {
+            return response()->json([
+                'success' => false,
+                'reason' => 'empty_cart',
+                'message' => 'Your cart is empty.',
+            ], 422);
         }
 
-        // Check per customer limit
-        if ($user && $promotion->per_customer_limit !== null) {
-            $usageCount = Order::where('customer_id', $user->id)
-                ->whereHas('promotions', function ($query) use ($promotion) {
-                    $query->where('promotions.promotion_id', $promotion->promotion_id);
-                })
-                ->count();
+        $subtotal = $this->checkoutPromotion->subtotal($cartItems);
+        $shipping = $this->calculateShippingFee($subtotal);
 
-            if ($usageCount >= $promotion->per_customer_limit) {
-                return false;
-            }
-        }
+        try {
+            if ($code !== '') {
+                $promotionCode = PromotionCode::where('code', $code)->first();
 
-        // Check first time customer only
-        if ($promotion->first_time_customer_only && $user) {
-            $hasPreviousOrders = Order::where('customer_id', $user->id)->exists();
-            if ($hasPreviousOrders) {
-                return false;
-            }
-        }
+                if (! $promotionCode || ! $promotionCode->is_active) {
+                    throw new PromotionEligibilityException('unavailable');
+                }
 
-        // Check product restrictions
-        if ($promotion->product_restrictions) {
-            $restrictedProductIds = $promotion->product_restrictions;
-            $cartProductIds = $cartItems->pluck('variant.product.id')->unique();
+                if ($promotionCode->usage_limit !== null && (int) $promotionCode->used_count >= (int) $promotionCode->usage_limit) {
+                    throw new PromotionEligibilityException('usage_limit');
+                }
 
-            // If restriction type is 'include', check if cart has restricted products
-            // If restriction type is 'exclude', check if cart has non-restricted products
-            // This is a simplified check - you might need more complex logic
-            if (! empty($restrictedProductIds)) {
-                $hasEligibleProducts = $cartProductIds->intersect($restrictedProductIds)->isNotEmpty();
-                if (! $hasEligibleProducts) {
-                    return false;
+                $promotion = $promotionCode->promotion;
+
+                if (! $promotion) {
+                    throw new PromotionEligibilityException('unavailable');
+                }
+            } else {
+                $promotion = $this->checkoutPromotion->findPublicById($promotionId);
+                $promotionCode = null;
+
+                if (! $promotion) {
+                    throw new PromotionEligibilityException('unavailable');
                 }
             }
+
+            $evaluation = $this->checkoutPromotion->evaluate($promotion, $cartItems, $user, $subtotal, $shipping);
+
+            if (! $evaluation['eligible']) {
+                throw new PromotionEligibilityException($evaluation['reason'] ?? 'unavailable');
+            }
+
+            $this->cartService->rememberPromotion($user, $promotion, $promotionCode);
+        } catch (PromotionEligibilityException $exception) {
+            return response()->json([
+                'success' => false,
+                'reason' => $exception->reason,
+                'message' => $exception->getMessage(),
+            ], 422);
         }
 
-        return true;
+        $details = $this->cartService->getActivePromotionDetails($user);
+        $applied = $details['promotion'];
+
+        if (! $applied) {
+            return response()->json([
+                'success' => false,
+                'reason' => 'unavailable',
+                'message' => 'This promotion is not available for this order.',
+            ], 422);
+        }
+
+        $discount = $this->checkoutPromotion->calculateDiscount($applied, $cartItems, $subtotal, $shipping);
+
+        return response()->json([
+            'success' => true,
+            'promotion' => $this->buildPromotionPayload($applied, $details['code'], $discount),
+            'discount' => round($discount, 2),
+            'total' => round(max(0, $subtotal + $shipping - $discount), 2),
+        ]);
+    }
+
+    public function removePromotion(Request $request): JsonResponse
+    {
+        $user = Auth::user();
+        if (! $user instanceof User) {
+            abort(403);
+        }
+
+        $data = $request->validate([
+            'order_id' => ['nullable', 'integer'],
+        ]);
+
+        if (! empty($data['order_id'])) {
+            $order = Order::where('order_id', (int) $data['order_id'])
+                ->where('customer_id', $user->id)
+                ->where('status', OrderStatus::PENDING_CONFIRMATION)
+                ->firstOrFail();
+
+            $this->checkoutPromotion->clearOrderPromotion($order);
+            $this->checkoutPromotion->markOrderOptedOut((int) $order->order_id);
+
+            return response()->json([
+                'success' => true,
+                'discount' => 0,
+                'total' => round((float) $order->fresh()->total_amount, 2),
+            ]);
+        }
+
+        $this->cartService->removePromotion($user);
+
+        $cartItems = CartItem::with('variant.product')
+            ->where('user_id', $user->id)
+            ->get();
+        $subtotal = $this->checkoutPromotion->subtotal($cartItems);
+        $shipping = $this->calculateShippingFee($subtotal);
+
+        return response()->json([
+            'success' => true,
+            'discount' => 0,
+            'total' => round($subtotal + $shipping, 2),
+        ]);
+    }
+
+    private function applyPromotionToOrder(User $user, int $orderId, int $promotionId, string $code): JsonResponse
+    {
+        $order = Order::with('items.variant.product')
+            ->where('order_id', $orderId)
+            ->where('customer_id', $user->id)
+            ->where('status', OrderStatus::PENDING_CONFIRMATION)
+            ->firstOrFail();
+
+        $subtotal = (float) $order->sub_total;
+        $shipping = (float) $order->shipping_fee;
+
+        try {
+            if ($code !== '') {
+                $promotionCode = PromotionCode::where('code', $code)
+                    ->where('is_active', true)
+                    ->first();
+
+                if (! $promotionCode) {
+                    throw new PromotionEligibilityException('unavailable');
+                }
+
+                $promotion = $promotionCode->promotion;
+
+                if (! $promotion) {
+                    throw new PromotionEligibilityException('unavailable');
+                }
+            } else {
+                $promotion = $this->checkoutPromotion->findPublicById($promotionId);
+                $promotionCode = null;
+
+                if (! $promotion) {
+                    throw new PromotionEligibilityException('unavailable');
+                }
+            }
+
+            $evaluation = $this->checkoutPromotion->evaluate($promotion, $order->items, $user, $subtotal, $shipping);
+
+            if (! $evaluation['eligible']) {
+                throw new PromotionEligibilityException($evaluation['reason'] ?? 'unavailable');
+            }
+
+            $this->checkoutPromotion->applyToOrder($order, $promotion, $promotionCode, $evaluation['discount']);
+            $this->checkoutPromotion->markOrderOptedOut($orderId, false);
+        } catch (PromotionEligibilityException $exception) {
+            return response()->json([
+                'success' => false,
+                'reason' => $exception->reason,
+                'message' => $exception->getMessage(),
+            ], 422);
+        }
+
+        return response()->json([
+            'success' => true,
+            'promotion' => $this->checkoutPromotion->appliedPayload($promotion, $promotionCode, $evaluation['discount']),
+            'discount' => round($evaluation['discount'], 2),
+            'total' => round((float) $order->fresh()->total_amount, 2),
+        ]);
     }
 
     /**

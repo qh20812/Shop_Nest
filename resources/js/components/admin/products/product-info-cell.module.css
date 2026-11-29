@@ -1,4 +1,5 @@
-/* Product identity cell: 40x50 thumbnail plus name and category. Tokens only. */
+/* Hallmark · component: product identity cell · genre: editorial · theme: project glass · states: n/a · contrast: pass · v2.0.0 */
+/* Product identity cell: 40x50 thumbnail plus name and a secondary line. Tokens only. */
 
 .cell {
     display: flex;
@@ -49,6 +50,21 @@
     font-weight: var(--sn-weight-medium);
     text-overflow: ellipsis;
     white-space: nowrap;
+}
+
+.nameLink {
+    color: inherit;
+    text-decoration: none;
+}
+
+.nameLink:hover {
+    color: var(--sn-color-accent-text);
+}
+
+.nameLink:focus-visible {
+    border-radius: var(--sn-radius-xs);
+    outline: 2px solid var(--sn-color-focus);
+    outline-offset: 2px;
 }
 
 .category {

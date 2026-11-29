@@ -2,43 +2,42 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
-use Inertia\Inertia;
 use App\Enums\ProductStatus;
 use App\Models\Category;
-use App\Models\FlashSaleEvent;
-use App\Models\FlashSaleProduct;
 use App\Models\OrderItem;
 use App\Models\Product;
-use App\Models\ProductVariant;
 use App\Models\ProductView;
 use App\Models\Review;
+use App\Models\User;
 use App\Models\UserPreference;
+use App\Services\CartService;
+use App\Services\FlashSaleService;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
-use App\Services\CartService;
-use App\Models\User;
+use Inertia\Inertia;
 
 class HomeController extends Controller
 {
-    public function __construct(private CartService $cartService)
-    {
-    }
+    public function __construct(
+        private CartService $cartService,
+        private FlashSaleService $flashSaleService,
+    ) {}
 
     public function index(Request $request)
     {
         $user = Auth::user();
-        
+
         if ($user) {
             $user = User::with('roles')->find($user->id);
         }
-        
+
         $locale = app()->getLocale();
 
-        $categories = Cache::remember("home_categories_{$locale}", 900, function () use ($locale) {
+        $categories = Cache::remember("home_categories_v2_{$locale}", 900, function () use ($locale) {
             try {
                 return Category::where('is_active', true)
                     ->whereNotNull('image_url')
@@ -57,13 +56,14 @@ class HomeController extends Controller
                     ->values()
                     ->toArray();
             } catch (\Exception $e) {
-                Log::error('Failed to fetch categories: ' . $e->getMessage());
+                Log::error('Failed to fetch categories: '.$e->getMessage());
+
                 return [];
             }
         });
 
         $flashSaleData = Cache::remember("home_flash_sale_{$locale}", 900, function () use ($locale) {
-            return $this->getFlashSaleData($locale);
+            return $this->flashSaleService->activePayload($locale);
         });
 
         $suggestedProducts = $this->getSuggestedProducts($user, $locale);
@@ -78,84 +78,6 @@ class HomeController extends Controller
             'banners' => $banners,
             'cartCount' => $user ? $this->cartService->getCartItems($user)->count() : 0,
         ]);
-    }
-
-    private function getFlashSaleData(string $locale): ?array
-    {
-        try {
-            $activeEvent = FlashSaleEvent::query()
-                ->where('status', 'active')
-                ->where('start_time', '<=', now())
-                ->where('end_time', '>=', now())
-                ->first();
-
-            if (!$activeEvent) {
-                return null;
-            }
-
-            $flashSaleProducts = FlashSaleProduct::query()
-                ->where('flash_sale_event_id', $activeEvent->id)
-                ->where(function (Builder $query) {
-                    $query->whereColumn('sold_count', '<', 'quantity_limit')
-                        ->orWhere('quantity_limit', 0)
-                        ->orWhereNull('quantity_limit');
-                })
-                ->whereHas('productVariant.product', function (Builder $productQuery) {
-                    $productQuery->where('is_active', true);
-                    $this->applyPublishedStatusFilter($productQuery);
-                })
-                ->with([
-                    'productVariant.product.category',
-                    'productVariant.product.brand',
-                    'productVariant.product.images' => function ($query) {
-                        $query->orderByDesc('is_primary')->orderBy('display_order');
-                    },
-                ])
-                ->limit(10)
-                ->get()
-                ->map(function (FlashSaleProduct $flashSaleProduct) use ($locale) {
-                    $variant = $flashSaleProduct->productVariant;
-                    $product = $variant?->product;
-
-                    if (!$product) {
-                        return null;
-                    }
-
-                    return [
-                        'id' => $product->product_id,
-                        'name' => $product->getTranslation('name', $locale),
-                        'image' => $this->resolveVariantImage($variant),
-                        'price' => (float) $flashSaleProduct->flash_sale_price,
-                        'oldPrice' => (float) ($variant?->price ?? 0),
-                        'discount' => max(0, round((float) $flashSaleProduct->calculated_discount_percentage, 2)),
-                        'category' => $product->category ? $product->category->getTranslation('name', $locale) : null,
-                        'brand' => $product->brand?->name ?? null,
-                    ];
-                })
-                ->filter()
-                ->values()
-                ->toArray();
-
-            if (empty($flashSaleProducts)) {
-                return null;
-            }
-
-            return [
-                'event' => [
-                    'id' => $activeEvent->id,
-                    'name' => $activeEvent->name,
-                    'status' => $activeEvent->status,
-                    'start_time' => optional($activeEvent->start_time)?->toIso8601String(),
-                    'end_time' => optional($activeEvent->end_time)?->toIso8601String(),
-                    'banner_image' => $activeEvent->banner_image,
-                ],
-                'products' => $flashSaleProducts,
-            ];
-        } catch (\Throwable $e) {
-            Log::error('Error in getFlashSaleData: ' . $e->getMessage(), ['exception' => $e]);
-
-            return null;
-        }
     }
 
     private function getSuggestedProducts($user, string $locale): array
@@ -219,7 +141,7 @@ class HomeController extends Controller
                 return $this->formatProducts($products, $locale);
             });
         } catch (\Throwable $e) {
-            Log::error('Error in getSuggestedProducts: ' . $e->getMessage(), ['exception' => $e]);
+            Log::error('Error in getSuggestedProducts: '.$e->getMessage(), ['exception' => $e]);
 
             return [];
         }
@@ -257,7 +179,7 @@ class HomeController extends Controller
                 return $this->formatProducts($products, $locale);
             });
         } catch (\Throwable $e) {
-            Log::error('Error in getBestSellerProducts: ' . $e->getMessage(), ['exception' => $e]);
+            Log::error('Error in getBestSellerProducts: '.$e->getMessage(), ['exception' => $e]);
 
             return [];
         }
@@ -314,46 +236,6 @@ class HomeController extends Controller
                 ->orWhere('status', 3)
                 ->orWhere('status', '3');
         });
-    }
-
-    private function resolveVariantImage(?ProductVariant $variant): string
-    {
-        if (!$variant) {
-            return '/images/placeholder.jpg';
-        }
-
-        $product = $variant->relationLoaded('product')
-            ? $variant->product
-            : $variant->product()->with(['images' => function ($query) {
-                $query->orderByDesc('is_primary')->orderBy('display_order');
-            }])->first();
-
-        if (!$product) {
-            return '/images/placeholder.jpg';
-        }
-
-        $images = $product->relationLoaded('images')
-            ? $product->images
-            : $product->images()->orderByDesc('is_primary')->orderBy('display_order')->get();
-
-        if ($variant->image_id) {
-            $variantImage = $images->firstWhere('image_id', $variant->image_id);
-            if ($variantImage) {
-                return $variantImage->image_url;
-            }
-        }
-
-        $primaryImage = $images->firstWhere('is_primary', true);
-        if ($primaryImage) {
-            return $primaryImage->image_url;
-        }
-
-        $fallbackImage = $images->sortBy('display_order')->first();
-        if ($fallbackImage) {
-            return $fallbackImage->image_url;
-        }
-
-        return '/images/placeholder.jpg';
     }
 
     private function fetchAverageRatings(array $productIds): array
@@ -423,7 +305,8 @@ class HomeController extends Controller
                 return [];
             });
         } catch (\Throwable $e) {
-            Log::error('Error in getActiveBanners: ' . $e->getMessage(), ['exception' => $e]);
+            Log::error('Error in getActiveBanners: '.$e->getMessage(), ['exception' => $e]);
+
             return [];
         }
     }

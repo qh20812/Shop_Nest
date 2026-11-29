@@ -1,26 +1,29 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
-import { BarChart3, Check, CheckCircle2, Clock, Eye, PauseCircle, RotateCcw, Store, X, XCircle } from 'lucide-react';
+import { BarChart3, Check, Clock, Eye, PauseCircle, RotateCcw, Search, Store, X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
+import { PageHeader } from '@/components/layout/PageHeader';
 import WorkspaceLayout from '@/components/layout/WorkspaceLayout';
 import ActionDropdown from '@/components/ui/action-dropdown';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import ConfirmationModal from '@/components/ui/confirmation-modal';
 import DataTable from '@/components/ui/data-table';
 import { Dialog } from '@/components/ui/dialog';
-import FilterPanel from '@/components/ui/filter-panel';
+import FormField from '@/components/ui/form-field';
 import { Input } from '@/components/ui/input';
-import Insights from '@/components/ui/insights';
 import Pagination from '@/components/ui/pagination';
+import { Select } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
+import { cx } from '@/lib/cx';
 import { formatDate, formatNumber, formatVnd } from '@/lib/format';
 import { useTranslation } from '@/lib/i18n';
 
-import styles from '@/components/admin/admin.module.css';
+import ShopIdentity from './components/ShopIdentity';
+import ShopRegister from './components/ShopRegister';
+import ShopStatusBadge from './components/ShopStatusBadge';
+import { getShopName } from './shop-utils';
+import styles from './Shops.module.css';
 import type { ShopFilters as FilterParams, Shop, ShopCollection, ShopMetrics } from './types';
-
-import type { BadgeTone } from '@/components/ui/badge';
 
 interface PageProps extends Record<string, unknown> {
     shops: ShopCollection & {
@@ -33,13 +36,6 @@ interface PageProps extends Record<string, unknown> {
 type ShopAction = 'approve' | 'reject' | 'suspend' | 'reactivate';
 
 type ReasonMode = 'reject' | 'suspend' | 'bulkReject';
-
-const statusTones: Record<Shop['shop_status'], BadgeTone> = {
-    pending: 'warning',
-    active: 'success',
-    suspended: 'accent',
-    rejected: 'danger',
-};
 
 const formatRelative = (input?: string | null, fallback = '-') => {
     if (!input) {
@@ -97,16 +93,6 @@ export default function Index() {
         setSelectedIds([]);
     }, [filters]);
 
-    const statusLabelMap = useMemo<Record<Shop['shop_status'], string>>(
-        () => ({
-            pending: t('Pending'),
-            active: t('Active'),
-            suspended: t('Suspended'),
-            rejected: t('Rejected'),
-        }),
-        [t],
-    );
-
     const handleShopAction = useCallback(
         (shop: Shop, action: ShopAction) => {
             const routes: Record<ShopAction, string> = {
@@ -155,6 +141,12 @@ export default function Index() {
         ) as Record<string, string | number | boolean>;
 
         router.get('/admin/shops', payload, { preserveState: true });
+    };
+
+    const handleResetFilters = () => {
+        setLocalFilters({});
+        setSelectedIds([]);
+        router.get('/admin/shops', {}, { preserveState: true });
     };
 
     const pageIds = shops.data.map((shop) => shop.id);
@@ -234,71 +226,60 @@ export default function Index() {
                     className={styles.tableCheckbox}
                     checked={selectedIds.includes(shop.id)}
                     onChange={(event) => toggleShop(shop.id, event.target.checked)}
-                    aria-label={`${t('Select shop')} ${shop.name ?? shop.username ?? shop.id}`}
+                    aria-label={`${t('Select shop')} ${getShopName(shop)}`}
                 />
             ),
         },
         {
-            key: 'name',
+            key: 'shop',
             header: t('Shop Name'),
-            cell: (shop: Shop) => <span className={styles.cellTitle}>{shop.name?.trim() || '-'}</span>,
-        },
-        {
-            key: 'owner',
-            header: t('Owner'),
-            cell: (shop: Shop) => {
-                const fallbackName = `${shop.first_name ?? ''} ${shop.last_name ?? ''}`.trim();
-                const ownerName =
-                    (fallbackName.length ? fallbackName : undefined) ||
-                    (shop.username?.trim() ? shop.username : undefined) ||
-                    `${t('Shop')} #${shop.id}`;
-
-                return <span className={styles.muted}>{ownerName}</span>;
-            },
-        },
-        {
-            key: 'email',
-            header: 'Email',
-            cell: (shop: Shop) => <span className={styles.muted}>{shop.email || '-'}</span>,
-        },
-        {
-            key: 'created_at',
-            header: t('Joined'),
-            cell: (shop: Shop) => <span className={styles.numeric}>{formatDate(shop.created_at)}</span>,
+            cell: (shop: Shop) => <ShopIdentity shop={shop} />,
         },
         {
             key: 'status',
             header: t('Status'),
-            cell: (shop: Shop) => <Badge tone={statusTones[shop.shop_status]}>{statusLabelMap[shop.shop_status]}</Badge>,
+            cell: (shop: Shop) => <ShopStatusBadge status={shop.shop_status} />,
         },
         {
-            key: 'products',
-            header: t('Products'),
-            align: 'right' as const,
-            cell: (shop: Shop) => <span className={styles.numeric}>{formatNumber(shop.products_count ?? 0)}</span>,
-        },
-        {
-            key: 'orders',
-            header: t('Orders'),
-            align: 'right' as const,
-            cell: (shop: Shop) => <span className={styles.numeric}>{formatNumber(shop.orders_count ?? 0)}</span>,
+            key: 'catalog',
+            header: t('Catalog'),
+            cell: (shop: Shop) => (
+                <div className={styles.catalog}>
+                    <span className={styles.catalogLine}>
+                        {formatNumber(shop.products_count ?? 0)} <span className={styles.catalogLabel}>{t('Products')}</span>
+                    </span>
+                    <span className={styles.catalogLine}>
+                        {formatNumber(shop.orders_count ?? 0)} <span className={styles.catalogLabel}>{t('Orders')}</span>
+                    </span>
+                </div>
+            ),
         },
         {
             key: 'revenue',
             header: t('Revenue'),
             align: 'right' as const,
-            cell: (shop: Shop) => <span className={styles.price}>{formatVnd(Number(shop.total_revenue ?? 0))}</span>,
+            cell: (shop: Shop) => <span className={styles.amount}>{formatVnd(Number(shop.total_revenue ?? 0))}</span>,
         },
         {
-            key: 'violations',
-            header: t('Open Violations'),
-            align: 'right' as const,
-            cell: (shop: Shop) => <span className={styles.numeric}>{shop.open_violations_count ?? 0}</span>,
-        },
-        {
-            key: 'last_activity',
-            header: t('Last Activity'),
-            cell: (shop: Shop) => <span className={styles.faint}>{formatRelative(shop.last_activity, t('N/A'))}</span>,
+            key: 'risk',
+            header: t('Risk'),
+            cell: (shop: Shop) => {
+                const violations = shop.open_violations_count ?? 0;
+
+                return (
+                    <div className={styles.risk}>
+                        <span className={cx(styles.riskValue, violations > 0 && styles.riskAlert)}>
+                            {formatNumber(violations)} {t('Open Violations')}
+                        </span>
+                        <span className={styles.riskMeta}>
+                            {t('Joined')} {formatDate(shop.created_at)}
+                        </span>
+                        <span className={styles.riskMeta}>
+                            {t('Last Activity')} {formatRelative(shop.last_activity, t('N/A'))}
+                        </span>
+                    </div>
+                );
+            },
         },
         {
             key: 'actions',
@@ -333,11 +314,11 @@ export default function Index() {
     ];
 
     const summaryItems = [
-        { icon: Store, value: formatNumber(metrics?.total ?? 0), label: t('Total Shops') },
-        { icon: CheckCircle2, value: formatNumber(metrics?.active ?? 0), label: t('Active') },
-        { icon: Clock, value: formatNumber(metrics?.pending ?? 0), label: t('Pending') },
-        { icon: PauseCircle, value: formatNumber(metrics?.suspended ?? 0), label: t('Suspended') },
-        { icon: XCircle, value: formatNumber(metrics?.rejected ?? 0), label: t('Rejected') },
+        { key: 'total', value: formatNumber(metrics?.total ?? 0), label: t('Total Shops') },
+        { key: 'active', value: formatNumber(metrics?.active ?? 0), label: t('Active') },
+        { key: 'pending', value: formatNumber(metrics?.pending ?? 0), label: t('Pending') },
+        { key: 'suspended', value: formatNumber(metrics?.suspended ?? 0), label: t('Suspended') },
+        { key: 'rejected', value: formatNumber(metrics?.rejected ?? 0), label: t('Rejected') },
     ];
 
     const paginationFilters = useMemo(() => {
@@ -345,136 +326,184 @@ export default function Index() {
         return Object.fromEntries(entries) as Record<string, string | number | boolean | undefined>;
     }, [filters]);
 
+    const total = shops.total ?? 0;
+    const hasFilters = Boolean(filters.search || filters.status || filters.date_from || filters.date_to);
+    const rangeLabel = total > 0 ? `${formatNumber(shops.from ?? 0)}-${formatNumber(shops.to ?? 0)} / ${formatNumber(total)}` : formatNumber(0);
+
     return (
         <WorkspaceLayout>
             <Head title={t('Shop Management')} />
 
-            <FilterPanel
-                title={t('Shop Management')}
-                breadcrumbs={[
-                    { label: t('Dashboard'), href: '/admin/dashboard' },
-                    { label: t('Shops'), href: '#', active: true },
-                ]}
-                onApplyFilters={handleApplyFilters}
-                searchConfig={{
-                    value: localFilters.search || '',
-                    onChange: (value) => handleFilterChange('search', value),
-                    placeholder: t('Search shops...'),
-                }}
-                filterConfigs={[
-                    {
-                        value: localFilters.status || '',
-                        onChange: (value) => handleFilterChange('status', value),
-                        label: t('All Statuses'),
-                        options: [
-                            { value: 'pending', label: t('Pending') },
-                            { value: 'active', label: t('Active') },
-                            { value: 'suspended', label: t('Suspended') },
-                            { value: 'rejected', label: t('Rejected') },
-                        ],
-                    },
-                ]}
-            />
-
-            <Insights items={summaryItems} />
-
-            <div className={styles.quickActions}>
-                <Link href="/admin/shops/dashboard" className={styles.quickAction}>
-                    <BarChart3 aria-hidden="true" />
-                    {t('Shop Dashboard')}
-                </Link>
-                <Link href="/admin/shops/pending" className={styles.quickAction}>
-                    <Clock aria-hidden="true" />
-                    {t('Pending Shops')}
-                </Link>
-            </div>
-
-            {selectedIds.length > 0 && (
-                <div className={styles.bulkBar}>
-                    <span className={styles.bulkCount}>
-                        {selectedIds.length} {t('selected')}
-                    </span>
-                    <Button type="button" variant="primary" size="sm" onClick={openBulkApprove}>
-                        <Check aria-hidden="true" />
-                        {t('Approve selected')}
-                    </Button>
-                    <Button type="button" variant="destructive" size="sm" onClick={openBulkReject}>
-                        <X aria-hidden="true" />
-                        {t('Reject selected')}
-                    </Button>
-                    <Button type="button" variant="ghost" size="sm" onClick={() => setSelectedIds([])}>
-                        {t('Clear selection')}
-                    </Button>
-                </div>
-            )}
-
-            <DataTable columns={columns} data={shops.data} headerTitle={t('Shop List')} headerIcon={Store} emptyMessage={t('No shops found')} />
-
-            <Pagination links={shops.links ?? []} filters={paginationFilters} />
-
-            <ConfirmationModal
-                isOpen={confirm.open}
-                onClose={() => setConfirm({ open: false, title: '', message: '', run: () => {} })}
-                onConfirm={confirm.run}
-                title={confirm.title}
-                message={confirm.message}
-            />
-
-            <Dialog
-                open={reasonDialog.open}
-                onOpenChange={(open) => {
-                    if (!open) {
-                        setReasonDialog({ open: false, mode: 'reject', shopId: null, title: '' });
+            <div className={styles.page}>
+                <PageHeader
+                    breadcrumbs={[
+                        { label: t('Dashboard'), href: '/admin/dashboard' },
+                        { label: t('Shops'), current: true },
+                    ]}
+                    title={t('Shop Management')}
+                    count={formatNumber(total)}
+                    actions={
+                        <>
+                            <Button asChild variant="secondary" size="sm">
+                                <Link href="/admin/shops/dashboard">
+                                    <BarChart3 aria-hidden="true" />
+                                    {t('Shop Dashboard')}
+                                </Link>
+                            </Button>
+                            <Button asChild variant="secondary" size="sm">
+                                <Link href="/admin/shops/pending">
+                                    <Clock aria-hidden="true" />
+                                    {t('Pending Shops')}
+                                </Link>
+                            </Button>
+                        </>
                     }
-                }}
-                title={reasonDialog.title}
-                size="md"
-                footer={
-                    <>
-                        <Button
-                            type="button"
-                            variant="secondary"
-                            onClick={() => setReasonDialog({ open: false, mode: 'reject', shopId: null, title: '' })}
-                        >
-                            {t('Cancel')}
-                        </Button>
-                        <Button type="button" variant="primary" onClick={submitReason}>
-                            {t('Confirm')}
-                        </Button>
-                    </>
-                }
-            >
-                <div className={styles.dialogField}>
-                    <label className={styles.filterLabel} htmlFor="shop-reason">
-                        {t('Reason')}
-                    </label>
-                    <Textarea
-                        id="shop-reason"
-                        className={styles.textArea}
-                        value={reason}
-                        onChange={(event) => setReason(event.target.value)}
-                        placeholder={t('Provide a reason (min 10 characters).')}
-                    />
-                </div>
+                />
 
-                {reasonDialog.mode === 'suspend' && (
-                    <div className={styles.dialogField}>
-                        <label className={styles.filterLabel} htmlFor="shop-duration">
-                            {t('Suspension days (1-365)')}
-                        </label>
+                <form
+                    className={cx(styles.filters, 'sn-glass-surface')}
+                    aria-label={t('Filters')}
+                    onSubmit={(event) => {
+                        event.preventDefault();
+                        handleApplyFilters();
+                    }}
+                >
+                    <FormField className={styles.filterField} label={t('Search')} htmlFor="shop-search">
                         <Input
-                            id="shop-duration"
-                            type="number"
-                            min="1"
-                            max="365"
-                            value={duration}
-                            onChange={(event) => setDuration(event.target.value)}
+                            id="shop-search"
+                            type="search"
+                            value={localFilters.search || ''}
+                            onChange={(event) => handleFilterChange('search', event.target.value)}
+                            placeholder={t('Search shops...')}
+                            leadingIcon={Search}
+                            surface="glass"
                         />
+                    </FormField>
+
+                    <FormField className={styles.filterField} label={t('Status')} htmlFor="shop-status-filter">
+                        <Select
+                            id="shop-status-filter"
+                            value={localFilters.status || ''}
+                            onChange={(event) => handleFilterChange('status', event.target.value)}
+                            surface="glass"
+                        >
+                            <option value="">{t('All Statuses')}</option>
+                            <option value="pending">{t('Pending')}</option>
+                            <option value="active">{t('Active')}</option>
+                            <option value="suspended">{t('Suspended')}</option>
+                            <option value="rejected">{t('Rejected')}</option>
+                        </Select>
+                    </FormField>
+
+                    <div className={styles.filterActions}>
+                        <Button type="button" variant="secondary" onClick={handleResetFilters}>
+                            {t('Reset')}
+                        </Button>
+                        <Button type="submit" variant="primary" leftIcon={Search}>
+                            {t('Apply')}
+                        </Button>
+                    </div>
+                </form>
+
+                <ShopRegister items={summaryItems} columns={5} ariaLabel={t('Shop Summary')} />
+
+                {selectedIds.length > 0 && (
+                    <div className={styles.bulkBar}>
+                        <span className={styles.bulkCount}>
+                            {selectedIds.length} {t('selected')}
+                        </span>
+                        <div className={styles.bulkActions}>
+                            <Button type="button" variant="primary" size="sm" onClick={openBulkApprove}>
+                                <Check aria-hidden="true" />
+                                {t('Approve selected')}
+                            </Button>
+                            <Button type="button" variant="destructive" size="sm" onClick={openBulkReject}>
+                                <X aria-hidden="true" />
+                                {t('Reject selected')}
+                            </Button>
+                            <Button type="button" variant="ghost" size="sm" onClick={() => setSelectedIds([])}>
+                                {t('Clear selection')}
+                            </Button>
+                        </div>
                     </div>
                 )}
 
-                {reasonError && <p className={styles.fileError}>{reasonError}</p>}
-            </Dialog>
+                <div className={styles.table}>
+                    <DataTable
+                        columns={columns}
+                        data={shops.data}
+                        headerTitle={t('Shop List')}
+                        headerIcon={Store}
+                        headerMeta={rangeLabel}
+                        emptyMessage={hasFilters ? t('No shops match the filters.') : t('No shops found')}
+                    />
+                </div>
+
+                <Pagination links={shops.links ?? []} filters={paginationFilters} />
+
+                <ConfirmationModal
+                    isOpen={confirm.open}
+                    onClose={() => setConfirm({ open: false, title: '', message: '', run: () => {} })}
+                    onConfirm={confirm.run}
+                    title={confirm.title}
+                    message={confirm.message}
+                />
+
+                <Dialog
+                    open={reasonDialog.open}
+                    onOpenChange={(open) => {
+                        if (!open) {
+                            setReasonDialog({ open: false, mode: 'reject', shopId: null, title: '' });
+                        }
+                    }}
+                    title={reasonDialog.title}
+                    size="md"
+                    footer={
+                        <>
+                            <Button
+                                type="button"
+                                variant="secondary"
+                                onClick={() => setReasonDialog({ open: false, mode: 'reject', shopId: null, title: '' })}
+                            >
+                                {t('Cancel')}
+                            </Button>
+                            <Button type="button" variant="primary" onClick={submitReason}>
+                                {t('Confirm')}
+                            </Button>
+                        </>
+                    }
+                >
+                    <div className={styles.dialogField}>
+                        <label className={styles.dialogLabel} htmlFor="shop-reason">
+                            {t('Reason')}
+                        </label>
+                        <Textarea
+                            id="shop-reason"
+                            value={reason}
+                            onChange={(event) => setReason(event.target.value)}
+                            placeholder={t('Provide a reason (min 10 characters).')}
+                        />
+                    </div>
+
+                    {reasonDialog.mode === 'suspend' && (
+                        <div className={styles.dialogField}>
+                            <label className={styles.dialogLabel} htmlFor="shop-duration">
+                                {t('Suspension days (1-365)')}
+                            </label>
+                            <Input
+                                id="shop-duration"
+                                type="number"
+                                min="1"
+                                max="365"
+                                value={duration}
+                                onChange={(event) => setDuration(event.target.value)}
+                            />
+                        </div>
+                    )}
+
+                    {reasonError && <p className={styles.formError}>{reasonError}</p>}
+                </Dialog>
+            </div>
         </WorkspaceLayout>
     );
 }

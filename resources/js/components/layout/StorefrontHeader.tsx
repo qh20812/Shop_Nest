@@ -49,6 +49,7 @@ type PageProps = {
     cart_items_count?: number;
     unreadCount?: number;
     unread_count?: number;
+    chatUnreadCount?: number;
     [key: string]: unknown;
 };
 
@@ -59,13 +60,13 @@ type StorefrontHeaderProps = {
 };
 
 const navItems = [
-    { labelKey: 'Categories', href: '/#danh-muc', icon: Store },
-    { labelKey: 'Deals', href: '/#flash-sale', icon: Tag },
+    { labelKey: 'Categories', href: '/danh-muc', icon: Store },
+    { labelKey: 'Promotions', href: '/promotion', icon: Tag },
     { labelKey: 'Vietnamese shops', href: '/#shop-viet', icon: Truck },
     { labelKey: 'Orders', href: '/user/orders', icon: Package },
 ];
 
-const accountItems = (t: (key: string) => string, unreadCount: number): DropdownMenuItemConfig[] => [
+const accountItems = (t: (key: string) => string, unreadCount: number, chatUnreadCount: number): DropdownMenuItemConfig[] => [
     {
         label: t('My profile'),
         href: '/user/profile',
@@ -87,7 +88,7 @@ const accountItems = (t: (key: string) => string, unreadCount: number): Dropdown
         icon: Bell,
     },
     {
-        label: t('Messages'),
+        label: chatUnreadCount > 0 ? `${t('Messages')} (${chatUnreadCount})` : t('Messages'),
         href: '/customer/chat',
         icon: MessageCircle,
     },
@@ -124,6 +125,7 @@ export function StorefrontHeader({ cartCount, unreadCount, className }: Storefro
     const currency = page.props.currency?.code ?? 'VND';
     const resolvedCartCount = cartCount ?? page.props.cartCount ?? page.props.cart_items_count ?? 0;
     const resolvedUnreadCount = unreadCount ?? page.props.unreadCount ?? page.props.unread_count ?? 0;
+    const resolvedChatUnread = page.props.chatUnreadCount ?? 0;
     const mobileNav = useDisclosure();
     const [query, setQuery] = React.useState('');
     const displayName = getDisplayName(user, t('User'));
@@ -147,7 +149,12 @@ export function StorefrontHeader({ cartCount, unreadCount, className }: Storefro
                       icon: Bell,
                       badge: resolvedUnreadCount > 0 ? resolvedUnreadCount : undefined,
                   },
-                  { label: t('Messages'), href: '/customer/chat', icon: MessageCircle },
+                  {
+                      label: t('Messages'),
+                      href: '/customer/chat',
+                      icon: MessageCircle,
+                      badge: resolvedChatUnread > 0 ? resolvedChatUnread : undefined,
+                  },
               ]
             : [
                   { label: t('Sign In'), href: '/login', icon: User },
@@ -170,7 +177,13 @@ export function StorefrontHeader({ cartCount, unreadCount, className }: Storefro
                                 <Link
                                     key={item.href}
                                     href={item.href}
-                                    aria-current={item.href === currentUrl ? 'page' : undefined}
+                                    aria-current={
+                                        item.href === currentUrl ||
+                                        (item.href === '/danh-muc' && currentUrl.startsWith('/danh-muc')) ||
+                                        (item.href === '/promotion' && currentUrl.startsWith('/promotion'))
+                                            ? 'page'
+                                            : undefined
+                                    }
                                     className="sn-storefront__nav-link"
                                 >
                                     {t(item.labelKey)}
@@ -267,7 +280,7 @@ export function StorefrontHeader({ cartCount, unreadCount, className }: Storefro
                                                 <ChevronDown aria-hidden="true" className="sn-storefront__chevron" />
                                             </Button>
                                         }
-                                        items={accountItems(t, resolvedUnreadCount)}
+                                        items={accountItems(t, resolvedUnreadCount, resolvedChatUnread)}
                                     />
                                 </div>
                             ) : (

@@ -2,7 +2,6 @@ import { Head, router, usePage } from '@inertiajs/react';
 import { Lock, LockOpen, Pencil, Search, Users as UsersIcon } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
-import Toast from '@/components/admin/users/Toast';
 import { PageHeader } from '@/components/layout/PageHeader';
 import WorkspaceLayout from '@/components/layout/WorkspaceLayout';
 import ActionButtons, { type ActionConfig } from '@/components/ui/action-buttons';
@@ -58,7 +57,6 @@ interface PageProps {
     roles: string[];
     totalUsers: number;
     filters: { search?: string; role?: string; status?: string };
-    flash?: { success?: string; error?: string };
     auth: {
         user: AuthUser;
     };
@@ -67,13 +65,12 @@ interface PageProps {
 
 export default function Index() {
     const { t, locale } = useTranslation();
-    const { users, roles, totalUsers = 0, filters = {}, flash, auth } = usePage<PageProps>().props;
+    const { users, roles, totalUsers = 0, filters = {}, auth } = usePage<PageProps>().props;
     const currentUserId = auth.user.id;
 
     const [search, setSearch] = useState(filters.search || '');
     const [role, setRole] = useState(filters.role || '');
     const [status, setStatus] = useState(filters.status || '');
-    const [toast, setToast] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
     const [confirmModal, setConfirmModal] = useState<{ isOpen: boolean; userId: number | null; userName: string }>({
         isOpen: false,
         userId: null,
@@ -81,12 +78,10 @@ export default function Index() {
     });
 
     useEffect(() => {
-        if (flash?.success) {
-            setToast({ type: 'success', message: flash.success });
-        } else if (flash?.error) {
-            setToast({ type: 'error', message: flash.error });
-        }
-    }, [flash]);
+        setSearch(filters.search || '');
+        setRole(filters.role || '');
+        setStatus(filters.status || '');
+    }, [filters.search, filters.role, filters.status]);
 
     useEffect(() => {
         const delayTimer = setTimeout(() => {
@@ -227,8 +222,6 @@ export default function Index() {
     return (
         <WorkspaceLayout>
             <Head title={t('User Management')} />
-
-            {toast && <Toast type={toast.type} message={toast.message} onClose={() => setToast(null)} />}
 
             <div className={adminStyles.stack}>
                 <PageHeader breadcrumbs={breadcrumbs} title={t('User Management')} count={formatNumber(totalUsers)} />

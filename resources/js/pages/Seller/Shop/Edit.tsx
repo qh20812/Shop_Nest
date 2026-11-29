@@ -5,7 +5,6 @@ import { FormField } from '@/components/ui/form-field';
 import Header from '@/components/ui/header';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import { useToast } from '@/Contexts/ToastContext';
 import { useTranslation } from '@/lib/i18n';
 import { Head, router, usePage } from '@inertiajs/react';
 import React, { useState } from 'react';
@@ -24,7 +23,6 @@ interface PageProps extends Record<string, unknown> {
 
 export default function ShopEdit() {
     const { t } = useTranslation();
-    const { success: showSuccess } = useToast();
     const { shop } = usePage<PageProps>().props;
 
     const [form, setForm] = useState({
@@ -60,7 +58,6 @@ export default function ShopEdit() {
 
         router.post('/seller/shop', formData, {
             forceFormData: true,
-            onSuccess: () => showSuccess(t('Shop updated successfully!')),
         });
     };
 

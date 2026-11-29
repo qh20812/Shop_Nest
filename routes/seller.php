@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Seller\ChatController;
 use App\Http\Controllers\Seller\DashboardController;
 use App\Http\Controllers\Seller\OrderController;
 use App\Http\Controllers\Seller\ProductController;
@@ -20,6 +21,8 @@ Route::prefix('seller')->name('seller.')->middleware(['auth', 'isSeller'])->grou
     Route::get('/orders', [OrderController::class, 'index'])->name('orders.index');
     Route::get('/orders/{order}', [OrderController::class, 'show'])->name('orders.show');
     Route::put('/orders/{order}/status', [OrderController::class, 'updateStatus'])->name('orders.updateStatus');
+    Route::post('/orders/{order}/shipment', [OrderController::class, 'handover'])->name('orders.shipment');
+    Route::patch('/orders/{order}/shipment', [OrderController::class, 'updateShipment'])->name('orders.shipment.update');
 
     // Seller Promotions
     Route::resource('promotions', PromotionController::class);
@@ -33,4 +36,7 @@ Route::prefix('seller')->name('seller.')->middleware(['auth', 'isSeller'])->grou
     // Shop profile
     Route::get('/shop', [ShopController::class, 'edit'])->name('shop.edit');
     Route::post('/shop', [ShopController::class, 'update'])->name('shop.update');
+
+    // Seller inbox for one-to-one customer conversations.
+    Route::get('/chat', [ChatController::class, 'index'])->name('chat.index');
 });

@@ -2,7 +2,6 @@ import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import React from 'react';
 
 import CategoryForm, { type CategoryParentOption } from '@/components/admin/categories/CategoryForm';
-import Toast from '@/components/admin/users/Toast';
 import { PageHeader } from '@/components/layout/PageHeader';
 import WorkspaceLayout from '@/components/layout/WorkspaceLayout';
 import { Button } from '@/components/ui/button';
@@ -12,13 +11,12 @@ import adminStyles from '@/components/admin/admin.module.css';
 
 interface PageProps {
     parentCategories: CategoryParentOption[];
-    flash?: { success?: string; error?: string };
     [key: string]: unknown;
 }
 
 export default function Create() {
     const { t } = useTranslation();
-    const { parentCategories = [], flash } = usePage<PageProps>().props;
+    const { parentCategories = [] } = usePage<PageProps>().props;
 
     const { data, setData, post, processing, errors } = useForm({
         name: { en: '', vi: '' },
@@ -36,8 +34,6 @@ export default function Create() {
     return (
         <WorkspaceLayout>
             <Head title={t('Create Category')} />
-
-            {flash?.error && <Toast type="error" message={flash.error} onClose={() => {}} />}
 
             <div className={adminStyles.stack}>
                 <PageHeader

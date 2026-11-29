@@ -1,0 +1,75 @@
+/* Hallmark · v2.0.0 · screen: seller overview · scope: app · system: Bảng Hiệu 2.0 (DESIGN.md) · shape: app screen · nav: project shell · footer: none
+ * Hallmark · pre-emit critique: P4 H4 E4 S5 R4 V4 · weakest: V, the screen is a sibling of Admin by request, so the signature is the signed delta and the real low-stock list
+ */
+
+/* Hallmark · waive 26b · not a form control, no aria-disabled anywhere · the seller overview renders links and tables, no control to press */
+
+.page {
+    display: flex;
+    flex-direction: column;
+    gap: var(--sn-space-6);
+}
+
+.board {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+    gap: var(--sn-space-6);
+}
+
+/* DataTable owns a top margin; the page gap already provides the rhythm. */
+.tableWrap {
+    min-width: 0;
+}
+
+.tableWrap > section {
+    margin-top: 0;
+}
+
+/* A table row keeps its hover ground while a row link holds keyboard focus;
+   the ring itself comes from .sn-text-link:focus-visible in typography.css. */
+.tableWrap :global(.sn-table__row):has(:focus-visible) {
+    background: var(--sn-color-surface-sunken);
+}
+
+.rankRow {
+    display: grid;
+    grid-template-columns: 1.75rem minmax(0, 1fr);
+    align-items: center;
+    gap: var(--sn-space-3);
+}
+
+/* Order codes and dates are fixed-width facts; product names take the wrap. */
+.orderCode {
+    white-space: nowrap;
+}
+
+.rankIndex {
+    color: var(--sn-color-text-muted);
+    font-size: var(--sn-text-xs);
+    font-variant-numeric: tabular-nums;
+}
+
+/* The five-column table and the stock ledger share a row only when both fit. */
+@media (min-width: 1280px) {
+    .board {
+        grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    }
+}
+
+/* Phone and tablet tables keep usable columns and scroll, like every other
+   workspace table; the empty message stays at the scroll origin. */
+@media (max-width: 767px) {
+    .tableWrap :global(.sn-table) {
+        min-width: 32rem;
+    }
+
+    .tableWrap :global(.sn-table__td[data-empty='true']) {
+        text-align: left;
+    }
+
+    /* Line items are the least useful column on a phone and inflate row height. */
+    .hideSm {
+        display: none;
+    }
+}

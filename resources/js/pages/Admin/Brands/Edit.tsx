@@ -2,7 +2,6 @@ import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import React from 'react';
 
 import BrandForm from '@/components/admin/brands/BrandForm';
-import Toast from '@/components/admin/users/Toast';
 import { PageHeader } from '@/components/layout/PageHeader';
 import WorkspaceLayout from '@/components/layout/WorkspaceLayout';
 import { Button } from '@/components/ui/button';
@@ -32,13 +31,12 @@ interface BrandFormData {
 
 interface PageProps {
     brand: Brand;
-    flash?: { success?: string; error?: string };
     [key: string]: unknown;
 }
 
 export default function Edit() {
     const { t } = useTranslation();
-    const { brand, flash } = usePage<PageProps>().props;
+    const { brand } = usePage<PageProps>().props;
 
     const { data, setData, post, processing, errors } = useForm<BrandFormData>({
         _method: 'PUT',
@@ -56,8 +54,6 @@ export default function Edit() {
     return (
         <WorkspaceLayout>
             <Head title={`${t('Edit Brand')} - ${brand.name}`} />
-
-            {flash?.error && <Toast type="error" message={flash.error} onClose={() => {}} />}
 
             <div className={adminStyles.stack}>
                 <PageHeader

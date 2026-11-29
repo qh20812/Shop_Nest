@@ -30,7 +30,7 @@ interface PageProps extends Record<string, unknown> {
 export default function AddressShow() {
     const { t } = useTranslation();
     const { address } = usePage<PageProps>().props;
-    const { success, error: showError } = useToast();
+    const { error: showError } = useToast();
     const [confirmOpen, setConfirmOpen] = React.useState(false);
     const [deleting, setDeleting] = React.useState(false);
 
@@ -40,9 +40,6 @@ export default function AddressShow() {
         setDeleting(true);
         router.delete(`/user/addresses/${address.id}`, {
             preserveScroll: true,
-            onSuccess: () => {
-                success(t('Address deleted'));
-            },
             onError: () => showError(t('Could not delete the address')),
             onFinish: () => setDeleting(false),
         });

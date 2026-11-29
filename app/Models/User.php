@@ -107,6 +107,16 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
         return $this->hasMany(Order::class, 'customer_id', 'id');
     }
 
+    public function conversations(): HasMany
+    {
+        return $this->hasMany(Conversation::class, 'user_id');
+    }
+
+    public function receivedConversations(): HasMany
+    {
+        return $this->hasMany(Conversation::class, 'receiver_id');
+    }
+
     public function isAdmin(): bool
     {
         return $this->roles()->where('name->en', 'Admin')->exists();

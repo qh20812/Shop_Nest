@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react';
+
 import { ProductCard } from '@/components/commerce/ProductCard';
 import { PageContainer } from '@/components/layout/PageContainer';
 import { Heading, Text } from '@/components/ui/typography';
@@ -12,12 +14,13 @@ type FlashSaleModuleProps = {
     endsAt: string | number | Date | null | undefined;
     name?: string;
     products: ProductCardModel[];
+    action?: ReactNode;
     onAddToCart?: (product: ProductCardModel) => void;
     onToggleWishlist?: (product: ProductCardModel) => void;
     className?: string;
 };
 
-export function FlashSaleModule({ endsAt, name, products, onAddToCart, onToggleWishlist, className }: FlashSaleModuleProps) {
+export function FlashSaleModule({ endsAt, name, products, action, onAddToCart, onToggleWishlist, className }: FlashSaleModuleProps) {
     const { t } = useTranslation();
 
     if (products.length === 0) {
@@ -36,6 +39,7 @@ export function FlashSaleModule({ endsAt, name, products, onAddToCart, onToggleW
                             <Text size="body-sm" tone="muted" className={styles.flashText}>
                                 {t('Limited quantities for today only.')}
                             </Text>
+                            {action}
                         </div>
                         <div className={styles.flashTime}>
                             <span className={styles.flashTimeLabel}>{t('Ends in')}</span>

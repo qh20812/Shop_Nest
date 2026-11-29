@@ -11,12 +11,15 @@ use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Product;
 use App\Models\ProductVariant;
+use App\Models\Promotion;
 use App\Models\Review;
 use App\Models\User;
 use App\Models\UserAddress;
 use App\Services\CartService;
+use App\Services\CheckoutPromotionService;
 use App\Services\InventoryService;
 use App\Services\PaymentService;
+use App\Services\PromotionUsageService;
 use App\Support\Localization;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
@@ -34,7 +37,9 @@ class DetailController extends Controller
 {
     public function __construct(
         private CartService $cartService,
-        private InventoryService $inventoryService
+        private InventoryService $inventoryService,
+        private CheckoutPromotionService $checkoutPromotion,
+        private PromotionUsageService $promotionUsageService,
     ) {}
 
     public function show(Request $request, int $productId): Response
@@ -429,6 +434,7 @@ class DetailController extends Controller
             'category' => $product->category ? [
                 'id' => (int) $product->category->category_id,
                 'name' => $product->category->getTranslation('name', $locale) ?? $product->category->name,
+                'slug' => (string) $product->category->slug,
             ] : null,
             'brand' => $product->brand ? [
                 'id' => (int) $product->brand->brand_id,
@@ -448,6 +454,7 @@ class DetailController extends Controller
             }, $attributesArray),
             'shop' => $product->shop ? [
                 'id' => (int) $product->shop->id,
+                'owner_id' => (int) $product->shop->owner_id,
                 'name' => $product->shop->name,
                 'logo' => $product->shop->logo,
                 'rating' => (float) ($product->shop->rating ?? 0),
@@ -638,11 +645,15 @@ class DetailController extends Controller
             ->with(['items.variant.product'])
             ->firstOrFail();
 
-        // Calculate totals
+        // Calculate totals and resolve the promotion for this pending order
         $subtotal = Localization::resolveNumber($order->sub_total, $locale);
         $shippingFee = Localization::resolveNumber($order->shipping_fee, $locale);
-        $discountAmount = Localization::resolveNumber($order->discount_amount, $locale);
-        $totalAmount = Localization::resolveNumber($order->total_amount, $locale);
+
+        $options = $this->checkoutPromotion->options($order->items, $user, $subtotal, $shippingFee);
+        $appliedPromotion = $this->resolveOrderPromotion($order, $user, $subtotal, $shippingFee, $options);
+
+        $discountAmount = $appliedPromotion['discount'] ?? 0.0;
+        $totalAmount = max(0, $subtotal + $shippingFee - $discountAmount);
 
         return Inertia::render('Customer/Checkout', [
             'order' => $order,
@@ -672,7 +683,66 @@ class DetailController extends Controller
             ],
             'addresses' => $this->buildAddressPayload($user),
             'paymentMethods' => PaymentService::list(),
+            'promotion' => $appliedPromotion,
+            'promotionOptions' => $options['eligible'],
+            'promotionIneligible' => $options['ineligible'],
         ]);
+    }
+
+    /**
+     * Keep the pending buy-now order in sync with the best public promotion.
+     *
+     * @param  array{eligible: list<array<string, mixed>>, ineligible: list<array<string, mixed>>}  $options
+     * @return array<string, mixed>|null
+     */
+    private function resolveOrderPromotion(Order $order, User $user, float $subtotal, float $shipping, array $options): ?array
+    {
+        $applied = $this->checkoutPromotion->orderPromotion($order);
+
+        if ($applied) {
+            $promotion = Promotion::find($applied['id']);
+            $evaluation = $promotion
+                ? $this->checkoutPromotion->evaluate($promotion, $order->items, $user, $subtotal, $shipping)
+                : ['eligible' => false, 'discount' => 0.0];
+
+            if (($evaluation['eligible'] ?? false) && ($evaluation['discount'] ?? 0) > 0) {
+                if (abs((float) $applied['discount'] - (float) $evaluation['discount']) > 0.009) {
+                    $this->checkoutPromotion->applyToOrder($order, $promotion, null, (float) $evaluation['discount']);
+
+                    return $this->checkoutPromotion->orderPromotion($order->fresh());
+                }
+
+                return $applied;
+            }
+
+            $this->checkoutPromotion->clearOrderPromotion($order);
+        }
+
+        if ($this->checkoutPromotion->isOrderOptedOut((int) $order->order_id)) {
+            return null;
+        }
+
+        $bestId = $this->checkoutPromotion->bestEligible($options);
+
+        if ($bestId === null) {
+            return null;
+        }
+
+        $promotion = $this->checkoutPromotion->findPublicById($bestId);
+
+        if (! $promotion) {
+            return null;
+        }
+
+        $discount = (float) ($options['eligible'][0]['discount'] ?? 0);
+
+        if ($discount <= 0) {
+            return null;
+        }
+
+        $this->checkoutPromotion->applyToOrder($order, $promotion, null, $discount);
+
+        return $this->checkoutPromotion->orderPromotion($order->fresh());
     }
 
     public function processBuyNowCheckout(Request $request, int $orderId)
@@ -694,6 +764,10 @@ class DetailController extends Controller
             ->where('status', OrderStatus::PENDING_CONFIRMATION)
             ->firstOrFail();
 
+        // Drop or refresh a promotion that stopped applying before charging.
+        $this->checkoutPromotion->revalidateOrder($order, $user);
+        $order->refresh();
+
         $address = UserAddress::where('id', $data['address_id'])
             ->where('user_id', $user->id)
             ->firstOrFail();
@@ -708,6 +782,8 @@ class DetailController extends Controller
             if ($data['provider'] === 'cod') {
                 $this->inventoryService->commitReservedForOrder($order);
             }
+
+            $this->promotionUsageService->recordForOrder($order);
 
             $gateway = PaymentService::make($data['provider']);
             $paymentUrl = $gateway->createPayment($order);

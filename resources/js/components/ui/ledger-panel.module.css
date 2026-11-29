@@ -1,0 +1,110 @@
+/* Hallmark · component: ledger panel · genre: editorial · theme: project glass · states: empty, full · contrast: pass · v2.0.0 */
+/* Hairline ledger shared by Admin and Seller. Tokens only. */
+
+.panel {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: var(--sn-space-3);
+}
+
+.head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--sn-space-1) var(--sn-space-2);
+    padding-bottom: var(--sn-space-3);
+    border-bottom: 1px solid var(--sn-color-border);
+}
+
+.title {
+    display: inline-flex;
+    min-width: 0;
+    align-items: center;
+    gap: var(--sn-space-2);
+    margin: 0;
+    color: var(--sn-color-text);
+    font-size: var(--sn-text-lg);
+    font-weight: var(--sn-weight-semibold);
+    line-height: var(--sn-leading-snug);
+}
+
+.icon {
+    display: inline-flex;
+    width: var(--sn-icon-md);
+    height: var(--sn-icon-md);
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    color: var(--sn-color-text-muted);
+}
+
+.icon :global(svg) {
+    width: var(--sn-icon-md);
+    height: var(--sn-icon-md);
+}
+
+.icon :global(i) {
+    font-size: var(--sn-icon-md);
+}
+
+.meta {
+    margin-left: auto;
+    color: var(--sn-color-text-muted);
+    font-size: var(--sn-text-2xs);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.list {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--sn-space-3);
+    padding-block: var(--sn-space-3);
+}
+
+.row + .row {
+    border-block-start: 1px solid var(--sn-color-border);
+}
+
+.primary {
+    display: block;
+    min-width: 0;
+    overflow: hidden;
+    color: var(--sn-color-text);
+    font-size: var(--sn-text-sm);
+    font-weight: var(--sn-weight-medium);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* A row that links out truncates inside the same cell. */
+.primary a {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.secondary {
+    color: var(--sn-color-text-muted);
+    font-size: var(--sn-text-xs);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.empty {
+    margin: 0;
+    color: var(--sn-color-text-muted);
+    font-size: var(--sn-text-sm);
+    line-height: var(--sn-leading-normal);
+}

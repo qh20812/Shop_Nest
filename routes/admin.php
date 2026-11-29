@@ -30,7 +30,9 @@ Route::middleware(['auth', 'is_admin'])->prefix('admin')->name('admin.')->group(
 
     // Order management routes
     Route::resource('orders', OrderController::class)->only(['index', 'show']);
-    Route::post('/orders/{order}/assign-shipper', [OrderController::class, 'assignShipper'])->name('orders.assignShipper');
+    Route::post('/orders/{order}/shipment', [OrderController::class, 'handoverShipment'])->name('orders.shipment');
+    Route::patch('/orders/{order}/shipment', [OrderController::class, 'updateShipment'])->name('orders.shipment.update');
+    Route::post('/orders/{order}/confirm-cod', [OrderController::class, 'confirmCod'])->name('orders.confirmCod');
     Route::post('/orders/{order}/refund', [OrderController::class, 'createRefund'])->name('orders.createRefund');
 
     // Promotion management routes

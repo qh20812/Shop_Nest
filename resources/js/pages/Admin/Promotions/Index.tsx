@@ -10,7 +10,6 @@ import {
     promotionValueLabel,
     type PromotionSeller,
 } from '@/components/admin/promotions/promotion-display';
-import Toast from '@/components/admin/users/Toast';
 import { PageHeader } from '@/components/layout/PageHeader';
 import WorkspaceLayout from '@/components/layout/WorkspaceLayout';
 import ActionButtons, { type ActionConfig } from '@/components/ui/action-buttons';
@@ -69,7 +68,6 @@ interface PageProps {
     statusCounts: Record<string, number>;
     totalPromotions: number;
     filters?: Record<string, string>;
-    flash?: { success?: string; error?: string };
     [key: string]: unknown;
 }
 
@@ -91,27 +89,18 @@ const formatBudget = (value?: number | string | null): string => {
 
 export default function Index() {
     const { t } = useTranslation();
-    const { promotions, typeOptions, statusFilters, statusCounts, totalPromotions, filters = {}, flash } = usePage<PageProps>().props;
+    const { promotions, typeOptions, statusFilters, statusCounts, totalPromotions, filters = {} } = usePage<PageProps>().props;
 
     const [search, setSearch] = useState(filters.search ?? '');
     const [status, setStatus] = useState(filters.status ?? '');
     const [type, setType] = useState(filters.type ?? '');
     const [confirmState, setConfirmState] = useState<ConfirmState>({ open: false, promotionId: null, promotionName: '' });
-    const [toast, setToast] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
 
     useEffect(() => {
         setSearch(filters.search ?? '');
         setStatus(filters.status ?? '');
         setType(filters.type ?? '');
     }, [filters.search, filters.status, filters.type]);
-
-    useEffect(() => {
-        if (flash?.success) {
-            setToast({ type: 'success', message: flash.success });
-        } else if (flash?.error) {
-            setToast({ type: 'error', message: flash.error });
-        }
-    }, [flash?.success, flash?.error]);
 
     const total = promotions.total ?? totalPromotions;
     const hasFilters = Boolean(filters.search || filters.status || filters.type);
@@ -251,8 +240,6 @@ export default function Index() {
     return (
         <WorkspaceLayout>
             <Head title={t('Promotion Management')} />
-
-            {toast && <Toast type={toast.type} message={toast.message} onClose={() => setToast(null)} />}
 
             <div className={adminStyles.stack}>
                 <PageHeader

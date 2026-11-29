@@ -154,18 +154,31 @@ class SellerDashboardService
             ->with([
                 'customer:id,first_name,last_name,username,email',
                 'items' => function ($query) use ($sellerProductIds) {
-                    $query->select(['order_item_id', 'order_id', 'variant_id', 'quantity', 'total_price'])
+                    $query->select([
+                        'order_items.order_item_id',
+                        'order_items.order_id',
+                        'order_items.variant_id',
+                        'order_items.quantity',
+                        'order_items.total_price',
+                    ])
                         ->join('product_variants', 'order_items.variant_id', '=', 'product_variants.variant_id')
                         ->whereIn('product_variants.product_id', $sellerProductIds)
                         ->with([
-                            'variant:id,variant_id,product_id,sku',
-                            'variant.product:id,product_id,name',
+                            'variant:variant_id,product_id,sku',
+                            'variant.product:product_id,name',
                         ]);
                 },
             ])
             ->orderByDesc('created_at')
             ->limit(config('dashboard.limits.recent_orders'))
-            ->get();
+            ->get()
+            ->each(function (Order $order) {
+                // OrderItem has no product_name column or accessor; the dashboard
+                // needs the localised name, and the variant is already eager loaded.
+                $order->items->each(function (OrderItem $item) {
+                    $item->setAttribute('product_name', $item->variant?->product?->name ?? $item->variant?->sku);
+                });
+            });
     }
 
     /**

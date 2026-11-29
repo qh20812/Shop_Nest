@@ -1,3 +1,5 @@
+/* Hallmark · checked: 2026-11-28 · genre: editorial (inferred) · floor: 0 FAIL · fixed: 67 x3 (sectionMeta, readonlyLabel, seoLabel)
+ * built: the project · redesign: polish · v2.0.0 */
 /* Seller workspace pages — Phase 7. Tokens only, no hard-coded values. */
 
 .stack {
@@ -111,8 +113,6 @@
 .sectionMeta {
     color: var(--sn-color-text-muted);
     font-size: var(--sn-text-2xs);
-    letter-spacing: var(--sn-tracking-wide);
-    text-transform: uppercase;
 }
 
 .panelBody {
@@ -133,12 +133,14 @@
 
 .numeric {
     font-variant-numeric: tabular-nums;
+    white-space: nowrap;
 }
 
 .price {
     color: var(--sn-color-text);
     font-weight: var(--sn-weight-medium);
     font-variant-numeric: tabular-nums;
+    white-space: nowrap;
 }
 
 .priceAccent {
@@ -166,156 +168,8 @@
 }
 
 /* Dashboard */
-.widgetGrid {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--sn-space-5);
-    margin-top: var(--sn-space-6);
-}
-
-.widgetCard {
-    padding: var(--sn-space-5);
-    border: 1px solid var(--sn-color-border);
-    border-radius: var(--sn-radius-lg);
-    background: var(--sn-color-surface);
-}
-
-.widgetHead {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: var(--sn-space-2);
-}
-
-.widgetTitle {
-    margin: 0;
-    color: var(--sn-color-text);
-    font-size: var(--sn-text-lg);
-    font-weight: var(--sn-weight-semibold);
-}
-
-.widgetMeta {
-    color: var(--sn-color-text-muted);
-    font-size: var(--sn-text-2xs);
-    letter-spacing: var(--sn-tracking-wide);
-    text-transform: uppercase;
-}
-
-.topList {
-    display: flex;
-    flex-direction: column;
-    gap: var(--sn-space-3);
-    margin: 0;
-    padding: 0;
-    list-style: none;
-}
-
-.topItem {
-    display: flex;
-    align-items: center;
-    gap: var(--sn-space-3);
-    padding-bottom: var(--sn-space-3);
-    border-bottom: 1px solid var(--sn-color-border);
-}
-
-.topItem:last-child {
-    padding-bottom: 0;
-    border-bottom: 0;
-}
-
-.rank {
-    display: inline-flex;
-    width: 1.75rem;
-    height: 1.75rem;
-    flex-shrink: 0;
-    align-items: center;
-    justify-content: center;
-    border-radius: var(--sn-radius-sm);
-    background: var(--sn-color-surface-sunken);
-    color: var(--sn-color-text-muted);
-    font-family: var(--sn-font-numeric);
-    font-size: var(--sn-text-xs);
-    font-weight: var(--sn-weight-semibold);
-}
-
-.rankBody {
-    display: flex;
-    min-width: 0;
-    flex: 1;
-    flex-direction: column;
-    gap: 0.125rem;
-}
-
-.rankName {
-    overflow: hidden;
-    color: var(--sn-color-text);
-    font-size: var(--sn-text-sm);
-    font-weight: var(--sn-weight-medium);
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.rankStats {
-    display: flex;
-    align-items: center;
-    gap: var(--sn-space-3);
-    color: var(--sn-color-text-muted);
-    font-size: var(--sn-text-xs);
-    font-variant-numeric: tabular-nums;
-}
-
-.alertList {
-    display: flex;
-    flex-direction: column;
-    gap: var(--sn-space-3);
-}
-
-.alertRow {
-    display: flex;
-    align-items: flex-start;
-    gap: var(--sn-space-3);
-    padding: var(--sn-space-3);
-    border-radius: var(--sn-radius-md);
-}
-
-.alertRowIcon {
-    width: var(--sn-icon-md);
-    height: var(--sn-icon-md);
-    margin-top: 0.125rem;
-    flex-shrink: 0;
-}
-
-.alertRowBody {
-    display: flex;
-    flex-direction: column;
-    gap: 0.125rem;
-}
-
-.alertRowTitle {
-    color: var(--sn-color-text);
-    font-size: var(--sn-text-sm);
-    font-weight: var(--sn-weight-medium);
-}
-
-.alertRowText {
-    color: var(--sn-color-text-muted);
-    font-size: var(--sn-text-xs);
-}
-
-.alertWarning {
-    background: var(--sn-color-warning-wash);
-    color: var(--sn-color-warning-text);
-}
-
-.alertInfo {
-    background: var(--sn-color-accent-wash);
-    color: var(--sn-color-accent-text);
-}
-
-.alertSuccess {
-    background: var(--sn-color-success-wash);
-    color: var(--sn-color-success-text);
-}
+/* The overview page uses the shared ui/stat-rail and ui/ledger-panel; the
+   metric row below is still used by seller orders and promotions. */
 
 .metricGrid {
     display: grid;
@@ -334,32 +188,6 @@
     background: var(--sn-color-surface);
 }
 
-.metricCardFrosted {
-    border-color: var(--sn-glass-hairline);
-    border-radius: var(--sn-radius-card);
-    background: var(--sn-glass-control);
-    box-shadow:
-        inset 0 1px 0 var(--sn-glass-highlight),
-        var(--sn-shadow-card);
-}
-
-.metricIcon {
-    display: flex;
-    width: 2.25rem;
-    height: 2.25rem;
-    flex-shrink: 0;
-    align-items: center;
-    justify-content: center;
-    border-radius: var(--sn-radius-md);
-    background: var(--sn-color-surface-sunken);
-    color: var(--sn-color-text-muted);
-}
-
-.metricIcon :global(svg) {
-    width: var(--sn-icon-md);
-    height: var(--sn-icon-md);
-}
-
 .metricBody {
     display: flex;
     min-width: 0;
@@ -370,8 +198,8 @@
 .metricLabel {
     color: var(--sn-color-text-muted);
     font-size: var(--sn-text-2xs);
-    letter-spacing: var(--sn-tracking-wider);
-    text-transform: uppercase;
+    font-weight: var(--sn-weight-medium);
+    line-height: var(--sn-leading-snug);
 }
 
 .metricValue {
@@ -379,12 +207,6 @@
     font-size: var(--sn-text-lg);
     font-weight: var(--sn-weight-semibold);
     font-variant-numeric: tabular-nums;
-}
-
-.metricValueText {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
 }
 
 /* Orders */
@@ -812,8 +634,6 @@
     color: var(--sn-color-text-faint);
     font-size: var(--sn-text-2xs);
     font-weight: var(--sn-weight-semibold);
-    letter-spacing: var(--sn-tracking-wider);
-    text-transform: uppercase;
 }
 
 .seoPreview {
@@ -829,8 +649,6 @@
 .seoLabel {
     color: var(--sn-color-text-faint);
     font-size: var(--sn-text-2xs);
-    letter-spacing: var(--sn-tracking-wide);
-    text-transform: uppercase;
 }
 
 .seoTitle {
@@ -920,12 +738,6 @@
     }
 
     .productSelectGrid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-}
-
-@media (min-width: 768px) {
-    .widgetGrid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 }

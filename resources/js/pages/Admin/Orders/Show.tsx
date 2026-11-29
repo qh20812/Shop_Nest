@@ -1,8 +1,7 @@
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import { Package } from 'lucide-react';
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 
-import Toast from '@/components/admin/users/Toast';
 import { PageHeader } from '@/components/layout/PageHeader';
 import WorkspaceLayout from '@/components/layout/WorkspaceLayout';
 import { Button } from '@/components/ui/button';
@@ -71,11 +70,20 @@ interface Address {
     postal_code?: string | null;
 }
 
-interface Shipper {
-    id: number;
-    first_name: string;
-    last_name: string;
-    email: string;
+interface ShippingHistory {
+    status: string;
+    label: string;
+    note?: string | null;
+    at: string;
+}
+
+interface Shipping {
+    provider_label: string;
+    tracking_number: string;
+    tracking_url: string | null;
+    status: string;
+    status_label: string;
+    history: ShippingHistory[];
 }
 
 interface Order {
@@ -88,12 +96,10 @@ interface Order {
     shipped_at?: string | null;
     delivered_at?: string | null;
     notes?: string | null;
-    shipper_id?: number | null;
     total_amount: number | string;
     currency?: string | null;
     customer?: Customer | null;
     shippingAddress?: Address | null;
-    shipper?: Shipper | null;
     items?: OrderItem[];
 }
 
@@ -108,9 +114,12 @@ interface OrderSummary {
 
 interface PageProps {
     order: Order;
-    availableShippers?: Shipper[];
     orderSummary: OrderSummary;
-    flash?: { success?: string; error?: string };
+    shipping: Shipping | null;
+    providers: Record<string, string>;
+    canHandover: boolean;
+    canConfirmCod: boolean;
+    allowedStatuses: { value: string; label: string }[];
     [key: string]: unknown;
 }
 
@@ -148,28 +157,36 @@ const normalizeImageUrl = (value: string | null | undefined): string | null => {
     return `/storage/${value.replace(/^\/?storage\//, '')}`;
 };
 
-const finalStatuses = ['delivered', 'completed', 'cancelled', 'returned'];
+const SHIPPING_NEXT: Record<string, string[]> = {
+    pending: ['in_transit', 'cancelled'],
+    in_transit: ['out_for_delivery', 'delivered', 'cancelled'],
+    out_for_delivery: ['delivered', 'cancelled'],
+};
+
+const SHIPPING_LABELS: Record<string, string> = {
+    pending: 'Chờ lấy hàng',
+    in_transit: 'Đang vận chuyển',
+    out_for_delivery: 'Đang giao',
+    delivered: 'Đã giao',
+    cancelled: 'Đã huỷ',
+};
 
 export default function Show() {
     const { t, locale } = useTranslation();
-    const { order, availableShippers = [], orderSummary, flash } = usePage<PageProps>().props;
-    const [toast, setToast] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
+    const { order, orderSummary, shipping, providers, canHandover, canConfirmCod } = usePage<PageProps>().props;
 
-    const assignForm = useForm({
-        shipper_id: order.shipper_id ? String(order.shipper_id) : '',
+    const shipForm = useForm({
+        shipping_provider: Object.keys(providers)[0] ?? '',
+        provider_name: '',
+        tracking_number: '',
     });
+    const shippingStatusForm = useForm({ status: '' });
     const refundForm = useForm({
         amount: '',
         reason: '',
+        manual: false,
     });
-
-    useEffect(() => {
-        if (flash?.success) {
-            setToast({ type: 'success', message: flash.success });
-        } else if (flash?.error) {
-            setToast({ type: 'error', message: flash.error });
-        }
-    }, [flash?.success, flash?.error]);
+    const codForm = useForm({});
 
     const currency = (order.currency || 'VND').toUpperCase();
     const formatAmount = (value: number | string | null | undefined) =>
@@ -191,8 +208,8 @@ export default function Show() {
     const customerName = order.customer ? `${order.customer.first_name} ${order.customer.last_name}` : t('Guest Customer');
     const items = order.items ?? [];
     const availableForRefund = Math.max(0, toNumber(orderSummary.paid_amount) - toNumber(orderSummary.refunded_amount));
-    const canAssign = availableShippers.length > 0 && !finalStatuses.includes(order.status);
     const canRefund = availableForRefund > 0;
+    const nextShippingStatuses = shipping ? (SHIPPING_NEXT[shipping.status] ?? []) : [];
 
     const itemColumns = [
         {
@@ -251,11 +268,23 @@ export default function Show() {
         ...(toNumber(orderSummary.refunded_amount) > 0 ? [{ key: 'refunded', label: t('Refunded'), value: orderSummary.refunded_amount }] : []),
     ];
 
-    const handleAssign = (event: React.FormEvent) => {
+    const handleHandover = (event: React.FormEvent) => {
         event.preventDefault();
-        assignForm.post(`/admin/orders/${order.order_id}/assign-shipper`, {
-            preserveScroll: true,
-        });
+        shipForm.post(`/admin/orders/${order.order_id}/shipment`, { preserveScroll: true });
+    };
+
+    const handleShippingStatus = (event: React.FormEvent) => {
+        event.preventDefault();
+
+        if (!shippingStatusForm.data.status) {
+            return;
+        }
+
+        shippingStatusForm.patch(`/admin/orders/${order.order_id}/shipment`, { preserveScroll: true });
+    };
+
+    const handleConfirmCod = () => {
+        codForm.post(`/admin/orders/${order.order_id}/confirm-cod`, { preserveScroll: true });
     };
 
     const handleRefund = (event: React.FormEvent) => {
@@ -269,8 +298,6 @@ export default function Show() {
     return (
         <WorkspaceLayout>
             <Head title={`${t('Order Details')} - ${order.order_number}`} />
-
-            {toast && <Toast type={toast.type} message={toast.message} onClose={() => setToast(null)} />}
 
             <div className={adminStyles.stack}>
                 <PageHeader
@@ -382,13 +409,105 @@ export default function Show() {
                             </dl>
                         </section>
 
-                        {order.shipper && (
+                        <section className={styles.railSection}>
+                            <h2 className={styles.sectionTitle}>{t('Shipment')}</h2>
+                            {shipping ? (
+                                <>
+                                    <dl className={styles.facts}>
+                                        <div className={styles.fact}>
+                                            <dt className={styles.factLabel}>{t('Carrier')}</dt>
+                                            <dd className={styles.factValue}>{shipping.provider_label}</dd>
+                                        </div>
+                                        <div className={styles.fact}>
+                                            <dt className={styles.factLabel}>{t('Tracking number')}</dt>
+                                            <dd className={styles.factValue}>{shipping.tracking_number}</dd>
+                                        </div>
+                                        <div className={styles.fact}>
+                                            <dt className={styles.factLabel}>{t('Status')}</dt>
+                                            <dd className={styles.factValue}>{shipping.status_label}</dd>
+                                        </div>
+                                    </dl>
+
+                                    {nextShippingStatuses.length > 0 && (
+                                        <form className={styles.actionForm} onSubmit={handleShippingStatus}>
+                                            <FormField label={t('Shipping status')} htmlFor="admin-shipping-status">
+                                                <Select
+                                                    id="admin-shipping-status"
+                                                    value={shippingStatusForm.data.status}
+                                                    onChange={(event) => shippingStatusForm.setData('status', event.target.value)}
+                                                >
+                                                    <option value="">{t('Update shipping status')}</option>
+                                                    {nextShippingStatuses.map((value) => (
+                                                        <option key={value} value={value}>
+                                                            {SHIPPING_LABELS[value] ?? value}
+                                                        </option>
+                                                    ))}
+                                                </Select>
+                                            </FormField>
+                                            <Button type="submit" variant="primary" loading={shippingStatusForm.processing}>
+                                                {t('Update')}
+                                            </Button>
+                                        </form>
+                                    )}
+
+                                    {shipping.history.length > 0 && (
+                                        <ul className={styles.timeline}>
+                                            {shipping.history.map((entry, index) => (
+                                                <li key={`${entry.status}-${index}`} className={styles.timelineItem}>
+                                                    <span className={styles.customerName}>{entry.label}</span>
+                                                    <span className={styles.meta}>{formatDateTime(entry.at)}</span>
+                                                </li>
+                                            ))}
+                                        </ul>
+                                    )}
+                                </>
+                            ) : canHandover ? (
+                                <form className={styles.actionForm} onSubmit={handleHandover}>
+                                    <FormField label={t('Carrier')} htmlFor="admin-carrier">
+                                        <Select
+                                            id="admin-carrier"
+                                            value={shipForm.data.shipping_provider}
+                                            onChange={(event) => shipForm.setData('shipping_provider', event.target.value)}
+                                        >
+                                            {Object.entries(providers).map(([value, label]) => (
+                                                <option key={value} value={value}>
+                                                    {label}
+                                                </option>
+                                            ))}
+                                        </Select>
+                                    </FormField>
+                                    {shipForm.data.shipping_provider === 'other' && (
+                                        <FormField label={t('Carrier name')} htmlFor="admin-carrier-name">
+                                            <Input
+                                                id="admin-carrier-name"
+                                                value={shipForm.data.provider_name}
+                                                onChange={(event) => shipForm.setData('provider_name', event.target.value)}
+                                            />
+                                        </FormField>
+                                    )}
+                                    <FormField label={t('Tracking number')} htmlFor="admin-tracking" error={shipForm.errors.tracking_number}>
+                                        <Input
+                                            id="admin-tracking"
+                                            value={shipForm.data.tracking_number}
+                                            onChange={(event) => shipForm.setData('tracking_number', event.target.value)}
+                                        />
+                                    </FormField>
+                                    <Button type="submit" variant="primary" loading={shipForm.processing}>
+                                        {t('Hand over to carrier')}
+                                    </Button>
+                                </form>
+                            ) : (
+                                <p className={styles.meta}>{t('No shipping information yet.')}</p>
+                            )}
+                        </section>
+
+                        {canConfirmCod && (
                             <section className={styles.railSection}>
-                                <h2 className={styles.sectionTitle}>{t('Shipper')}</h2>
-                                <p className={styles.customerName}>
-                                    {order.shipper.first_name} {order.shipper.last_name}
-                                </p>
-                                <p className={styles.meta}>{order.shipper.email}</p>
+                                <h2 className={styles.sectionTitle}>{t('COD')}</h2>
+                                <p className={styles.helper}>{t('Mark as paid after the carrier collects cash.')}</p>
+                                <Button type="button" variant="primary" loading={codForm.processing} onClick={handleConfirmCod}>
+                                    {t('Confirm COD collected')}
+                                </Button>
                             </section>
                         )}
 
@@ -396,31 +515,6 @@ export default function Show() {
                             <section className={styles.railSection}>
                                 <h2 className={styles.sectionTitle}>{t('Notes')}</h2>
                                 <p className={styles.notes}>{order.notes}</p>
-                            </section>
-                        )}
-
-                        {canAssign && (
-                            <section className={styles.railSection}>
-                                <h2 className={styles.sectionTitle}>{t('Assign Shipper')}</h2>
-                                <form className={styles.actionForm} onSubmit={handleAssign}>
-                                    <FormField label={t('Shipper')} htmlFor="order-shipper" error={assignForm.errors.shipper_id}>
-                                        <Select
-                                            id="order-shipper"
-                                            value={assignForm.data.shipper_id}
-                                            onChange={(event) => assignForm.setData('shipper_id', event.target.value)}
-                                        >
-                                            <option value="">{t('Select Shipper')}</option>
-                                            {availableShippers.map((shipper) => (
-                                                <option key={shipper.id} value={shipper.id}>
-                                                    {shipper.first_name} {shipper.last_name} ({shipper.email})
-                                                </option>
-                                            ))}
-                                        </Select>
-                                    </FormField>
-                                    <Button type="submit" variant="primary" loading={assignForm.processing}>
-                                        {t('Assign Shipper')}
-                                    </Button>
-                                </form>
                             </section>
                         )}
 
@@ -450,6 +544,14 @@ export default function Show() {
                                             onChange={(event) => refundForm.setData('reason', event.target.value)}
                                         />
                                     </FormField>
+                                    <label className={styles.checkbox}>
+                                        <input
+                                            type="checkbox"
+                                            checked={refundForm.data.manual}
+                                            onChange={(event) => refundForm.setData('manual', event.target.checked)}
+                                        />
+                                        <span>{t('Record manually (no Stripe call)')}</span>
+                                    </label>
                                     <Button type="submit" variant="primary" loading={refundForm.processing}>
                                         {t('Refund')}
                                     </Button>

@@ -32,4 +32,13 @@ class CodGateway implements PaymentGateway
             'message' => 'Cash on delivery does not use webhooks.',
         ];
     }
+
+    public function refund(Order $order, float $amount, string $reason): array
+    {
+        return [
+            'status' => 'manual',
+            'refund_id' => null,
+            'message' => 'COD refunds are recorded manually by an admin.',
+        ];
+    }
 }

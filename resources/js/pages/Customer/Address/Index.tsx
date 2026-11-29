@@ -30,7 +30,7 @@ interface PageProps extends Record<string, unknown> {
 export default function AddressIndex() {
     const { t } = useTranslation();
     const { addresses = [] } = usePage<PageProps>().props;
-    const { success, error: showError } = useToast();
+    const { error: showError } = useToast();
     const [pendingDelete, setPendingDelete] = React.useState<AddressModel | null>(null);
     const [deleting, setDeleting] = React.useState(false);
     const [busyId, setBusyId] = React.useState<number | null>(null);
@@ -42,7 +42,6 @@ export default function AddressIndex() {
             {},
             {
                 preserveScroll: true,
-                onSuccess: () => success(t('Default address updated')),
                 onError: () => showError(t('Could not set the default address')),
                 onFinish: () => setBusyId(null),
             },
@@ -58,7 +57,6 @@ export default function AddressIndex() {
         router.delete(`/user/addresses/${pendingDelete.id}`, {
             preserveScroll: true,
             onSuccess: () => {
-                success(t('Address deleted'));
                 setPendingDelete(null);
             },
             onError: () => showError(t('Could not delete the address')),

@@ -1,5 +1,7 @@
-/* Hallmark · component: chat glass · genre: editorial · theme: project glass · states: 8 · contrast: pass · v2.0.0 */
-/* Hallmark · one slab blur for the dock chrome; the launcher keeps the accent signal with a glass rim. */
+/* Hallmark · checked: 2026-11-28 · genre: editorial (inferred)
+ * floor: 0 FAIL · redesign: full · one slab blur, solid thread
+ * built: the project · chat dock shell · v2.0.0 */
+/* Hallmark · the dock is the only blur in the chat stack; the thread and composer stay solid. */
 /* Chat launcher and dock shell - loaded with the storefront layout. Tokens only. */
 
 .launcher {
@@ -76,9 +78,11 @@
     inset-inline: 0;
     bottom: 0;
     z-index: var(--sn-z-chat);
+    display: flex;
     width: 100%;
     max-width: none;
     height: var(--sn-chat-sheet-height);
+    flex-direction: column;
     overflow: hidden;
     border-radius: var(--sn-radius-3xl) var(--sn-radius-3xl) 0 0;
 }
@@ -114,5 +118,98 @@
 
 .dockLoading {
     height: 100%;
+    background: var(--sn-color-surface);
+}
+
+.dockTabs {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--sn-space-2);
+    padding: var(--sn-space-2) var(--sn-space-3);
+    border-bottom: 1px solid var(--sn-glass-hairline);
+}
+
+.dockTabList {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--sn-glass-hairline);
+    border-radius: var(--sn-radius-pill);
+    background: var(--sn-glass-field);
+}
+
+.dockTab {
+    display: inline-flex;
+    min-height: 2rem;
+    align-items: center;
+    gap: var(--sn-space-1);
+    padding-inline: var(--sn-space-3);
+    border: 0;
+    border-radius: var(--sn-radius-pill);
+    background: transparent;
+    color: var(--sn-color-text-muted);
+    font-family: var(--sn-font-sans);
+    font-size: var(--sn-text-xs);
+    font-weight: var(--sn-weight-medium);
+    cursor: pointer;
+    transition:
+        background-color var(--sn-dur-fast) var(--sn-ease-standard),
+        color var(--sn-dur-fast) var(--sn-ease-standard);
+}
+
+.dockTab svg {
+    width: var(--sn-icon-sm);
+    height: var(--sn-icon-sm);
+}
+
+.dockTab:hover {
+    background: var(--sn-glass-hover);
+    color: var(--sn-color-text);
+}
+
+.dockTab:active {
+    background: var(--sn-glass-press);
+}
+
+.dockTab[data-active='true'] {
+    background: var(--sn-color-accent-wash);
+    color: var(--sn-color-accent-text);
+}
+
+.dockTab:focus-visible {
+    outline: 2px solid var(--sn-color-focus);
+    outline-offset: 2px;
+}
+
+.dockTabBadge {
+    display: inline-flex;
+    min-width: 1.15rem;
+    height: 1.15rem;
+    align-items: center;
+    justify-content: center;
+    padding-inline: var(--sn-space-1);
+    border-radius: var(--sn-radius-pill);
+    background: var(--sn-color-accent);
+    color: var(--sn-color-on-accent);
+    font-family: var(--sn-font-numeric);
+    font-size: var(--sn-text-2xs);
+    font-variant-numeric: tabular-nums;
+    font-weight: var(--sn-weight-semibold);
+}
+
+.dockTabActions {
+    display: flex;
+    align-items: center;
+    gap: var(--sn-space-1);
+}
+
+.dockBody {
+    display: flex;
+    min-height: 0;
+    flex: 1;
+    flex-direction: column;
     background: var(--sn-color-surface);
 }

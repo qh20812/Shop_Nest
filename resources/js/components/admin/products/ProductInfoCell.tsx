@@ -1,4 +1,6 @@
+import { Link } from '@inertiajs/react';
 import { ImageOff } from 'lucide-react';
+import type * as React from 'react';
 
 import { useTranslation } from '../../../lib/i18n';
 
@@ -13,9 +15,13 @@ interface Product {
 
 interface ProductInfoCellProps {
     product: Product;
+    /** Second line under the name. Defaults to the product category. */
+    secondary?: React.ReactNode;
+    /** When set, the product name links to its detail page. */
+    href?: string;
 }
 
-export default function ProductInfoCell({ product }: ProductInfoCellProps) {
+export default function ProductInfoCell({ product, secondary, href }: ProductInfoCellProps) {
     const { t } = useTranslation();
 
     // Safety helper to extract string from potential translation object
@@ -59,8 +65,16 @@ export default function ProductInfoCell({ product }: ProductInfoCellProps) {
                 </span>
             )}
             <div className={styles.body}>
-                <span className={styles.name}>{getProductName()}</span>
-                <span className={styles.category}>{getCategoryName()}</span>
+                <span className={styles.name}>
+                    {href ? (
+                        <Link href={href} className={styles.nameLink}>
+                            {getProductName()}
+                        </Link>
+                    ) : (
+                        getProductName()
+                    )}
+                </span>
+                <span className={styles.category}>{secondary ?? getCategoryName()}</span>
             </div>
         </div>
     );

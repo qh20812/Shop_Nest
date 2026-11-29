@@ -2,11 +2,12 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\Message;
+use App\Services\ExchangeRateService;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\File;
-use App\Services\ExchangeRateService;
 use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
@@ -41,12 +42,12 @@ class HandleInertiaRequests extends Middleware
     {
         [$message, $author] = str(Inspiring::quotes()->random())->explode('-');
 
-    $availableRates = ExchangeRateService::getHardcodedRates();
-    $availableCodes = array_keys($availableRates);
+        $availableRates = ExchangeRateService::getHardcodedRates();
+        $availableCodes = array_keys($availableRates);
 
-    $defaultCurrency = App::getLocale() === 'vi' ? 'VND' : 'USD';
-    $sessionCurrency = strtoupper((string) $request->session()->get('currency', $defaultCurrency));
-        if (!in_array($sessionCurrency, $availableCodes, true)) {
+        $defaultCurrency = App::getLocale() === 'vi' ? 'VND' : 'USD';
+        $sessionCurrency = strtoupper((string) $request->session()->get('currency', $defaultCurrency));
+        if (! in_array($sessionCurrency, $availableCodes, true)) {
             $sessionCurrency = $availableCodes[0] ?? 'VND';
         }
 
@@ -75,23 +76,60 @@ class HandleInertiaRequests extends Middleware
                 'available' => $availableCodes,
             ],
             'csrfToken' => csrf_token(),
+            'chatUnreadCount' => $this->resolveChatUnreadCount($request),
+            'flash' => [
+                'success' => $request->session()->get('success'),
+                'error' => $request->session()->get('error'),
+                'warning' => $request->session()->get('warning'),
+            ],
         ];
     }
 
     /**
+     * Count unread one-to-one chat messages for the current user.
+     */
+    private function resolveChatUnreadCount(Request $request): int
+    {
+        $user = $request->user();
+
+        if (! $user) {
+            return 0;
+        }
+
+        return Message::query()
+            ->join('conversations', 'messages.conversation_id', '=', 'conversations.id')
+            ->where(function ($query) use ($user) {
+                $query->where(function ($query) use ($user) {
+                    $query->where('conversations.user_id', $user->id)
+                        ->where('messages.sender_id', '!=', $user->id)
+                        ->where(function ($query) {
+                            $query->whereNull('conversations.user_last_read_at')
+                                ->orWhereColumn('messages.created_at', '>', 'conversations.user_last_read_at');
+                        });
+                })->orWhere(function ($query) use ($user) {
+                    $query->where('conversations.receiver_id', $user->id)
+                        ->where('messages.sender_id', '!=', $user->id)
+                        ->where(function ($query) {
+                            $query->whereNull('conversations.receiver_last_read_at')
+                                ->orWhereColumn('messages.created_at', '>', 'conversations.receiver_last_read_at');
+                        });
+                });
+            })
+            ->count();
+    }
+
+    /**
      * Get translations for current locale
-     *
-     * @return array
      */
     private function getTranslations(): array
     {
         $locale = App::getLocale();
         $path = lang_path("{$locale}.json");
-        
+
         if (File::exists($path)) {
             return json_decode(File::get($path), true) ?? [];
         }
-        
+
         return [];
     }
 }

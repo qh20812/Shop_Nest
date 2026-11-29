@@ -16,16 +16,30 @@ type PromoFieldProps = {
     appliedLabel?: string;
     error?: string | null;
     loading?: boolean;
+    hideLabel?: boolean;
     className?: string;
 };
 
-export function PromoField({ value, onChange, onApply, onRemove, appliedCode, appliedLabel, error, loading = false, className }: PromoFieldProps) {
+export function PromoField({
+    value,
+    onChange,
+    onApply,
+    onRemove,
+    appliedCode,
+    appliedLabel,
+    error,
+    loading = false,
+    hideLabel = false,
+    className,
+}: PromoFieldProps) {
     const { t } = useTranslation();
     return (
         <div className={cx(styles.promo, className)}>
-            <label htmlFor="promo-code" className={styles.promoLabel}>
-                {t('Promotions and discount codes')}
-            </label>
+            {hideLabel ? null : (
+                <label htmlFor="promo-code" className={styles.promoLabel}>
+                    {t('Promotions and discount codes')}
+                </label>
+            )}
 
             {appliedCode ? (
                 <div className={styles.promoApplied}>
@@ -47,6 +61,7 @@ export function PromoField({ value, onChange, onApply, onRemove, appliedCode, ap
                         value={value}
                         onChange={(event) => onChange(event.target.value.toUpperCase())}
                         placeholder={t('Enter a promotion code')}
+                        aria-label={hideLabel ? t('Promotion code') : undefined}
                         className={cx(styles.promoInput)}
                         invalid={Boolean(error)}
                     />

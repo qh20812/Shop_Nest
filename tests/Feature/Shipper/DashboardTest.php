@@ -6,14 +6,13 @@ use App\Models\Role;
 use App\Models\User;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
 class DashboardTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_shipper_can_open_dashboard(): void
+    public function test_shipper_dashboard_redirects_home(): void
     {
         $this->seed(RoleSeeder::class);
 
@@ -22,9 +21,6 @@ class DashboardTest extends TestCase
 
         $this->actingAs($shipper)
             ->get('/shipper/dashboard')
-            ->assertOk()
-            ->assertInertia(fn (Assert $page) => $page
-                ->component('Shipper/Dashboard/Index')
-                ->where('title', 'Shipper Dashboard'));
+            ->assertRedirect('/');
     }
 }

@@ -2,7 +2,6 @@ import { Head, Link, router, usePage } from '@inertiajs/react';
 import { ListChecks, Package, Search } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 
-import Toast from '@/components/admin/users/Toast';
 import { PageHeader } from '@/components/layout/PageHeader';
 import WorkspaceLayout from '@/components/layout/WorkspaceLayout';
 import ActionButtons, { type ActionConfig } from '@/components/ui/action-buttons';
@@ -129,11 +128,6 @@ interface FilterState {
     stock_status?: string;
 }
 
-interface FlashMessages {
-    success?: string;
-    error?: string;
-}
-
 interface InventoryIndexPageProps {
     variants: Paginated<InventoryVariant>;
     filters: FilterState;
@@ -141,7 +135,6 @@ interface InventoryIndexPageProps {
     categories: Category[];
     brands: Brand[];
     stockStatuses: StockStatusOption[];
-    flash?: FlashMessages;
     locale: string;
     [key: string]: unknown;
 }
@@ -202,7 +195,6 @@ export default function Index() {
         categories = [],
         brands = [],
         stockStatuses = [],
-        flash = {},
         locale,
     } = usePage<InventoryIndexPageProps>().props;
 
@@ -211,15 +203,10 @@ export default function Index() {
     const [categoryId, setCategoryId] = useState(filters.category_id ?? '');
     const [brandId, setBrandId] = useState(filters.brand_id ?? '');
     const [stockStatus, setStockStatus] = useState(filters.stock_status ?? '');
-    const [toast, setToast] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
 
     useEffect(() => {
-        if (flash?.success) {
-            setToast({ type: 'success', message: flash.success });
-        } else if (flash?.error) {
-            setToast({ type: 'error', message: flash.error });
-        }
-    }, [flash]);
+        setSearch(filters.search ?? '');
+    }, [filters.search]);
 
     const stockStatusLabelMap = useMemo(() => {
         const map: Record<string, string> = {};
@@ -389,8 +376,6 @@ export default function Index() {
     return (
         <WorkspaceLayout>
             <Head title={t('Inventory Management')} />
-
-            {toast && <Toast type={toast.type} message={toast.message} onClose={() => setToast(null)} />}
 
             <div className={adminStyles.stack}>
                 <PageHeader

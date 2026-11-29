@@ -1,0 +1,137 @@
+/* Hallmark · component: stat rail · genre: editorial · theme: project glass · states: n/a · contrast: pass · v2.0.0 */
+/* Frosted register rail shared by Admin and Seller. Tokens only. */
+
+.rail {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin: 0;
+    border: 1px solid var(--sn-glass-hairline);
+    border-radius: var(--sn-radius-card);
+    background: var(--sn-glass-control);
+    box-shadow:
+        inset 0 1px 0 var(--sn-glass-highlight),
+        var(--sn-shadow-card);
+}
+
+.item {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: var(--sn-space-1);
+    padding: var(--sn-space-4) var(--sn-space-5);
+}
+
+.item:nth-child(n + 3) {
+    border-block-start: 1px solid var(--sn-color-border);
+}
+
+.item:nth-child(2n) {
+    border-inline-start: 1px solid var(--sn-color-border);
+}
+
+.label {
+    display: block;
+    color: var(--sn-color-text-muted);
+    font-size: var(--sn-text-xs);
+    font-weight: var(--sn-weight-medium);
+    line-height: var(--sn-leading-snug);
+}
+
+.value {
+    display: block;
+    order: -1;
+    margin: 0;
+    color: var(--sn-color-text);
+    font-size: var(--sn-text-2xl);
+    font-weight: var(--sn-weight-semibold);
+    font-variant-numeric: tabular-nums;
+    line-height: var(--sn-leading-tight);
+    overflow-wrap: anywhere;
+}
+
+.note {
+    margin: 0;
+    color: var(--sn-color-text-muted);
+    font-size: var(--sn-text-xs);
+    font-variant-numeric: tabular-nums;
+    line-height: var(--sn-leading-snug);
+}
+
+.note[data-tone='success'] {
+    color: var(--sn-color-success-text);
+    font-weight: var(--sn-weight-medium);
+}
+
+.note[data-tone='danger'] {
+    color: var(--sn-color-danger-text);
+    font-weight: var(--sn-weight-medium);
+}
+
+/* Five registers: the lead figure takes its own row on phones. */
+.rail[data-count='5'] > .item {
+    padding-inline: var(--sn-space-4);
+}
+
+.rail[data-count='5'] .value {
+    font-size: var(--sn-text-xl);
+    white-space: nowrap;
+}
+
+.rail[data-count='5'] > .item:first-child {
+    grid-column: 1 / -1;
+}
+
+.rail[data-count='5'] > .item:nth-child(n + 2) {
+    border-block-start: 1px solid var(--sn-color-border);
+}
+
+.rail[data-count='5'] > .item:nth-child(2n) {
+    border-inline-start: 0;
+}
+
+.rail[data-count='5'] > .item:nth-child(odd):not(:first-child) {
+    border-inline-start: 1px solid var(--sn-color-border);
+}
+
+@media (max-width: 479px) {
+    .rail[data-compact='true'] .value {
+        font-size: var(--sn-text-lg);
+    }
+
+    .rail[data-compact='true'][data-count='5'] > .item:first-child .value {
+        font-size: var(--sn-text-xl);
+    }
+}
+
+@media (min-width: 1024px) {
+    .rail:not([data-count='5']) {
+        grid-template-columns: 1.25fr repeat(3, minmax(0, 1fr));
+    }
+
+    .rail:not([data-count='5']) > .item:nth-child(n + 3) {
+        border-block-start: 0;
+    }
+
+    .rail:not([data-count='5']) > .item + .item {
+        border-inline-start: 1px solid var(--sn-color-border);
+    }
+}
+
+@media (min-width: 1280px) {
+    .rail[data-count='5'] {
+        grid-template-columns: 1.5fr 0.85fr 0.95fr 1.45fr 0.85fr;
+    }
+
+    .rail[data-count='5'] .value {
+        font-size: var(--sn-text-2xl);
+    }
+
+    .rail[data-count='5'] > .item:first-child {
+        grid-column: auto;
+    }
+
+    .rail[data-count='5'] > .item:nth-child(n + 2) {
+        border-block-start: 0;
+        border-inline-start: 1px solid var(--sn-color-border);
+    }
+}

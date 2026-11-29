@@ -10,7 +10,6 @@ import { FormField } from '@/components/ui/form-field';
 import { IconButton } from '@/components/ui/icon-button';
 import Input from '@/components/ui/input';
 import Select from '@/components/ui/select';
-import { useToast } from '@/components/ui/toast';
 import { useTranslation } from '@/lib/i18n';
 
 import styles from '../customer.module.css';
@@ -58,7 +57,6 @@ function toFormState(user: UserProfile): FormState {
 export default function ProfileIndex() {
     const { t } = useTranslation();
     const { user, errors = {} } = usePage<PageProps>().props;
-    const { success, error: showError } = useToast();
 
     const [form, setForm] = React.useState<FormState>(() => toFormState(user));
     const initialRef = React.useRef<FormState>(toFormState(user));
@@ -133,10 +131,6 @@ export default function ProfileIndex() {
             forceFormData: true,
             preserveScroll: true,
             preserveState: true,
-            onSuccess: () => {
-                success(t('Profile saved'));
-            },
-            onError: () => showError(t('Please double-check your details')),
             onFinish: () => setProcessing(false),
         });
     };

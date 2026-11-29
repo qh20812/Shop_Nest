@@ -8,7 +8,6 @@ import { Card } from '@/components/ui/card';
 import { FormField } from '@/components/ui/form-field';
 import Input from '@/components/ui/input';
 import { PasswordStrength } from '@/components/ui/password-strength';
-import { useToast } from '@/components/ui/toast';
 
 import SettingsTabs from './SettingsTabs';
 import styles from './settings.module.css';
@@ -22,7 +21,6 @@ interface PasswordForm {
 const INSET_VARIANT = 'inset' as const;
 
 export default function SettingsPassword() {
-    const { success } = useToast();
     const { data, setData, put, processing, errors, reset, recentlySuccessful } = useForm<PasswordForm>({
         current_password: '',
         password: '',
@@ -35,7 +33,6 @@ export default function SettingsPassword() {
             preserveScroll: true,
             onSuccess: () => {
                 reset();
-                success('Đã cập nhật mật khẩu');
             },
         });
     };

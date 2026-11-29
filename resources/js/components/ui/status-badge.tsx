@@ -105,9 +105,9 @@ export default function StatusBadge({ status, type = 'general' }: StatusBadgePro
                 case 'processing':
                     return t('Processing');
                 case 'pending_assignment':
-                    return t('Pending Assignment');
+                    return t('Awaiting carrier pickup');
                 case 'assigned_to_shipper':
-                    return t('Assigned to Shipper');
+                    return t('Handed to carrier');
                 case 'delivering':
                     return t('Delivering');
                 case 'delivered':

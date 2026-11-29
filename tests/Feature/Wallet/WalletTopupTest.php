@@ -37,7 +37,9 @@ class WalletTopupTest extends TestCase
         ]);
 
         $this->user = User::factory()->create();
+        $this->user->roles()->attach(Role::where('name->en', 'Customer')->firstOrFail());
         $this->otherUser = User::factory()->create();
+        $this->otherUser->roles()->attach(Role::where('name->en', 'Customer')->firstOrFail());
 
         $this->admin = User::factory()->create();
         $this->admin->roles()->attach(Role::where('name->en', 'Admin')->first());

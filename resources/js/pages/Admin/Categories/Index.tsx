@@ -2,7 +2,6 @@ import { Head, Link, router, usePage } from '@inertiajs/react';
 import { Check, EyeOff, ImageOff, ListTree, Pencil, Plus, RotateCcw, Search, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
-import Toast from '@/components/admin/users/Toast';
 import { PageHeader } from '@/components/layout/PageHeader';
 import WorkspaceLayout from '@/components/layout/WorkspaceLayout';
 import ActionButtons, { type ActionConfig } from '@/components/ui/action-buttons';
@@ -65,7 +64,6 @@ interface PageProps {
     totalCategories: number;
     statusCounts: Record<string, number>;
     filters: { search?: string; status?: string };
-    flash?: { success?: string; error?: string };
     [key: string]: unknown;
 }
 
@@ -85,11 +83,10 @@ const resolveName = (value: TranslatedName | string | undefined, locale: string,
 
 export default function Index() {
     const { t, locale } = useTranslation();
-    const { categories, totalCategories, statusCounts = {}, filters = {}, flash } = usePage<PageProps>().props;
+    const { categories, totalCategories, statusCounts = {}, filters = {} } = usePage<PageProps>().props;
 
     const [search, setSearch] = useState(filters.search || '');
     const [status, setStatus] = useState(filters.status || '');
-    const [toast, setToast] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
     const [confirmModal, setConfirmModal] = useState<{
         isOpen: boolean;
         categoryId: number | null;
@@ -102,14 +99,6 @@ export default function Index() {
         setSearch(filters.search || '');
         setStatus(filters.status || '');
     }, [filters.search, filters.status]);
-
-    useEffect(() => {
-        if (flash?.success) {
-            setToast({ type: 'success', message: flash.success });
-        } else if (flash?.error) {
-            setToast({ type: 'error', message: flash.error });
-        }
-    }, [flash?.success, flash?.error]);
 
     const applyFilters = () => {
         router.get('/admin/categories', { search: search || undefined, status: status || undefined }, { preserveState: true, preserveScroll: true });
@@ -305,8 +294,6 @@ export default function Index() {
     return (
         <WorkspaceLayout>
             <Head title={t('Category Management')} />
-
-            {toast && <Toast type={toast.type} message={toast.message} onClose={() => setToast(null)} />}
 
             <div className={adminStyles.stack}>
                 <PageHeader

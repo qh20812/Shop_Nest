@@ -1,9 +1,8 @@
 import { Head, router, usePage } from '@inertiajs/react';
 import { Check, Eye, EyeOff, Package, Search, X } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 
 import ProductInfoCell from '@/components/admin/products/ProductInfoCell';
-import Toast from '@/components/admin/users/Toast';
 import { PageHeader } from '@/components/layout/PageHeader';
 import WorkspaceLayout from '@/components/layout/WorkspaceLayout';
 import ActionButtons, { type ActionConfig } from '@/components/ui/action-buttons';
@@ -57,7 +56,6 @@ interface PageProps {
     brands: Brand[];
     filters: { search?: string; category_id?: string; brand_id?: string; status?: string };
     totalProducts: number;
-    flash?: { success?: string; error?: string };
     [key: string]: unknown;
 }
 
@@ -65,20 +63,12 @@ type StatusAction = 'approve' | 'reject' | 'deactivate' | 'activate';
 
 export default function Index() {
     const { t } = useTranslation();
-    const {
-        products = { data: [], links: [] },
-        categories = [],
-        brands = [],
-        filters = {},
-        totalProducts = 0,
-        flash = {},
-    } = usePage<PageProps>().props;
+    const { products = { data: [], links: [] }, categories = [], brands = [], filters = {}, totalProducts = 0 } = usePage<PageProps>().props;
 
     const [search, setSearch] = useState(filters.search || '');
     const [categoryId, setCategoryId] = useState(filters.category_id || '');
     const [brandId, setBrandId] = useState(filters.brand_id || '');
     const [status, setStatus] = useState(filters.status || '');
-    const [toast, setToast] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
     const [confirmModal, setConfirmModal] = useState<{
         isOpen: boolean;
         productId: number | null;
@@ -92,14 +82,6 @@ export default function Index() {
         title: '',
         message: '',
     });
-
-    useEffect(() => {
-        if (flash?.success) {
-            setToast({ type: 'success', message: flash.success });
-        } else if (flash?.error) {
-            setToast({ type: 'error', message: flash.error });
-        }
-    }, [flash]);
 
     const applyFilters = () => {
         router.get('/admin/products', { search, category_id: categoryId, brand_id: brandId, status }, { preserveState: true });
@@ -293,8 +275,6 @@ export default function Index() {
     return (
         <WorkspaceLayout>
             <Head title={t('Product Management')} />
-
-            {toast && <Toast type={toast.type} message={toast.message} onClose={() => setToast(null)} />}
 
             <div className={adminStyles.stack}>
                 <PageHeader

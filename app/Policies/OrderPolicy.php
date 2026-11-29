@@ -82,8 +82,7 @@ class OrderPolicy
     public function track(User $user, Order $order): bool
     {
         return $this->isOwner($user, $order)
-            && $order->tracking_number
-            && $order->shipping_provider;
+            && $order->shippingDetail()->exists();
     }
 
     /**

@@ -33,6 +33,7 @@ export function ChatComposer({
 }: ChatComposerProps) {
     const { t } = useTranslation();
     const canSend = value.trim().length > 0 && !disabled && !loading;
+    const hintLabel = t('Enter to send');
 
     const submit = () => {
         if (!canSend) {
@@ -52,37 +53,42 @@ export function ChatComposer({
     return (
         <form
             className={cx(styles.composer, className)}
+            aria-busy={loading ? 'true' : undefined}
             onSubmit={(event) => {
                 event.preventDefault();
                 submit();
             }}
         >
-            {onEmoji ? (
-                <IconButton label={t('Insert emoji')} variant="ghost" size="sm" onClick={onEmoji} disabled={disabled}>
-                    <Smile aria-hidden="true" />
-                </IconButton>
-            ) : null}
+            <div className={styles.composerMain}>
+                {onEmoji ? (
+                    <IconButton label={t('Insert emoji')} variant="ghost" size="sm" onClick={onEmoji} disabled={disabled}>
+                        <Smile aria-hidden="true" />
+                    </IconButton>
+                ) : null}
 
-            <div className={styles.composerField}>
-                <Textarea
-                    value={value}
-                    onChange={(event) => onChange(event.target.value)}
-                    onKeyDown={handleKeyDown}
-                    placeholder={placeholder ?? t('Type a message...')}
-                    rows={1}
-                    maxLength={maxLength}
-                    autoGrow
-                    maxRows={4}
-                    surface="glass"
-                    disabled={disabled}
-                    className={styles.composerInput}
-                    aria-label={t('Message content')}
-                />
+                <div className={styles.composerField}>
+                    <Textarea
+                        value={value}
+                        onChange={(event) => onChange(event.target.value)}
+                        onKeyDown={handleKeyDown}
+                        placeholder={placeholder ?? t('Type a message...')}
+                        rows={1}
+                        maxLength={maxLength}
+                        autoGrow
+                        maxRows={4}
+                        surface="content"
+                        disabled={disabled}
+                        className={styles.composerInput}
+                        aria-label={t('Message content')}
+                    />
+                </div>
+
+                <IconButton label={t('Send message')} variant="primary" size="md" type="submit" disabled={!canSend}>
+                    <Send aria-hidden="true" />
+                </IconButton>
             </div>
 
-            <IconButton label={t('Send message')} variant="primary" size="md" type="submit" disabled={!canSend}>
-                <Send aria-hidden="true" />
-            </IconButton>
+            <span className={styles.composerHint}>{hintLabel}</span>
         </form>
     );
 }

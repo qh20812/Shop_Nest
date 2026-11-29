@@ -10,13 +10,23 @@ use App\Models\CartItem;
 use App\Models\Order;
 use App\Models\OrderReview;
 use App\Services\CartService;
+use App\Services\OrderStatusService;
+use App\Services\ShipmentService;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
+use InvalidArgumentException;
 
 class OrderController extends Controller
 {
+    public function __construct(
+        private OrderStatusService $statusService,
+        private ShipmentService $shipmentService,
+    ) {}
+
     public function index(Request $request)
     {
         $user = $request->user();
@@ -68,21 +78,31 @@ class OrderController extends Controller
     public function show(Request $request, Order $order)
     {
         $this->authorizeOrder($order, $request->user());
-        $order->load(['items.variant.product', 'shippingAddress.province', 'shippingAddress.ward', 'shippingAddress.district', 'shippingAddress.country', 'reviews']);
+        $order->load(['items.variant.product.shop.owner', 'shippingAddress.province', 'shippingAddress.ward', 'shippingAddress.district', 'shippingAddress.country', 'reviews', 'shippingDetail']);
 
         $statusText = $order->status?->value ?? 'unknown';
+        $paymentStatus = $order->payment_status?->value ?? 'unknown';
+        $isCod = in_array((string) $order->payment_method, ['1', 'cod'], true);
+        $canConfirmDelivery = $order->status === OrderStatus::DELIVERED
+            && (! $isCod || $paymentStatus === PaymentStatus::PAID);
+
         $detail = [
             'id' => $order->getKey(),
             'code' => $order->order_number,
             'status' => $statusText,
-            'payment_status' => $order->payment_status?->value ?? 'unknown',
+            'payment_status' => $paymentStatus,
+            'payment_method' => (string) $order->payment_method,
             'subtotal' => (int) $order->sub_total,
             'shipping_fee' => (int) $order->shipping_fee,
             'discount_total' => (int) $order->discount_amount,
             'total' => (int) $order->total_amount,
             'created_at' => $order->created_at?->format('d/m/Y H:i'),
+            'shipped_at' => $order->shipped_at?->format('d/m/Y H:i'),
+            'delivered_at' => $order->delivered_at?->format('d/m/Y H:i'),
             'can_cancel' => in_array($order->status, [OrderStatus::PENDING_CONFIRMATION, OrderStatus::PROCESSING], true),
             'can_review' => in_array($order->status, [OrderStatus::DELIVERED, OrderStatus::COMPLETED], true),
+            'can_confirm_delivery' => $canConfirmDelivery,
+            'shipping' => $this->shipmentService->tracking($order),
             'shipping_address' => $order->shippingAddress ? [
                 'name' => $order->shippingAddress->full_name,
                 'phone' => $order->shippingAddress->phone_number,
@@ -104,6 +124,15 @@ class OrderController extends Controller
                 'comment' => $review->comment,
                 'created_at' => $review->created_at?->format('d/m/Y'),
             ]),
+            'sellers' => $order->items
+                ->map(fn ($item) => $item->variant?->product?->shop?->owner)
+                ->filter()
+                ->unique('id')
+                ->values()
+                ->map(fn ($seller) => [
+                    'id' => (int) $seller->id,
+                    'name' => $seller->full_name,
+                ]),
         ];
 
         return Inertia::render('Customer/Orders/Show', [
@@ -216,6 +245,38 @@ class OrderController extends Controller
         );
 
         return redirect()->route('user.orders.show', $order->order_id);
+    }
+
+    public function confirmDelivery(Request $request, Order $order): RedirectResponse
+    {
+        $this->authorizeOrder($order, $request->user());
+
+        if ($order->status !== OrderStatus::DELIVERED) {
+            return back()->withErrors(['status' => 'Chỉ có thể xác nhận khi đơn đã được giao.']);
+        }
+
+        $isCod = in_array((string) $order->payment_method, ['1', 'cod'], true);
+
+        if ($isCod && $order->payment_status !== PaymentStatus::PAID) {
+            return back()->withErrors(['payment' => 'Đơn COD đang chờ xác nhận thu tiền. Vui lòng liên hệ hỗ trợ nếu bạn đã thanh toán.']);
+        }
+
+        try {
+            $this->statusService->transition($order, OrderStatus::COMPLETED, $request->user(), 'Khách xác nhận đã nhận hàng.');
+        } catch (InvalidArgumentException $exception) {
+            return back()->withErrors(['status' => $exception->getMessage()]);
+        }
+
+        return back()->with('success', 'Cảm ơn bạn đã xác nhận đơn hàng.');
+    }
+
+    public function tracking(Request $request, Order $order): JsonResponse
+    {
+        $this->authorizeOrder($order, $request->user());
+
+        return response()->json([
+            'shipping' => $this->shipmentService->tracking($order),
+        ]);
     }
 
     protected function authorizeOrder(Order $order, $user)

@@ -39,9 +39,9 @@ export function ConversationRow({
             data-active={active ? 'true' : undefined}
             data-unread={unreadCount > 0 ? 'true' : undefined}
         >
-            <span className={styles.conversationAvatar}>
+            <span aria-hidden="true" className={styles.conversationAvatar}>
                 <Avatar name={name} size="md" />
-                {online ? <span aria-label={t('Online')} className={styles.conversationOnline} /> : null}
+                {online ? <span className={styles.conversationOnline} /> : null}
             </span>
 
             <span className={styles.conversationBody}>
@@ -55,6 +55,8 @@ export function ConversationRow({
                     <span className={styles.conversationPreview}>{preview || t('No messages yet.')}</span>
                     {unreadCount > 0 ? <span className={styles.conversationUnread}>{unreadCount > 9 ? '9+' : unreadCount}</span> : null}
                 </span>
+
+                {online ? <span className="sn-visually-hidden">{t('Online')}</span> : null}
             </span>
         </button>
     );

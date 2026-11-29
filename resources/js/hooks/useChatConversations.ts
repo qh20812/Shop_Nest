@@ -1,4 +1,4 @@
-import { usePage } from '@inertiajs/react';
+import { router, usePage } from '@inertiajs/react';
 import { echo } from '@laravel/echo-react';
 import axios from 'axios';
 import * as React from 'react';
@@ -204,6 +204,10 @@ export function useChatConversations() {
     const activeIdRef = React.useRef<number | null>(null);
     const inFlightRef = React.useRef(false);
 
+    const clearSendError = React.useCallback(() => {
+        setSendError(null);
+    }, []);
+
     React.useEffect(() => {
         activeIdRef.current = activeId;
     }, [activeId]);
@@ -212,6 +216,13 @@ export function useChatConversations() {
         setActiveId(id);
         setSendError(null);
         setConversations((current) => current.map((conversation) => (conversation.id === id ? { ...conversation, unreadCount: 0 } : conversation)));
+
+        void axios
+            .post(`/chat/conversations/${id}/read`)
+            .then(() => router.reload({ only: ['chatUnreadCount'] }))
+            .catch(() => {
+                // Read markers are best-effort; the thread still opens.
+            });
     }, []);
 
     const clearActive = React.useCallback(() => {
@@ -484,7 +495,7 @@ export function useChatConversations() {
         sendMessage,
         sending,
         sendError,
-        clearSendError: () => setSendError(null),
+        clearSendError,
         searchUsers,
         createConversation,
     };

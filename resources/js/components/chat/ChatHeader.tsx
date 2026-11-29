@@ -1,4 +1,4 @@
-import { ArrowLeft, ChevronDown, Sparkles, Store, X } from 'lucide-react';
+import { ArrowLeft, ChevronDown, Sparkles, X } from 'lucide-react';
 import * as React from 'react';
 
 import Avatar from '@/components/ui/avatar';
@@ -48,7 +48,9 @@ export function ChatHeader({
                     <Sparkles aria-hidden="true" />
                 </span>
             ) : (
-                <Avatar name={title} src={avatar} size="md" />
+                <span aria-hidden="true" className={styles.headerAvatar}>
+                    <Avatar name={title} src={avatar} size="md" />
+                </span>
             )}
 
             <div className={styles.headerBody}>
@@ -61,11 +63,7 @@ export function ChatHeader({
                     ) : null}
                 </div>
                 <span className={styles.headerSubtitle}>
-                    {online ? (
-                        <span aria-hidden="true" className={styles.headerStatusDot} />
-                    ) : (
-                        <Store aria-hidden="true" className={styles.headerStoreIcon} />
-                    )}
+                    {online ? <span aria-hidden="true" className={styles.headerStatusDot} /> : null}
                     {subtitle ?? (variant === 'assistant' ? t('Online') : online ? t('Online now') : t('Offline'))}
                 </span>
             </div>

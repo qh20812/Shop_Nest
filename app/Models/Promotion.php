@@ -164,8 +164,8 @@ class Promotion extends Model
     public function isActive(): bool
     {
         return $this->is_active
-            && $this->start_date <= now()
-            && $this->end_date >= now();
+            && (! $this->start_date || $this->start_date <= now())
+            && (! $this->end_date || $this->end_date >= now());
     }
 
     /**
@@ -235,6 +235,32 @@ class Promotion extends Model
         return $query->where('is_active', true)
             ->where('start_date', '<=', now())
             ->where('end_date', '>=', now());
+    }
+
+    /**
+     * Scope to promotions a shopper can see and still redeem.
+     */
+    public function scopePubliclyVisible(Builder $query): Builder
+    {
+        $now = now();
+
+        return $query
+            ->where('is_active', true)
+            ->where(function (Builder $builder) use ($now) {
+                $builder->whereNull('start_date')->orWhere('start_date', '<=', $now);
+            })
+            ->where(function (Builder $builder) use ($now) {
+                $builder->whereNull('end_date')->orWhere('end_date', '>=', $now);
+            })
+            ->where(function (Builder $builder) {
+                $builder->whereNull('usage_limit')->orWhereColumn('used_count', '<', 'usage_limit');
+            })
+            ->where(function (Builder $builder) {
+                $builder->whereNull('budget_limit')->orWhereColumn('budget_used', '<', 'budget_limit');
+            })
+            ->whereDoesntHave('codes', function (Builder $builder) {
+                $builder->where('is_active', true);
+            });
     }
 
     /**

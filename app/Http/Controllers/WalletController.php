@@ -130,13 +130,7 @@ class WalletController extends Controller
 
     private function workspaceRole(User $user): ?string
     {
-        foreach (['admin' => 'Admin', 'seller' => 'Seller', 'shipper' => 'Shipper'] as $key => $name) {
-            if ($user->role()->where('name->en', $name)->exists()) {
-                return $key;
-            }
-        }
-
-        return null;
+        return $user->role()->where('name->en', 'Seller')->exists() ? 'seller' : null;
     }
 
     /**

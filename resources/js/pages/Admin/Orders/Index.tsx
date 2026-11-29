@@ -5,7 +5,6 @@ import { useEffect, useState } from 'react';
 import OrderFilterPanel from '@/components/admin/orders/OrderFilterPanel';
 import OrderSummaryCards from '@/components/admin/orders/OrderSummaryCards';
 import OrderTable from '@/components/admin/orders/OrderTable';
-import Toast from '@/components/admin/users/Toast';
 import { PageHeader } from '@/components/layout/PageHeader';
 import WorkspaceLayout from '@/components/layout/WorkspaceLayout';
 import { Button } from '@/components/ui/button';
@@ -73,13 +72,12 @@ interface PageProps {
         completedCount: number;
         cancelledCount: number;
     };
-    flash?: { success?: string; error?: string };
     currencyCode?: string;
     conversionRate?: number;
     [key: string]: unknown;
 }
 
-export default function Index({ orders, filters = {}, statusOptions = {}, paymentStatusOptions = {}, orderSummary, flash }: PageProps) {
+export default function Index({ orders, filters = {}, statusOptions = {}, paymentStatusOptions = {}, orderSummary }: PageProps) {
     const { t } = useTranslation();
 
     const [search, setSearch] = useState(filters.search || '');
@@ -87,7 +85,6 @@ export default function Index({ orders, filters = {}, statusOptions = {}, paymen
     const [paymentStatus, setPaymentStatus] = useState(filters.payment_status || '');
     const [fromDate, setFromDate] = useState(filters.from_date || '');
     const [toDate, setToDate] = useState(filters.to_date || '');
-    const [toast, setToast] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
 
     useEffect(() => {
         setSearch(filters.search || '');
@@ -96,14 +93,6 @@ export default function Index({ orders, filters = {}, statusOptions = {}, paymen
         setFromDate(filters.from_date || '');
         setToDate(filters.to_date || '');
     }, [filters.search, filters.status, filters.payment_status, filters.from_date, filters.to_date]);
-
-    useEffect(() => {
-        if (flash?.success) {
-            setToast({ type: 'success', message: flash.success });
-        } else if (flash?.error) {
-            setToast({ type: 'error', message: flash.error });
-        }
-    }, [flash?.success, flash?.error]);
 
     const applyFilters = () => {
         router.get(
@@ -140,8 +129,6 @@ export default function Index({ orders, filters = {}, statusOptions = {}, paymen
     return (
         <WorkspaceLayout>
             <Head title={t('Orders Management')} />
-
-            {toast && <Toast type={toast.type} message={toast.message} onClose={() => setToast(null)} />}
 
             <div className={adminStyles.stack}>
                 <PageHeader

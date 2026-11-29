@@ -3,12 +3,14 @@
 use App\Enums\NotificationType;
 use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Auth\SellerRegistrationController;
+use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\ChatbotController;
 use App\Http\Controllers\CurrencyController;
 use App\Http\Controllers\Debug\InventoryDebugController;
 use App\Http\Controllers\DetailController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\ProductController;
+use App\Http\Controllers\PromotionController;
 use App\Http\Controllers\SearchProductController;
 use App\Http\Controllers\WalletController;
 use App\Models\User;
@@ -23,6 +25,14 @@ use Inertia\Inertia;
 
 // Search route
 Route::get('/search', [SearchProductController::class, 'index'])->name('search.index');
+
+// Storefront category directory and category landing pages.
+Route::get('/danh-muc', [CategoryController::class, 'index'])->name('categories.index');
+Route::get('/danh-muc/{category:slug}', [CategoryController::class, 'show'])->name('categories.show');
+
+// Storefront promotions board and promotion detail.
+Route::get('/promotion', [PromotionController::class, 'index'])->name('promotions.index');
+Route::get('/promotion/{promotion}', [PromotionController::class, 'show'])->name('promotions.show');
 
 // Public routes (accessible without login)
 Route::get('/', [HomeController::class, 'index'])->name('home');
@@ -68,10 +78,12 @@ Route::post('/currency', CurrencyController::class)->name('currency.switch');
 
 // Protected routes that require authentication
 Route::middleware(['auth', 'verified.optional'])->group(function () {
-    // Prepaid wallet: one page for every signed-in role, layout picked by role.
-    Route::get('/wallet', [WalletController::class, 'index'])->name('wallet.index');
+    // Prepaid wallet: customers and sellers only; layout picked by role.
+    Route::get('/wallet', [WalletController::class, 'index'])
+        ->middleware('wallet.access')
+        ->name('wallet.index');
     Route::get('/wallet/state', [WalletController::class, 'state'])
-        ->middleware('throttle:60,1')
+        ->middleware(['throttle:60,1', 'wallet.access'])
         ->name('wallet.state');
 
     // Chatbot API endpoint (moved from api.php to use web session auth)

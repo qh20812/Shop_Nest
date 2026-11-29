@@ -1,4 +1,3 @@
-import Toast from '@/components/admin/users/Toast';
 import WorkspaceLayout from '@/components/layout/WorkspaceLayout';
 import { Button } from '@/components/ui/button';
 import { DataTable, type DataTableColumn } from '@/components/ui/data-table';
@@ -25,7 +24,7 @@ interface Order {
     order_id: number;
     order_number: string;
     total_amount: number;
-    status: number;
+    status: string;
     created_at: string;
     customer: Customer;
 }
@@ -38,30 +37,32 @@ interface PageProps extends Record<string, unknown> {
     };
     filters?: { search?: string; status?: string };
     stats?: { [k: string]: number };
-    flash?: { success?: string; error?: string };
 }
 
 const STATUS_OPTIONS = [
     { value: '', label: 'All' },
-    { value: '0', label: 'Pending' },
-    { value: '1', label: 'Processing' },
-    { value: '2', label: 'Shipped' },
-    { value: '3', label: 'Delivered' },
-    { value: '4', label: 'Cancelled' },
+    { value: 'pending_confirmation', label: 'Pending confirmation' },
+    { value: 'processing', label: 'Processing' },
+    { value: 'pending_assignment', label: 'Awaiting carrier pickup' },
+    { value: 'assigned_to_shipper', label: 'Handed to carrier' },
+    { value: 'delivering', label: 'Delivering' },
+    { value: 'delivered', label: 'Delivered' },
+    { value: 'completed', label: 'Completed' },
+    { value: 'cancelled', label: 'Cancelled' },
+    { value: 'returned', label: 'Returned' },
 ];
 
 export default function Index() {
     const { t } = useTranslation();
-    const { orders, filters = {}, stats, flash } = usePage<PageProps>().props;
+    const { orders, filters = {}, stats } = usePage<PageProps>().props;
 
     const [search, setSearch] = useState(filters.search || '');
     const [status, setStatus] = useState(filters.status || '');
-    const [toast, setToast] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
 
     useEffect(() => {
-        if (flash?.success) setToast({ type: 'success', message: flash.success });
-        else if (flash?.error) setToast({ type: 'error', message: flash.error });
-    }, [flash]);
+        setSearch(filters.search || '');
+        setStatus(filters.status || '');
+    }, [filters.search, filters.status]);
 
     const applyFilters = (pageUrl?: string) => {
         const url = pageUrl || '/seller/orders';
@@ -127,8 +128,6 @@ export default function Index() {
     return (
         <WorkspaceLayout>
             <Head title={t('Orders List')} />
-
-            {toast && <Toast type={toast.type} message={toast.message} onClose={() => setToast(null)} />}
 
             <FilterPanel
                 title={t('Orders Management')}

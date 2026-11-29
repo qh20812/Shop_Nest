@@ -2,21 +2,31 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Enums\OrderStatus;
+use App\Enums\PaymentStatus;
+use App\Enums\ShippingStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Order;
-use App\Models\User;
 use App\Services\ExchangeRateService;
+use App\Services\OrderStatusService;
+use App\Services\RefundService;
+use App\Services\ShipmentService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\App;
-use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
+use InvalidArgumentException;
 
 class OrderController extends Controller
 {
+    public function __construct(
+        private RefundService $refundService,
+        private ShipmentService $shipmentService,
+        private OrderStatusService $statusService,
+    ) {}
+
     /**
      * Display a paginated list of all orders with filtering capabilities.
      */
@@ -102,8 +112,8 @@ class OrderController extends Controller
         $statusOptions = [
             'pending_confirmation' => 'Pending Confirmation',
             'processing' => 'Processing',
-            'pending_assignment' => 'Pending Assignment',
-            'assigned_to_shipper' => 'Assigned to Shipper',
+            'pending_assignment' => 'Awaiting carrier pickup',
+            'assigned_to_shipper' => 'Handed to carrier',
             'delivering' => 'Delivering',
             'delivered' => 'Delivered',
             'completed' => 'Completed',
@@ -146,85 +156,93 @@ class OrderController extends Controller
             'shippingAddress.district:id,name',
             'shippingAddress.province:id,name',
             'shippingAddress.country:id,name',
-            'shipper:id,first_name,last_name,email',
             'items.variant:variant_id,product_id,variant_name,sku,price,option_values,image_id',
             'items.variant.product:product_id,name',
             'items.variant.product.images:image_id,product_id,image_url,is_primary,display_order',
             'promotions:promotion_id,name,type,value',
+            'shippingDetail',
+            'statusEvents.actor:id,first_name,last_name',
         ]);
 
         if ($order->shippingAddress) {
             $order->shippingAddress->append('full_address');
         }
 
-        // Get available shippers for assignment
-        $availableShippers = User::whereHas('roles', function ($query) {
-            $query->where('name->en', 'Shipper');
-        })->where('is_active', true)
-            ->select('id', 'first_name', 'last_name', 'email')
-            ->get();
-
-        // Calculate order totals
         $orderSummary = [
             'subtotal' => $order->sub_total,
             'shipping_fee' => $order->shipping_fee,
             'discount_amount' => $order->discount_amount,
             'total_amount' => $order->total_amount,
-            'paid_amount' => $this->calculatePaidAmount($order),
-            'refunded_amount' => $this->calculateRefundedAmount($order),
+            'paid_amount' => $this->refundService->paidAmount($order),
+            'refunded_amount' => $this->refundService->refundedAmount($order),
         ];
 
         return Inertia::render('Admin/Orders/Show', [
             'order' => $order,
-            'availableShippers' => $availableShippers,
             'orderSummary' => $orderSummary,
+            'shipping' => $this->shipmentService->tracking($order),
+            'providers' => collect($this->shipmentService->providers())
+                ->map(fn (array $provider) => $provider['label'])
+                ->all(),
+            'canHandover' => $this->shipmentService->canHandover($order),
+            'canConfirmCod' => in_array((string) $order->payment_method, ['1', 'cod'], true)
+                && $order->payment_status !== PaymentStatus::PAID
+                && in_array($order->status, [OrderStatus::DELIVERING, OrderStatus::DELIVERED], true),
+            'allowedStatuses' => array_map(
+                fn (OrderStatus $status) => ['value' => $status->value, 'label' => $this->statusService->label($status)],
+                $this->statusService->allowedTransitions($order->status),
+            ),
         ]);
     }
 
-    /**
-     * Assign a shipper to an order for last-mile delivery.
-     */
-    public function assignShipper(Request $request, Order $order): RedirectResponse
+    public function handoverShipment(Request $request, Order $order): RedirectResponse
     {
-        $request->validate([
-            'shipper_id' => [
-                'required',
-                Rule::exists('users', 'id')->where(function ($query) {
-                    $query->where('is_active', true)
-                        ->whereIn('id', User::query()
-                            ->whereHas('roles', function ($roleQuery) {
-                                $roleQuery->where('name->en', 'Shipper');
-                            })
-                            ->select('id'));
-                }),
-            ],
+        $data = $request->validate([
+            'shipping_provider' => ['required', 'string', Rule::in(array_keys($this->shipmentService->providers()))],
+            'provider_name' => ['nullable', 'string', 'max:100'],
+            'tracking_number' => ['required', 'string', 'max:100'],
         ]);
 
         try {
-            DB::transaction(function () use ($request, $order) {
-                // Update order with shipper assignment
-                $order->update([
-                    'shipper_id' => $request->shipper_id,
-                    'status' => 'assigned_to_shipper', // Set to assigned when assigned to shipper
-                ]);
-
-                // Create shipment journey record if the table exists
-                if (DB::getSchemaBuilder()->hasTable('shipment_journeys')) {
-                    DB::table('shipment_journeys')->insert([
-                        'order_id' => $order->order_id,
-                        'shipper_id' => $request->shipper_id,
-                        'leg_type' => 'last_mile',
-                        'status' => 'assigned',
-                        'created_at' => now(),
-                        'updated_at' => now(),
-                    ]);
-                }
-            });
-
-            return redirect()->back()->with('success', 'Shipper assigned successfully.');
-        } catch (\Exception $e) {
-            return redirect()->back()->with('error', 'Failed to assign shipper. Please try again.');
+            $this->shipmentService->handover(
+                $order,
+                $data['shipping_provider'],
+                $data['provider_name'] ?? null,
+                $data['tracking_number'],
+                $request->user(),
+            );
+        } catch (InvalidArgumentException $exception) {
+            return back()->withErrors(['tracking_number' => $exception->getMessage()]);
         }
+
+        return back()->with('success', 'Đã bàn giao đơn hàng cho đơn vị vận chuyển.');
+    }
+
+    public function updateShipment(Request $request, Order $order): RedirectResponse
+    {
+        $data = $request->validate([
+            'status' => ['required', Rule::enum(ShippingStatus::class)],
+            'note' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        try {
+            $this->shipmentService->updateStatus($order, ShippingStatus::from($data['status']), $request->user(), $data['note'] ?? null);
+        } catch (InvalidArgumentException $exception) {
+            return back()->withErrors(['status' => $exception->getMessage()]);
+        }
+
+        return back()->with('success', 'Cập nhật trạng thái vận chuyển thành công.');
+    }
+
+    public function confirmCod(Request $request, Order $order): RedirectResponse
+    {
+        try {
+            $this->shipmentService->confirmCodCollected($order, $request->user());
+        } catch (InvalidArgumentException $exception) {
+            return back()->withErrors(['payment' => $exception->getMessage()]);
+        }
+
+        return back()->with('success', 'Đã ghi nhận thanh toán COD.');
     }
 
     /**
@@ -232,87 +250,26 @@ class OrderController extends Controller
      */
     public function createRefund(Request $request, Order $order): RedirectResponse
     {
-        $paidAmount = $this->calculatePaidAmount($order);
-        $refundedAmount = $this->calculateRefundedAmount($order);
-        $availableForRefund = $paidAmount - $refundedAmount;
+        $available = $this->refundService->available($order);
 
-        $request->validate([
-            'amount' => [
-                'required',
-                'numeric',
-                'min:0.01',
-                "max:{$availableForRefund}",
-            ],
-            'reason' => 'required|string|max:500',
+        $data = $request->validate([
+            'amount' => ['required', 'numeric', 'min:0.01', "max:{$available}"],
+            'reason' => ['required', 'string', 'max:500'],
+            'manual' => ['nullable', 'boolean'],
         ]);
 
-        try {
-            DB::transaction(function () use ($request, $order) {
-                // Create transaction record if the table exists
-                if (DB::getSchemaBuilder()->hasTable('transactions')) {
-                    DB::table('transactions')->insert([
-                        'order_id' => $order->order_id,
-                        'type' => 'refund',
-                        'amount' => $request->amount,
-                        'currency' => $order->currency ?? 'VND',
-                        'gateway' => 'admin',
-                        'status' => 'completed',
-                        'raw_payload' => json_encode([
-                            'reason' => $request->reason,
-                            'processed_by' => Auth::id(),
-                        ]),
-                        'created_at' => now(),
-                        'updated_at' => now(),
-                    ]);
-                }
+        $result = $this->refundService->refund(
+            $order,
+            (float) $data['amount'],
+            $data['reason'],
+            $request->user(),
+            (bool) ($data['manual'] ?? false),
+        );
 
-                // Update order status based on refund amount
-                $newRefundedAmount = $this->calculateRefundedAmount($order) + $request->amount;
-                $paidAmount = $this->calculatePaidAmount($order);
-
-                if ($newRefundedAmount >= $paidAmount) {
-                    $order->update(['payment_status' => 'refunded']);
-                } else {
-                    // For partially refunded, we might need to add a new constant or use existing one
-                    $order->update(['payment_status' => 'refunded']);
-                }
-            });
-
-            return redirect()->back()->with('success', 'Refund processed successfully.');
-        } catch (\Exception $e) {
-            return redirect()->back()->with('error', 'Failed to process refund. Please try again.');
-        }
-    }
-
-    /**
-     * Calculate the total paid amount for an order.
-     */
-    private function calculatePaidAmount(Order $order): float
-    {
-        if (! DB::getSchemaBuilder()->hasTable('transactions')) {
-            return $order->total_amount; // Fallback if transactions table doesn't exist
+        if (in_array($result['status'], ['failed', 'manual_required'], true)) {
+            return back()->withErrors(['amount' => $result['message']]);
         }
 
-        return DB::table('transactions')
-            ->where('order_id', $order->order_id)
-            ->where('type', 'payment')
-            ->where('status', 'completed')
-            ->sum('amount') ?? 0;
-    }
-
-    /**
-     * Calculate the total refunded amount for an order.
-     */
-    private function calculateRefundedAmount(Order $order): float
-    {
-        if (! DB::getSchemaBuilder()->hasTable('transactions')) {
-            return 0; // Fallback if transactions table doesn't exist
-        }
-
-        return DB::table('transactions')
-            ->where('order_id', $order->order_id)
-            ->where('type', 'refund')
-            ->where('status', 'completed')
-            ->sum('amount') ?? 0;
+        return back()->with('success', $result['message']);
     }
 }

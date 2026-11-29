@@ -36,29 +36,17 @@ Route::middleware(['auth', 'verified.optional'])
         // Đặt lại đơn hàng (reorder)
         Route::post('{order}/reorder', [OrderController::class, 'reorder'])->name('reorder');
 
-        // Tải hóa đơn PDF
-        Route::get('{order}/invoice', [OrderController::class, 'downloadInvoice'])->name('invoice');
-
         // Tạo đơn hàng mới
         Route::post('/', [OrderController::class, 'store'])->name('store');
 
         // Xác nhận đã nhận hàng
         Route::post('{order}/confirm-delivery', [OrderController::class, 'confirmDelivery'])->name('confirm-delivery');
 
-        // Tạo review cho sản phẩm trong đơn hàng
-        Route::get('{order}/review/{product}', [OrderController::class, 'createReview'])->name('create-review');
-
-        // Yêu cầu trả hàng
-        Route::post('{order}/return', [OrderController::class, 'requestReturn'])->name('return')->middleware('throttle:5,1');
-
-        // Hủy yêu cầu trả hàng
-        Route::post('{order}/return/{returnRequest}/cancel', [OrderController::class, 'cancelReturnRequest'])->name('cancel-return');
-
-        // Theo dõi đơn hàng
-        Route::get('{order}/track', [OrderController::class, 'trackDelivery'])->name('track');
+        // Theo dõi vận chuyển (JSON, dùng cho polling)
+        Route::get('{order}/tracking', [OrderController::class, 'tracking'])->name('tracking');
     });
 
-Route::middleware(['auth', 'verified.optional'])
+Route::middleware(['auth', 'verified.optional', 'wallet.access'])
     ->prefix('wallet/topups')
     ->as('wallet.topups.')
     ->group(function () {
@@ -160,6 +148,8 @@ Route::middleware(['auth', 'verified.optional'])->group(function () {
 
     // Checkout API routes
     Route::get('/checkout/available-promotions', [CheckoutController::class, 'getAvailablePromotions'])->name('checkout.available-promotions');
+    Route::post('/checkout/promotions/apply', [CheckoutController::class, 'applyPromotion'])->name('checkout.promotions.apply');
+    Route::post('/checkout/promotions/remove', [CheckoutController::class, 'removePromotion'])->name('checkout.promotions.remove');
 });
 
 Route::middleware(['auth', 'verified.optional'])

@@ -1,4 +1,5 @@
-import { Check, Search } from 'lucide-react';
+import { Link } from '@inertiajs/react';
+import { Check, MessagesSquare, ReceiptText } from 'lucide-react';
 import * as React from 'react';
 
 import { ChatComposer } from '@/components/chat/ChatComposer';
@@ -7,7 +8,6 @@ import { ConversationList } from '@/components/chat/ConversationList';
 import { MessageList } from '@/components/chat/MessageList';
 import type { ChatConversationModel, ChatMessageModel } from '@/components/chat/types';
 import type { OrderAnnouncementModel } from '@/components/commerce/OrderAnnouncementCard';
-import { OrderContextRail } from '@/components/commerce/OrderContextRail';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
@@ -22,6 +22,10 @@ import { useTranslation } from '@/lib/i18n';
 import styles from './chat.module.css';
 
 type ChatWorkspaceProps = {
+    variant?: 'page' | 'dock';
+    initialPartner?: ChatUser | null;
+    initialConversationId?: number | null;
+    requestId?: number;
     conversations?: ChatConversationModel[];
     activeId?: number | null;
     onSelect?: (id: number) => void;
@@ -29,8 +33,15 @@ type ChatWorkspaceProps = {
     className?: string;
 };
 
-export function ChatWorkspace({ order, className }: ChatWorkspaceProps) {
-    const { t } = useTranslation();
+export function ChatWorkspace({
+    variant = 'page',
+    initialPartner = null,
+    initialConversationId = null,
+    requestId = 0,
+    order,
+    className,
+}: ChatWorkspaceProps) {
+    const { t, locale } = useTranslation();
     const {
         currentUserId,
         conversations,
@@ -58,10 +69,19 @@ export function ChatWorkspace({ order, className }: ChatWorkspaceProps) {
     const [composeSelected, setComposeSelected] = React.useState<ChatUser | null>(null);
     const [composeMessage, setComposeMessage] = React.useState('');
     const [composeSearching, setComposeSearching] = React.useState(false);
+    const [draftPartner, setDraftPartner] = React.useState<ChatUser | null>(initialPartner);
+    const [pendingMessage, setPendingMessage] = React.useState<{ content: string; createdAt: string } | null>(null);
+    const [now, setNow] = React.useState<number | null>(null);
+    const handledTargetRef = React.useRef<string | null>(null);
+
+    React.useEffect(() => {
+        setNow(Date.now());
+    }, []);
 
     React.useEffect(() => {
         setDraft('');
         clearSendError();
+        setPendingMessage(null);
     }, [activeId, clearSendError]);
 
     React.useEffect(() => {
@@ -104,6 +124,64 @@ export function ChatWorkspace({ order, className }: ChatWorkspaceProps) {
         };
     }, [composeOpen, composeQuery, searchUsers]);
 
+    /**
+     * Presence is derived from the partner's last activity. The server sends a
+     * pre-formatted Vietnamese label; it is only the pre-mount fallback so the
+     * first client paint matches the server one.
+     */
+    const resolvePresence = (status?: string | null, lastActivityAt?: string | null) => {
+        if (now === null) {
+            return { online: status === 'Đang trực tuyến', label: status ?? t('Offline') };
+        }
+
+        const timestamp = lastActivityAt ? new Date(lastActivityAt).getTime() : Number.NaN;
+
+        if (!Number.isFinite(timestamp)) {
+            return { online: false, label: t('Offline') };
+        }
+
+        const minutes = Math.round((now - timestamp) / 60000);
+
+        if (minutes < 5) {
+            return { online: true, label: t('Online now') };
+        }
+
+        const relative = new Intl.RelativeTimeFormat(locale === 'vi' ? 'vi' : 'en', { numeric: 'auto' });
+        const time =
+            minutes < 60
+                ? relative.format(-minutes, 'minute')
+                : minutes < 1440
+                  ? relative.format(-Math.round(minutes / 60), 'hour')
+                  : relative.format(-Math.round(minutes / 1440), 'day');
+
+        return { online: false, label: t('Active :time', { time }) };
+    };
+
+    const targetKey = `${requestId}:${initialConversationId ?? ''}:${initialPartner?.id ?? ''}`;
+
+    React.useEffect(() => {
+        if (loading || (!initialConversationId && !initialPartner) || handledTargetRef.current === targetKey) {
+            return;
+        }
+
+        const existing =
+            (initialConversationId ? conversations.find((conversation) => conversation.id === initialConversationId) : null) ??
+            (initialPartner?.id ? conversations.find((conversation) => conversation.partnerId === initialPartner.id) : null);
+
+        handledTargetRef.current = targetKey;
+
+        if (existing) {
+            setDraftPartner(null);
+            selectConversation(existing.id);
+
+            return;
+        }
+
+        if (initialPartner) {
+            setDraftPartner(initialPartner);
+        }
+    }, [conversations, initialConversationId, initialPartner, loading, requestId, selectConversation, targetKey]);
+
     const filteredConversations = conversations.filter((conversation) => {
         const term = query.trim().toLowerCase();
 
@@ -120,22 +198,74 @@ export function ChatWorkspace({ order, className }: ChatWorkspaceProps) {
         preview: conversation.lastMessagePreview,
         timestamp: formatConversationTimestamp(conversation.lastMessageAt),
         unreadCount: conversation.unreadCount,
-        online: conversation.partnerStatus === 'Đang trực tuyến',
+        online: resolvePresence(conversation.partnerStatus, conversation.partnerLastActivityAt).online,
     }));
 
-    const messageItems = (activeConversation?.messages ?? []).map((message: ChatMessageModel) => ({
-        id: message.id,
-        variant: message.senderId === currentUserId ? ('outgoing' as const) : ('incoming' as const),
-        content: message.content,
-        timestamp: formatChatTimestamp(message.createdAt),
-        assistantName: activeConversation?.partnerName,
-    }));
+    const messageItems = [
+        ...(activeConversation?.messages ?? []).map((message: ChatMessageModel) => ({
+            id: message.id,
+            variant: message.senderId === currentUserId ? ('outgoing' as const) : ('incoming' as const),
+            content: message.content,
+            timestamp: formatChatTimestamp(message.createdAt),
+            createdAt: message.createdAt,
+        })),
+        ...(pendingMessage
+            ? [
+                  {
+                      id: 'pending',
+                      variant: 'outgoing' as const,
+                      content: pendingMessage.content,
+                      timestamp: formatChatTimestamp(pendingMessage.createdAt),
+                      createdAt: pendingMessage.createdAt,
+                      status: 'sending' as const,
+                  },
+              ]
+            : []),
+    ];
+
+    const draftPartnerName = draftPartner
+        ? (draftPartner.name ??
+          ([draftPartner.first_name, draftPartner.last_name].filter(Boolean).join(' ') || draftPartner.username || draftPartner.email || ''))
+        : '';
+    const threadName = activeConversation?.partnerName ?? draftPartnerName;
+    const threadPresence = activeConversation
+        ? resolvePresence(activeConversation.partnerStatus, activeConversation.partnerLastActivityAt)
+        : { online: false, label: t('Start a conversation') };
+    const threadStatus = threadPresence.label;
+    const hasThread = Boolean(activeConversation || draftPartner);
 
     const handleSend = async () => {
-        const sent = await sendMessage(draft);
-        if (sent) {
-            setDraft('');
+        const content = draft.trim();
+
+        if (content === '' || sending) {
+            return;
         }
+
+        setPendingMessage({ content, createdAt: new Date().toISOString() });
+
+        if (!activeConversation && draftPartner) {
+            const id = await createConversation(draftPartner.id, draft);
+            setPendingMessage(null);
+
+            if (id) {
+                setDraftPartner(null);
+                setDraft((current) => (current.trim() === content ? '' : current));
+            }
+
+            return;
+        }
+
+        const sent = await sendMessage(draft);
+        setPendingMessage(null);
+
+        if (sent) {
+            setDraft((current) => (current.trim() === content ? '' : current));
+        }
+    };
+
+    const handleBack = () => {
+        clearActive();
+        setDraftPartner(null);
     };
 
     const resetCompose = () => {
@@ -160,89 +290,110 @@ export function ChatWorkspace({ order, className }: ChatWorkspaceProps) {
         }
     };
 
+    const threadContent = hasThread ? (
+        <>
+            <ChatHeader variant="shop" title={threadName} subtitle={threadStatus} online={threadPresence.online} onBack={handleBack} />
+
+            {order ? (
+                <div className={styles.dockOrder}>
+                    <ReceiptText aria-hidden="true" />
+                    <span>{order.code}</span>
+                    <Link href={order.url ?? `/user/orders/${order.id}`}>{t('View order details')}</Link>
+                </div>
+            ) : null}
+
+            <MessageList
+                messages={messageItems}
+                loading={loading && !activeConversation}
+                showDateSeparators
+                emptyTitle={t('Start a conversation')}
+                emptyDescription={t('Send your first message to :name.', { name: threadName })}
+                showAvatars={false}
+            />
+
+            {sendError ? (
+                <div className={styles.workspaceAlert}>
+                    <Alert tone="danger" title={t('Could not send the message')} description={sendError} onDismiss={clearSendError} />
+                </div>
+            ) : null}
+
+            <ChatComposer
+                value={draft}
+                onChange={setDraft}
+                onSend={handleSend}
+                loading={sending}
+                placeholder={t('Type a message to :name...', { name: threadName })}
+            />
+        </>
+    ) : (
+        <div className={styles.workspaceEmpty}>
+            {loading ? (
+                <>
+                    <Skeleton className={styles.workspaceEmptySkeletonTitle} />
+                    <Skeleton className={styles.workspaceEmptySkeletonText} />
+                </>
+            ) : (
+                <>
+                    <span className={styles.workspaceEmptyIcon}>
+                        <MessagesSquare aria-hidden="true" className={styles.workspaceEmptyGlyph} />
+                    </span>
+                    <span className={styles.workspaceEmptyTitle}>{t('Choose a conversation')}</span>
+                    <span className={styles.workspaceEmptyText}>{t('Choose a conversation on the left, or start a new one.')}</span>
+                    <Button variant="secondary" size="sm" onClick={() => setComposeOpen(true)}>
+                        {t('Start a conversation')}
+                    </Button>
+                </>
+            )}
+        </div>
+    );
+
     return (
-        <div className={cx(styles.workspace, className)}>
-            <div className={styles.workspaceGrid} data-rail={activeConversation && order ? 'true' : undefined}>
-                <ConversationList
-                    conversations={listItems}
-                    activeId={activeId}
-                    onSelect={selectConversation}
-                    query={query}
-                    onQueryChange={setQuery}
-                    loading={loading || refreshing}
-                    error={error}
-                    onRefresh={refresh}
-                    onCompose={() => setComposeOpen(true)}
-                    className={cx(activeConversation ? styles.listHidden : undefined)}
-                />
+        <div className={cx(styles.workspace, variant === 'page' && styles.workspacePage, variant === 'dock' && styles.workspaceDock, className)}>
+            {variant === 'dock' ? (
+                hasThread ? (
+                    <section className={styles.dockThread} aria-label={t('Messages')}>
+                        {threadContent}
+                    </section>
+                ) : (
+                    <ConversationList
+                        conversations={listItems}
+                        activeId={activeId}
+                        onSelect={(id) => {
+                            setDraftPartner(null);
+                            selectConversation(id);
+                        }}
+                        query={query}
+                        onQueryChange={setQuery}
+                        loading={loading || refreshing}
+                        error={error}
+                        onRefresh={refresh}
+                        onCompose={() => setComposeOpen(true)}
+                        className={styles.dockList}
+                    />
+                )
+            ) : (
+                <div className={styles.workspaceGrid}>
+                    <ConversationList
+                        conversations={listItems}
+                        activeId={activeId}
+                        onSelect={(id) => {
+                            setDraftPartner(null);
+                            selectConversation(id);
+                        }}
+                        query={query}
+                        onQueryChange={setQuery}
+                        loading={loading || refreshing}
+                        error={error}
+                        onRefresh={refresh}
+                        onCompose={() => setComposeOpen(true)}
+                        className={cx(hasThread ? styles.listHidden : undefined)}
+                    />
 
-                <section
-                    className={cx(styles.workspaceThread, activeConversation ? undefined : styles.threadHidden)}
-                    aria-label={t('Conversation content')}
-                >
-                    {activeConversation ? (
-                        <>
-                            <ChatHeader
-                                variant="shop"
-                                title={activeConversation.partnerName}
-                                subtitle={activeConversation.partnerStatus}
-                                online={activeConversation.partnerStatus === 'Đang trực tuyến'}
-                                onBack={clearActive}
-                            />
-
-                            <MessageList
-                                messages={messageItems}
-                                loading={loading}
-                                typing={sending}
-                                typingLabel={t('Sending message')}
-                                emptyTitle={t('Start a conversation')}
-                                emptyDescription={t('Send your first message to :name.', { name: activeConversation.partnerName })}
-                            />
-
-                            {sendError ? (
-                                <div className={styles.workspaceAlert}>
-                                    <Alert tone="danger" title={t('Could not send the message')} description={sendError} onDismiss={clearSendError} />
-                                </div>
-                            ) : null}
-
-                            <ChatComposer
-                                value={draft}
-                                onChange={setDraft}
-                                onSend={handleSend}
-                                loading={sending}
-                                disabled={sending}
-                                placeholder={t('Type a message to :name...', { name: activeConversation.partnerName })}
-                            />
-                        </>
-                    ) : (
-                        <div className={styles.workspaceEmpty}>
-                            {loading ? (
-                                <>
-                                    <Skeleton className={styles.workspaceEmptySkeletonTitle} />
-                                    <Skeleton className={styles.workspaceEmptySkeletonText} />
-                                </>
-                            ) : (
-                                <>
-                                    <span className={styles.workspaceEmptyIcon}>
-                                        <Search aria-hidden="true" className={styles.headerIconSvg} />
-                                    </span>
-                                    <span className={styles.workspaceEmptyTitle}>{t('Choose a conversation')}</span>
-                                    <span className={styles.workspaceEmptyText}>
-                                        {t('Pick a shop or seller on the left, or start a new conversation for advice.')}
-                                    </span>
-                                    <Button variant="secondary" size="sm" onClick={() => setComposeOpen(true)}>
-                                        {t('Start a conversation')}
-                                    </Button>
-                                </>
-                            )}
-                        </div>
-                    )}
-                </section>
-
-                {activeConversation && order ? (
-                    <OrderContextRail order={order} onAsk={(question) => setDraft(question)} className={styles.railHidden} />
-                ) : null}
-            </div>
+                    <section className={cx(styles.workspaceThread, hasThread ? undefined : styles.threadHidden)} aria-label={t('Messages')}>
+                        {threadContent}
+                    </section>
+                </div>
+            )}
 
             <Dialog
                 open={composeOpen}

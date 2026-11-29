@@ -47,18 +47,27 @@ export function useTranslation() {
 
 export default useTranslation;
 
+let globalTranslations: Record<string, unknown> = {};
+
 /**
- * Non-hook translation helper that reads translations from the global Inertia page props.
- * Useful for class components or places where hooks can't be used.
+ * Keep the non-hook translation source in sync with the current Inertia page.
+ * Called once at boot and again on every successful Inertia visit.
+ */
+export function setGlobalTranslations(translations?: Record<string, unknown> | null): void {
+    globalTranslations = translations ?? {};
+}
+
+/**
+ * Non-hook translation helper for surfaces rendered outside the Inertia component tree
+ * (for example the global Toaster). Falls back to the boot-time page props snapshot.
  */
 export function tGlobal(key: string): string {
     try {
-        // Inertia packs page props to window.__inertia?.page?.props for non-hook access
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         const w: any = window;
         const pageProps = w.__inertia?.page?.props ?? w.__INERTIA_PAGE?.props ?? {};
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        const translations: any = pageProps?.translations ?? pageProps ?? {};
+        const translations: any = pageProps?.translations ?? (Object.keys(globalTranslations).length > 0 ? globalTranslations : {});
         if (!key) return '';
 
         // Direct flat-key lookup

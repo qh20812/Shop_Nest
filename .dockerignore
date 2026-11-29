@@ -1,16 +1,48 @@
+# Keep the build context small and never bake local secrets or dev artifacts
+# into the production image.
+
 .git
 .gitignore
+.github
+.codegraph
+.hallmark
+.phpunit.cache
+.phpunit.result.cache
+.prettierignore
+.prettierrc
+.idea
+.vscode
+.cursor
+
+# Secrets and local environment
 .env
-.env.backup
-.env.production
-node_modules
-vendor
-public/build
-public/hot
+.env.*
+!.env.example
+deploy/.env*
+docs
 storage/logs/*
 storage/framework/cache/*
 storage/framework/sessions/*
 storage/framework/views/*
-bootstrap/cache/*
-npm-debug.log
-yarn-error.log
+bootstrap/cache/*.php
+
+# Installed dependencies / build output (rebuilt inside the image)
+node_modules
+vendor
+public/build
+public/hot
+public/storage
+
+# Local tooling
+docker-compose.yml
+Dockerfile
+makefile
+Makefile
+README.md
+AGENTS.md
+DESIGN.md
+COMPONENTS.md
+*.log
+tests
+phpunit.xml
+phpunit.mysql.xml

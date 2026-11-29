@@ -14,6 +14,10 @@
 .env.backup
 .env.production
 .env.dusk.local
+/.env.prod.test
+/deploy/.env
+/deploy/.env.prod
+/deploy/.env.production
 /phpunit.dusk.xml
 /database/*.sqlite
 .phpactor.json

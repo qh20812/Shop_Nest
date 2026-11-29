@@ -1,0 +1,146 @@
+# Production stack for ShopNest on the VPS.
+# Local development keeps using docker-compose.yml — this file is deploy-only.
+#
+# Rule of the game: only `edge` publishes ports. Everything else (app, queue,
+# scheduler, reverb, db) stays on the private networks and can only be reached
+# from inside the Docker network or from 127.0.0.1.
+
+name: shopnest
+
+x-app-base: &app-base
+  image: ${APP_IMAGE:-ghcr.io/qh20812/shopnest:latest}
+  restart: unless-stopped
+  env_file:
+    - .env
+  volumes:
+    - app_storage:/var/www/storage
+  networks:
+    - edge
+    - backend
+    - egress
+  logging:
+    driver: json-file
+    options:
+      max-size: "10m"
+      max-file: "3"
+
+services:
+  edge:
+    image: nginx:1.27-alpine
+    container_name: shopnest-edge
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./deploy/nginx/edge.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./releases/current/public:/srv/public:ro
+      - app_storage:/var/www/storage:ro
+      - ./certbot/conf:/etc/letsencrypt:ro
+      - ./certbot/www:/var/www/certbot:ro
+    depends_on:
+      app:
+        condition: service_started
+    networks:
+      - edge
+    mem_limit: 64m
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  app:
+    <<: *app-base
+    container_name: shopnest-app
+    mem_limit: 384m
+    depends_on:
+      db:
+        condition: service_healthy
+
+  queue:
+    <<: *app-base
+    container_name: shopnest-queue
+    command: ["php", "artisan", "queue:work", "--sleep=1", "--tries=3", "--timeout=90", "--max-time=3600"]
+    mem_limit: 192m
+    stop_grace_period: 30s
+    depends_on:
+      app:
+        condition: service_started
+      db:
+        condition: service_healthy
+
+  scheduler:
+    <<: *app-base
+    container_name: shopnest-scheduler
+    command: ["php", "artisan", "schedule:work"]
+    mem_limit: 128m
+    depends_on:
+      app:
+        condition: service_started
+      db:
+        condition: service_healthy
+
+  reverb:
+    <<: *app-base
+    container_name: shopnest-reverb
+    command: ["php", "artisan", "reverb:start", "--host=0.0.0.0", "--port=8080"]
+    mem_limit: 160m
+    networks:
+      - backend
+      - edge
+    depends_on:
+      app:
+        condition: service_started
+
+  db:
+    image: mysql:8.0
+    container_name: shopnest-db
+    restart: unless-stopped
+    command:
+      - --default-authentication-plugin=mysql_native_password
+      - --innodb-buffer-pool-size=256M
+      - --max-connections=80
+      - --mysqlx=0
+      - --skip-name-resolve
+    environment:
+      MYSQL_DATABASE: ${DB_DATABASE}
+      MYSQL_USER: ${DB_USERNAME}
+      MYSQL_PASSWORD: ${DB_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+    volumes:
+      - db_data:/var/lib/mysql
+    # Loopback only: the database is never reachable from the internet.
+    ports:
+      - "127.0.0.1:3306:3306"
+    networks:
+      - backend
+    mem_limit: 512m
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u root -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  app_storage:
+  db_data:
+
+networks:
+  # Public entry point: only the edge container and the upstreams it proxies to.
+  edge:
+    driver: bridge
+  # Private service mesh (internal: no route to the internet, no published ports).
+  backend:
+    driver: bridge
+    internal: true
+  # Outbound-only network so the app can reach payment gateways / SMTP
+  # while the database network stays sealed.
+  egress:
+    driver: bridge

@@ -18,6 +18,9 @@ use Throwable;
  */
 class MetricsService
 {
+    // Aggregated per PHP-FPM worker and per queue container through the PDO
+    // adapter, so every request path reports into the same registry.
+
     private ?CollectorRegistry $registry = null;
 
     public function enabled(): bool

@@ -128,6 +128,21 @@ class EarningReversalTest extends TestCase
         $this->assertSame(0.0, (float) $this->walletService->forUser($seller->id)->balance);
     }
 
+    public function test_reversal_amount_is_capped_at_the_outstanding_earning(): void
+    {
+        [$seller] = $this->makeSeller(10.0);
+        $order = $this->makeOrder([['seller' => $seller, 'amount' => 1_000_000]], OrderStatus::DELIVERED, PaymentStatus::PAID);
+
+        $this->earningService->recordForOrder($order);
+        $this->earningService->reverseForOrder($order, 5_000_000, 'over_refund');
+
+        $earning = SellerEarning::where('order_id', $order->order_id)->firstOrFail();
+
+        $this->assertEqualsWithDelta(900_000, (float) $earning->reversed_amount, 0.01);
+        $this->assertSame(SellerEarning::STATUS_REVERSED, $earning->status);
+        $this->assertSame(0.0, (float) $this->walletService->forUser($seller->id)->balance);
+    }
+
     /**
      * @return array{0: User, 1: Shop}
      */

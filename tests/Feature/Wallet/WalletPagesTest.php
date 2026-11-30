@@ -2,11 +2,14 @@
 
 namespace Tests\Feature\Wallet;
 
+use App\Models\Order;
 use App\Models\Role;
+use App\Models\SellerEarning;
 use App\Models\User;
 use App\Models\Wallet;
 use App\Models\WalletTopup;
 use App\Models\WalletTransaction;
+use App\Services\WalletWithdrawalService;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia;
@@ -80,6 +83,69 @@ class WalletPagesTest extends TestCase
                 ->component('Wallet/Index')
                 ->where('layout', 'workspace')
                 ->where('workspace_home', '/seller/dashboard')
+            );
+    }
+
+    public function test_customer_wallet_page_has_no_seller_payload(): void
+    {
+        $customer = $this->makeUser('Customer');
+        $this->makeWallet($customer, 100000);
+
+        $this->actingAs($customer)
+            ->get(route('wallet.index'))
+            ->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->where('is_seller', false)
+                ->has('withdrawals', 0)
+                ->where('activeWithdrawal', null)
+                ->has('earnings', 0)
+                ->where('earningsTotals', null)
+            );
+    }
+
+    public function test_seller_wallet_page_exposes_earnings_and_withdrawals(): void
+    {
+        $seller = $this->makeUser('Seller');
+        $wallet = $this->makeWallet($seller, 500000);
+
+        $order = Order::factory()->create([
+            'customer_id' => User::factory()->create()->id,
+            'currency' => 'VND',
+        ]);
+
+        SellerEarning::create([
+            'order_id' => $order->order_id,
+            'seller_id' => $seller->id,
+            'wallet_id' => $wallet->wallet_id,
+            'gross_amount' => 500000,
+            'discount_amount' => 0,
+            'commission_rate' => 10,
+            'commission_amount' => 50000,
+            'net_amount' => 450000,
+            'reversed_amount' => 0,
+            'status' => SellerEarning::STATUS_AVAILABLE,
+        ]);
+
+        $withdrawal = app(WalletWithdrawalService::class)->create($seller, 200000, [
+            'bank_name' => 'Vietcombank',
+            'account_number' => '0123456789',
+            'account_name' => 'NGUYEN VAN A',
+        ]);
+
+        $this->actingAs($seller)
+            ->get(route('wallet.index'))
+            ->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->where('is_seller', true)
+                ->where('withdrawals.0.withdrawal_id', $withdrawal->withdrawal_id)
+                ->where('withdrawals.0.status', 'pending')
+                ->where('activeWithdrawal.code', $withdrawal->code)
+                ->where('earningsTotals.net', 450000)
+                ->where('earningsTotals.commission', 50000)
+                ->where('earningsTotals.count', 1)
+                ->has('earnings', 1)
+                ->where('earnings.0.order_number', $order->order_number)
+                ->where('withdrawalLimits.min', 50000)
             );
     }
 
@@ -259,12 +325,12 @@ class WalletPagesTest extends TestCase
         return $user;
     }
 
-    private function makeWallet(User $user): Wallet
+    private function makeWallet(User $user, float $balance = 0): Wallet
     {
         return Wallet::create([
             'user_id' => $user->id,
-            'balance' => 0,
-            'total_earned' => 0,
+            'balance' => $balance,
+            'total_earned' => $balance,
             'total_spent' => 0,
             'currency' => 'VND',
             'status' => 'active',

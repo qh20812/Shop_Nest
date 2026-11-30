@@ -2,12 +2,15 @@
 
 namespace App\Services;
 
+use App\Enums\NotificationType;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentStatus;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\SellerEarning;
+use App\Models\User;
 use App\Models\WalletTransaction;
+use App\Notifications\SellerEarningNotification;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Collection;
@@ -88,6 +91,48 @@ class SellerEarningService
                 $this->reverseEarning($earning, $reversalAmount, $reason);
             } catch (Throwable $exception) {
                 Log::error('seller_earning.reverse_failed', [
+                    'earning_id' => $earning->earning_id,
+                    'order_id' => $order->order_id,
+                    'message' => $exception->getMessage(),
+                ]);
+            }
+        }
+    }
+
+    /**
+     * Take money back for a customer refund.
+     *
+     * The refunded amount is order money, but the seller only ever received
+     * their net share, so the reversal is scaled by net/order total. Refunding
+     * a customer 40% of the order therefore reverses 40% of the seller net,
+     * not 40% of the customer's gross.
+     */
+    public function reverseForRefund(Order $order, float $customerRefundAmount): void
+    {
+        $orderTotal = (float) $order->total_amount;
+
+        if ($orderTotal <= 0 || $customerRefundAmount <= 0) {
+            return;
+        }
+
+        $ratio = min(1.0, $customerRefundAmount / $orderTotal);
+
+        $earnings = SellerEarning::query()
+            ->where('order_id', $order->order_id)
+            ->where('status', SellerEarning::STATUS_AVAILABLE)
+            ->get();
+
+        foreach ($earnings as $earning) {
+            $share = round($earning->outstandingAmount() * $ratio, 2);
+
+            if ($share <= 0) {
+                continue;
+            }
+
+            try {
+                $this->reverseEarning($earning, $share, 'partial_refund');
+            } catch (Throwable $exception) {
+                Log::error('seller_earning.refund_reverse_failed', [
                     'earning_id' => $earning->earning_id,
                     'order_id' => $order->order_id,
                     'message' => $exception->getMessage(),
@@ -238,6 +283,8 @@ class SellerEarningService
                 );
 
                 $earning->update(['wallet_transaction_id' => $transaction->transaction_id]);
+
+                $this->notifySeller($sellerId, $earning, $net);
             });
         } catch (QueryException $exception) {
             if ($this->isUniqueViolation($exception)) {
@@ -250,6 +297,40 @@ class SellerEarningService
             }
 
             throw $exception;
+        }
+    }
+
+    /**
+     * In-app row always lands; the queued mail is best effort so a mail
+     * transport failure can never roll back a wallet credit.
+     */
+    private function notifySeller(int $sellerId, SellerEarning $earning, float $net): void
+    {
+        try {
+            $seller = User::find($sellerId);
+
+            if (! $seller) {
+                return;
+            }
+
+            NotificationService::sendToUser(
+                $seller,
+                'Earnings credited',
+                'Order '.($earning->metadata['order_number'] ?? '#'.$earning->order_id)
+                    .' added '.number_format($net, 0, ',', '.').' VND to your wallet.',
+                NotificationType::SELLER_PAYMENT_RECEIVED,
+                $earning->order,
+            );
+
+            if ($seller->email) {
+                $seller->notify(new SellerEarningNotification($earning));
+            }
+        } catch (Throwable $exception) {
+            Log::warning('seller_earning.notify_failed', [
+                'earning_id' => $earning->earning_id,
+                'seller_id' => $sellerId,
+                'message' => $exception->getMessage(),
+            ]);
         }
     }
 

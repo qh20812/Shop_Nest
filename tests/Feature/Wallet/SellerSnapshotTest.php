@@ -3,12 +3,14 @@
 namespace Tests\Feature\Wallet;
 
 use App\Enums\ProductStatus;
+use App\Models\CartItem;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\ProductVariant;
 use App\Models\Role;
 use App\Models\Shop;
 use App\Models\User;
+use App\Services\CartService;
 use App\Support\SellerSnapshot;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -80,6 +82,56 @@ class SellerSnapshotTest extends TestCase
         );
 
         $this->assertEqualsWithDelta(100_000, array_sum($shares), 0.001);
+    }
+
+    public function test_discount_allocation_handles_a_single_line(): void
+    {
+        $shares = SellerSnapshot::allocateDiscount(
+            [['key' => 7, 'subtotal' => 100_000]],
+            50_000,
+            100_000,
+        );
+
+        $this->assertSame(50_000.0, $shares[7]);
+    }
+
+    public function test_discount_allocation_is_capped_at_the_subtotal(): void
+    {
+        $shares = SellerSnapshot::allocateDiscount(
+            [['key' => 1, 'subtotal' => 100_000]],
+            150_000,
+            100_000,
+        );
+
+        $this->assertSame(100_000.0, $shares[1]);
+    }
+
+    public function test_discount_allocation_is_zero_without_lines_or_discount(): void
+    {
+        $this->assertSame([], SellerSnapshot::allocateDiscount([], 50_000, 100_000));
+
+        $shares = SellerSnapshot::allocateDiscount([['key' => 1, 'subtotal' => 100_000]], 0, 100_000);
+        $this->assertSame(0.0, $shares[1]);
+    }
+
+    public function test_cart_checkout_snapshots_the_seller(): void
+    {
+        [$seller, $shop] = $this->makeSeller(8.5);
+        $variant = $this->makeVariant($seller, $shop, 200_000);
+        $customer = User::factory()->create();
+
+        CartItem::factory()
+            ->for($customer)
+            ->for($variant, 'variant')
+            ->create(['quantity' => 3]);
+
+        $order = app(CartService::class)->createOrderFromCart($customer);
+        $item = $order->items()->firstOrFail();
+
+        $this->assertSame($seller->id, (int) $item->seller_id);
+        $this->assertSame(8.5, (float) $item->commission_rate);
+        $this->assertSame(0.0, (float) $item->discount_share);
+        $this->assertSame(600_000.0, (float) $item->total_price);
     }
 
     public function test_buy_now_order_items_snapshot_the_seller(): void

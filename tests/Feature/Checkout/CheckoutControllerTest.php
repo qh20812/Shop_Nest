@@ -8,6 +8,7 @@ use App\Models\Product;
 use App\Models\ProductVariant;
 use App\Models\Promotion;
 use App\Models\PromotionCode;
+use App\Models\Shop;
 use App\Models\User;
 use App\Models\UserAddress;
 use App\Payments\Gateways\StripeGateway;
@@ -83,8 +84,14 @@ class CheckoutControllerTest extends TestCase
             'is_default' => true,
         ]);
 
+        $shop = Shop::factory()->active()->create(['commission_rate' => 9.5]);
+
         $variant = ProductVariant::factory()->create([
-            'product_id' => Product::factory()->create(['status' => 'published'])->product_id,
+            'product_id' => Product::factory()->create([
+                'status' => 'published',
+                'shop_id' => $shop->id,
+                'seller_id' => $shop->owner_id,
+            ])->product_id,
             'price' => 250_000,
             'discount_price' => null,
         ]);
@@ -154,6 +161,12 @@ class CheckoutControllerTest extends TestCase
         $this->assertSame(2, (int) $orderItem->quantity);
         $this->assertSame(250_000.0, (float) $orderItem->unit_price);
         $this->assertSame(500_000.0, (float) $orderItem->total_price);
+
+        // Seller settlement snapshot: who sold the line, at which commission,
+        // and the share of the order-level promotion discount it carries.
+        $this->assertSame($shop->owner_id, (int) $orderItem->seller_id);
+        $this->assertSame(9.5, (float) $orderItem->commission_rate);
+        $this->assertSame(50_000.0, (float) $order->items()->sum('discount_share'));
 
         $this->assertDatabaseHas('cart_items', [
             'user_id' => $user->id,

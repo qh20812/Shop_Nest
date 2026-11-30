@@ -60,6 +60,8 @@ class SellerSnapshot
             return $shares;
         }
 
+        // A discount can never be worth more than the goods it applies to.
+        $discount = min($discount, $subtotal);
         $remaining = round($discount, 2);
         $lastIndex = count($lines) - 1;
 

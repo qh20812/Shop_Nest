@@ -160,6 +160,46 @@ class WithdrawalTest extends TestCase
         $this->assertSame(1, WalletWithdrawal::where('user_id', $this->seller->id)->count());
     }
 
+    public function test_only_the_owner_can_cancel_a_withdrawal(): void
+    {
+        $withdrawal = $this->withdrawalService->create($this->seller, 200_000, $this->bankDetails());
+
+        $otherSeller = User::factory()->create();
+        $otherSeller->roles()->attach(Role::where('name->en', 'Seller')->first());
+
+        $this->expectException(InvalidArgumentException::class);
+
+        $this->withdrawalService->cancel($otherSeller, $withdrawal);
+    }
+
+    public function test_paid_withdrawal_cannot_be_cancelled(): void
+    {
+        $withdrawal = $this->withdrawalService->create($this->seller, 200_000, $this->bankDetails());
+        $this->withdrawalService->markPaid($this->makeAdmin(), $withdrawal);
+
+        $this->expectException(InvalidArgumentException::class);
+
+        $this->withdrawalService->cancel($this->seller, $withdrawal);
+    }
+
+    public function test_request_cannot_exceed_the_configured_maximum(): void
+    {
+        config(['wallet.withdrawal.max_amount' => 100_000]);
+
+        $this->expectException(InvalidArgumentException::class);
+
+        $this->withdrawalService->create($this->seller, 200_000, $this->bankDetails());
+    }
+
+    public function test_locked_wallet_cannot_request_a_withdrawal(): void
+    {
+        $this->walletService->forUser($this->seller->id)->update(['status' => 'suspended']);
+
+        $this->expectException(InvalidArgumentException::class);
+
+        $this->withdrawalService->create($this->seller, 100_000, $this->bankDetails());
+    }
+
     public function test_admin_queue_page_renders(): void
     {
         $admin = $this->makeAdmin();
@@ -168,6 +208,86 @@ class WithdrawalTest extends TestCase
             ->get(route('admin.wallet-withdrawals.index'))
             ->assertOk()
             ->assertInertia(fn (Assert $inertia) => $inertia->component('Admin/WalletWithdrawals/Index'));
+    }
+
+    public function test_admin_index_json_exposes_pending_withdrawals_and_counts(): void
+    {
+        $withdrawal = $this->withdrawalService->create($this->seller, 200_000, $this->bankDetails());
+        $admin = $this->makeAdmin();
+
+        $response = $this->actingAs($admin)->getJson(route('admin.wallet-withdrawals.index'));
+
+        $response->assertOk()->assertJson([
+            'success' => true,
+            'statusCounts' => ['pending' => 1],
+        ]);
+        $this->assertSame($withdrawal->withdrawal_id, $response->json('data.0.withdrawal_id'));
+    }
+
+    public function test_another_seller_cannot_read_a_withdrawal(): void
+    {
+        $withdrawal = $this->withdrawalService->create($this->seller, 200_000, $this->bankDetails());
+
+        $otherSeller = User::factory()->create();
+        $otherSeller->roles()->attach(Role::where('name->en', 'Seller')->first());
+
+        $this->actingAs($otherSeller)
+            ->getJson(route('wallet.withdrawals.show', $withdrawal))
+            ->assertForbidden();
+    }
+
+    public function test_admin_paid_endpoint_marks_the_request_paid(): void
+    {
+        $withdrawal = $this->withdrawalService->create($this->seller, 200_000, $this->bankDetails());
+        $admin = $this->makeAdmin();
+
+        $response = $this->actingAs($admin)->postJson(route('admin.wallet-withdrawals.paid', $withdrawal));
+
+        $response->assertOk()->assertJson(['success' => true]);
+        $this->assertSame(WalletWithdrawal::STATUS_PAID, $withdrawal->fresh()->status);
+        $this->assertSame(300_000.0, (float) $this->walletService->forUser($this->seller->id)->balance);
+    }
+
+    public function test_admin_reject_endpoint_returns_the_money_and_records_the_reason(): void
+    {
+        $withdrawal = $this->withdrawalService->create($this->seller, 200_000, $this->bankDetails());
+        $admin = $this->makeAdmin();
+
+        $response = $this->actingAs($admin)->postJson(
+            route('admin.wallet-withdrawals.reject', $withdrawal),
+            ['reason' => 'Account name mismatch']
+        );
+
+        $response->assertOk()->assertJson(['success' => true]);
+
+        $fresh = $withdrawal->fresh();
+        $this->assertSame(WalletWithdrawal::STATUS_REJECTED, $fresh->status);
+        $this->assertSame('Account name mismatch', $fresh->reject_reason);
+        $this->assertSame(500_000.0, (float) $this->walletService->forUser($this->seller->id)->balance);
+    }
+
+    public function test_paying_twice_returns_a_validation_error(): void
+    {
+        $withdrawal = $this->withdrawalService->create($this->seller, 200_000, $this->bankDetails());
+        $admin = $this->makeAdmin();
+
+        $this->actingAs($admin)
+            ->postJson(route('admin.wallet-withdrawals.paid', $withdrawal))
+            ->assertOk();
+
+        $this->actingAs($admin)
+            ->postJson(route('admin.wallet-withdrawals.paid', $withdrawal))
+            ->assertStatus(422)
+            ->assertJson(['success' => false]);
+    }
+
+    public function test_customer_cannot_access_the_admin_queue(): void
+    {
+        $customer = User::factory()->create();
+
+        $this->actingAs($customer)
+            ->get(route('admin.wallet-withdrawals.index'))
+            ->assertRedirect();
     }
 
     /**

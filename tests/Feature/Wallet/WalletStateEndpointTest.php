@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Models\Wallet;
 use App\Models\WalletTopup;
 use App\Models\WalletTransaction;
+use App\Services\WalletWithdrawalService;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -100,6 +101,42 @@ class WalletStateEndpointTest extends TestCase
             ->assertJsonPath('activeTopup', null);
 
         $this->assertSame(WalletTopup::STATUS_EXPIRED, $topup->fresh()->status);
+    }
+
+    public function test_state_exposes_the_active_withdrawal_for_sellers(): void
+    {
+        $seller = $this->makeUser('Seller');
+        $this->makeWallet($seller, 500000);
+
+        $withdrawal = app(WalletWithdrawalService::class)->create($seller, 200000, [
+            'bank_name' => 'Vietcombank',
+            'account_number' => '0123456789',
+            'account_name' => 'NGUYEN VAN A',
+        ]);
+
+        $this->actingAs($seller)
+            ->getJson(route('wallet.state'))
+            ->assertOk()
+            ->assertJsonPath('is_seller', true)
+            ->assertJsonPath('wallet.balance', 300000)
+            ->assertJsonPath('activeWithdrawal.withdrawal_id', $withdrawal->withdrawal_id)
+            ->assertJsonPath('activeWithdrawal.status', 'pending')
+            ->assertJsonPath('withdrawals.0.code', $withdrawal->code);
+    }
+
+    public function test_state_hides_seller_payload_from_customers(): void
+    {
+        $customer = $this->makeUser('Customer');
+        $this->makeWallet($customer, 500000);
+
+        $this->actingAs($customer)
+            ->getJson(route('wallet.state'))
+            ->assertOk()
+            ->assertJsonPath('is_seller', false)
+            ->assertJsonPath('activeWithdrawal', null)
+            ->assertJsonPath('earningsTotals', null)
+            ->assertJsonCount(0, 'withdrawals')
+            ->assertJsonCount(0, 'earnings');
     }
 
     public function test_admin_json_includes_counts_filters_and_server_time(): void

@@ -17,6 +17,7 @@ use App\Models\WalletTransaction;
 use App\Services\SellerEarningService;
 use App\Services\WalletService;
 use Database\Seeders\RoleSeeder;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -159,6 +160,93 @@ class SellerEarningTest extends TestCase
         $order->update(['status' => OrderStatus::DELIVERED]);
 
         $this->assertSame(450_000.0, (float) $this->walletService->forUser($seller->id)->balance);
+    }
+
+    public function test_suspended_wallet_is_skipped(): void
+    {
+        [$seller] = $this->makeSeller(10.0);
+        $order = $this->makeOrder([$this->line($seller, 1_000_000)], OrderStatus::DELIVERED, PaymentStatus::PAID);
+
+        $this->walletService->forUser($seller->id)->update(['status' => 'suspended']);
+
+        $this->earningService->recordForOrder($order);
+
+        $this->assertSame(0, SellerEarning::where('order_id', $order->order_id)->count());
+        $this->assertSame(0.0, (float) $this->walletService->forUser($seller->id)->balance);
+    }
+
+    public function test_full_commission_creates_a_zero_earning_row_without_crediting(): void
+    {
+        [$seller] = $this->makeSeller(100.0);
+        $order = $this->makeOrder([$this->line($seller, 1_000_000)], OrderStatus::DELIVERED, PaymentStatus::PAID);
+
+        $this->earningService->recordForOrder($order);
+
+        $earning = SellerEarning::where('order_id', $order->order_id)->firstOrFail();
+
+        $this->assertSame(0.0, (float) $earning->net_amount);
+        $this->assertNull($earning->wallet_transaction_id);
+        $this->assertSame(0.0, (float) $this->walletService->forUser($seller->id)->balance);
+        $this->assertSame(
+            0,
+            WalletTransaction::where('type', WalletTransaction::TYPE_EARNING)->count()
+        );
+    }
+
+    public function test_items_without_a_seller_are_ignored(): void
+    {
+        [$seller] = $this->makeSeller(10.0);
+        $order = $this->makeOrder([$this->line($seller, 1_000_000)], OrderStatus::DELIVERED, PaymentStatus::PAID);
+
+        $order->items()->update(['seller_id' => null]);
+
+        $this->earningService->recordForOrder($order->fresh());
+
+        $this->assertSame(0, SellerEarning::where('order_id', $order->order_id)->count());
+        $this->assertSame(0.0, (float) $this->walletService->forUser($seller->id)->balance);
+    }
+
+    public function test_null_commission_rate_falls_back_to_the_marketplace_default(): void
+    {
+        config(['marketplace.default_commission_rate' => 12.5]);
+
+        [$seller] = $this->makeSeller(10.0);
+        $order = $this->makeOrder([$this->line($seller, 1_000_000)], OrderStatus::DELIVERED, PaymentStatus::PAID);
+
+        $order->items()->update(['commission_rate' => null]);
+
+        $this->earningService->recordForOrder($order->fresh());
+
+        $earning = SellerEarning::where('order_id', $order->order_id)->firstOrFail();
+
+        $this->assertSame(12.5, (float) $earning->commission_rate);
+        $this->assertSame(125_000.0, (float) $earning->commission_amount);
+        $this->assertSame(875_000.0, (float) $earning->net_amount);
+    }
+
+    public function test_seller_earnings_table_rejects_duplicate_rows(): void
+    {
+        [$seller] = $this->makeSeller(10.0);
+        $order = $this->makeOrder([$this->line($seller, 1_000_000)], OrderStatus::DELIVERED, PaymentStatus::PAID);
+
+        $this->earningService->recordForOrder($order);
+
+        $existing = SellerEarning::where('order_id', $order->order_id)->firstOrFail();
+
+        $this->expectException(QueryException::class);
+
+        SellerEarning::create([
+            'order_id' => $order->order_id,
+            'seller_id' => $seller->id,
+            'wallet_id' => $existing->wallet_id,
+            'gross_amount' => 1_000_000,
+            'discount_amount' => 0,
+            'commission_rate' => 10,
+            'commission_amount' => 100_000,
+            'net_amount' => 900_000,
+            'reversed_amount' => 0,
+            'status' => SellerEarning::STATUS_AVAILABLE,
+        ]);
     }
 
     /**

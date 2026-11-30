@@ -142,8 +142,9 @@ class RefundService
                 // flips to refunded.
                 $order->update(['payment_status' => PaymentStatus::REFUNDED]);
             } else {
-                // Partial refund: sellers keep the rest of their share.
-                $this->sellerEarningService->reverseForOrder($order, $amount, 'partial_refund');
+                // Partial refund: sellers keep the rest of their share, scaled
+                // by how much of the order the customer got back.
+                $this->sellerEarningService->reverseForRefund($order, $amount);
             }
         });
     }

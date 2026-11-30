@@ -6,10 +6,18 @@ use App\Enums\PaymentStatus;
 use App\Models\Order;
 use App\Models\Transaction;
 use App\Models\User;
+use App\Models\WalletTransaction;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Throwable;
 
 class RefundService
 {
+    public function __construct(
+        private SellerEarningService $sellerEarningService,
+        private WalletService $walletService,
+    ) {}
+
     public function paidAmount(Order $order): float
     {
         return (float) $order->transactions()
@@ -53,7 +61,13 @@ class RefundService
             ->latest('id')
             ->first();
 
-        $gateway = $payment?->gateway === 'stripe' ? 'stripe' : 'cod';
+        $gateway = $payment?->gateway;
+
+        if ($gateway === 'wallet') {
+            return $this->refundToWallet($order, $amount, $reason, $admin);
+        }
+
+        $gateway = $gateway === 'stripe' ? 'stripe' : 'cod';
 
         if ($gateway === 'stripe') {
             $result = PaymentService::make('stripe')->refund($order, $amount, $reason);
@@ -114,7 +128,78 @@ class RefundService
         ];
     }
 
-    private function record(Order $order, float $amount, string $reason, User $admin, string $gateway, ?string $refundId): void
+    /**
+     * Refund straight back into the customer's prepaid wallet.
+     *
+     * Used for wallet-paid orders, including a customer cancelling a paid
+     * order, so nobody has to record a manual bank transfer.
+     *
+     * @return array{status: string, amount: float, refunded_total: float, message: string}
+     */
+    public function refundToWallet(Order $order, float $amount, string $reason, ?User $actor = null): array
+    {
+        $available = $this->available($order);
+
+        if ($amount <= 0 || $amount > $available + 0.001) {
+            return [
+                'status' => 'failed',
+                'amount' => 0,
+                'refunded_total' => $this->refundedAmount($order),
+                'message' => 'Số tiền hoàn không hợp lệ.',
+            ];
+        }
+
+        $wallet = $this->walletService->forUser((int) $order->customer_id);
+
+        if (! $wallet->isActive()) {
+            return [
+                'status' => 'manual_required',
+                'amount' => $amount,
+                'refunded_total' => $this->refundedAmount($order),
+                'message' => 'Ví của khách đang bị khoá; cần hoàn tiền thủ công.',
+            ];
+        }
+
+        try {
+            DB::transaction(function () use ($order, $amount, $reason, $actor, $wallet) {
+                $this->record($order, $amount, $reason, $actor, 'wallet', null);
+
+                $this->walletService->credit(
+                    $wallet->wallet_id,
+                    $amount,
+                    WalletTransaction::TYPE_REFUND,
+                    'Refund for order '.$order->order_number,
+                    'order',
+                    $order->order_id,
+                    false,
+                    false,
+                    false,
+                );
+            });
+        } catch (Throwable $exception) {
+            Log::error('refund.wallet_failed', [
+                'order_id' => $order->order_id,
+                'amount' => $amount,
+                'error' => $exception->getMessage(),
+            ]);
+
+            return [
+                'status' => 'failed',
+                'amount' => 0,
+                'refunded_total' => $this->refundedAmount($order),
+                'message' => 'Không thể hoàn tiền vào ví: '.$exception->getMessage(),
+            ];
+        }
+
+        return [
+            'status' => 'refunded',
+            'amount' => $amount,
+            'refunded_total' => $this->refundedAmount($order),
+            'message' => 'Đã hoàn tiền vào ví ShopNest.',
+        ];
+    }
+
+    private function record(Order $order, float $amount, string $reason, ?User $admin, string $gateway, ?string $refundId): void
     {
         DB::transaction(function () use ($order, $amount, $reason, $admin, $gateway, $refundId) {
             Transaction::create([
@@ -127,8 +212,8 @@ class RefundService
                 'status' => 'completed',
                 'raw_payload' => [
                     'reason' => $reason,
-                    'processed_by' => $admin->id,
-                    'mode' => $gateway === 'stripe' ? 'stripe' : 'manual',
+                    'processed_by' => $admin?->id,
+                    'mode' => $gateway === 'stripe' || $gateway === 'wallet' ? $gateway : 'manual',
                 ],
             ]);
 
@@ -136,7 +221,13 @@ class RefundService
             $refunded = $this->refundedAmount($order);
 
             if ($refunded + 0.001 >= $paid) {
+                // The observer reverses the full seller earning when the order
+                // flips to refunded.
                 $order->update(['payment_status' => PaymentStatus::REFUNDED]);
+            } else {
+                // Partial refund: sellers keep the rest of their share, scaled
+                // by how much of the order the customer got back.
+                $this->sellerEarningService->reverseForRefund($order, $amount);
             }
         });
     }

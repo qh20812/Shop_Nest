@@ -18,7 +18,10 @@ use App\Services\CheckoutPromotionService;
 use App\Services\InventoryService;
 use App\Services\PaymentService;
 use App\Services\PromotionUsageService;
+use App\Services\WalletPaymentService;
+use App\Services\WalletService;
 use App\Support\Localization;
+use App\Support\SellerSnapshot;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -36,6 +39,8 @@ class CheckoutController extends Controller
         private PromotionUsageService $promotionUsageService,
         private InventoryService $inventoryService,
         private CheckoutPromotionService $checkoutPromotion,
+        private WalletService $walletService,
+        private WalletPaymentService $walletPaymentService,
     ) {}
 
     /**
@@ -69,6 +74,7 @@ class CheckoutController extends Controller
                 'addresses' => $addressPayload,
                 'promotion' => null,
                 'paymentMethods' => PaymentService::list(),
+                'wallet' => $this->walletPayload($user),
                 'promotionOptions' => [],
                 'promotionIneligible' => [],
             ]);
@@ -93,6 +99,7 @@ class CheckoutController extends Controller
                 'addresses' => $addressPayload,
                 'promotion' => null,
                 'paymentMethods' => PaymentService::list(),
+                'wallet' => $this->walletPayload($user),
                 'promotionOptions' => [],
                 'promotionIneligible' => [],
             ]);
@@ -190,7 +197,22 @@ class CheckoutController extends Controller
             'promotionOptions' => $options['eligible'],
             'promotionIneligible' => $options['ineligible'],
             'paymentMethods' => PaymentService::list(),
+            'wallet' => $this->walletPayload($user),
         ]);
+    }
+
+    /**
+     * @return array{balance: float, status: string, currency: string}
+     */
+    private function walletPayload(User $user): array
+    {
+        $wallet = $this->walletService->forUser($user->id);
+
+        return [
+            'balance' => (float) $wallet->balance,
+            'status' => $wallet->status,
+            'currency' => $wallet->currency,
+        ];
     }
 
     /**
@@ -206,7 +228,7 @@ class CheckoutController extends Controller
         $locale = app()->getLocale();
 
         $data = $request->validate([
-            'provider' => ['required', 'string', Rule::in(['stripe', 'cod'])],
+            'provider' => ['required', 'string', Rule::in(['stripe', 'cod', 'wallet'])],
             'address_id' => ['required', 'integer', 'exists:user_addresses,id'],
             'notes' => ['nullable', 'string', 'max:500'],
         ]);
@@ -275,6 +297,18 @@ class CheckoutController extends Controller
             : 0.0;
         $totalAmount = max(0, $subtotal + $shippingFee - $discountAmount);
 
+        $discountShares = SellerSnapshot::allocateDiscount(
+            $cartItems->map(fn (CartItem $item) => [
+                'key' => $item->cart_item_id,
+                'subtotal' => $item->quantity * Localization::resolveNumber(
+                    $item->variant->discount_price ?? $item->variant->price,
+                    $locale
+                ),
+            ])->values()->all(),
+            (float) $discountAmount,
+            (float) $subtotal,
+        );
+
         DB::beginTransaction();
 
         try {
@@ -289,7 +323,11 @@ class CheckoutController extends Controller
                 'exchange_rate' => 1,
                 'total_amount_base' => $totalAmount,
                 'status' => OrderStatus::PENDING_CONFIRMATION,
-                'payment_method' => $data['provider'] === 'cod' ? 1 : 3,
+                'payment_method' => match ($data['provider']) {
+                    'cod' => 1,
+                    'wallet' => 4,
+                    default => 3,
+                },
                 'payment_status' => PaymentStatus::UNPAID,
                 'shipping_address_id' => $address->id,
                 'notes' => isset($data['notes']) ? trim($data['notes']) : null,
@@ -299,8 +337,12 @@ class CheckoutController extends Controller
                 $variant = $cartItem->variant;
                 $unitPrice = Localization::resolveNumber($variant->discount_price ?? $variant->price, $locale);
                 $lineTotal = $unitPrice * $cartItem->quantity;
+                $snapshot = SellerSnapshot::forVariant($variant);
 
                 $order->items()->create([
+                    'seller_id' => $snapshot['seller_id'],
+                    'commission_rate' => $snapshot['commission_rate'],
+                    'discount_share' => $discountShares[$cartItem->cart_item_id] ?? 0,
                     'variant_id' => $variant->getKey(),
                     'quantity' => $cartItem->quantity,
                     'unit_price' => $unitPrice,
@@ -344,6 +386,44 @@ class CheckoutController extends Controller
                 'success' => false,
                 'message' => 'Failed to create order. Please try again.',
             ], 500);
+        }
+
+        if ($data['provider'] === 'wallet') {
+            try {
+                $this->walletPaymentService->pay($order, $user);
+            } catch (InvalidArgumentException $exception) {
+                $order->update([
+                    'status' => OrderStatus::CANCELLED,
+                    'payment_status' => PaymentStatus::FAILED,
+                ]);
+                $this->inventoryService->handleOrderRelease($order);
+
+                return response()->json([
+                    'success' => false,
+                    'message' => $exception->getMessage(),
+                ], 422);
+            }
+
+            try {
+                $this->cartService->removePromotion($user, false);
+                session()->forget('applied_promotion');
+                CartItem::where('user_id', $user->id)->delete();
+            } catch (\Throwable $exception) {
+                // The order is already paid; a cart cleanup failure must not
+                // turn a successful payment into an error response.
+                Log::warning('checkout.store.wallet_cleanup_failed', [
+                    'user_id' => $user->id,
+                    'order_id' => $order->order_id,
+                    'error' => $exception->getMessage(),
+                ]);
+            }
+
+            return response()->json([
+                'success' => true,
+                'order_id' => $order->order_id,
+                'redirect_url' => route('user.orders.show', $order->order_id),
+                'message' => __('Payment completed with your wallet.'),
+            ]);
         }
 
         if ($data['provider'] === 'cod') {

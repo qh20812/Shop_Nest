@@ -142,6 +142,7 @@ return [
             'cod' => 'Cash on delivery',
             'stripe' => 'Card (Stripe)',
             'wallet' => 'ShopNest wallet',
+            '4' => 'ShopNest wallet',
         ],
         'statuses' => [
             'pending_confirmation' => 'Pending confirmation',

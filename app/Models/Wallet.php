@@ -49,4 +49,16 @@ class Wallet extends Model
     {
         return $this->status === 'active';
     }
+
+    public function withdrawals(): HasMany
+    {
+        return $this->hasMany(WalletWithdrawal::class, 'wallet_id', 'wallet_id')
+            ->orderByDesc('created_at');
+    }
+
+    public function earnings(): HasMany
+    {
+        return $this->hasMany(SellerEarning::class, 'wallet_id', 'wallet_id')
+            ->orderByDesc('created_at');
+    }
 }

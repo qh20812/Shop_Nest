@@ -1,6 +1,6 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import axios from 'axios';
-import { Banknote, CreditCard, MapPin, Plus, ShieldCheck, Truck } from 'lucide-react';
+import { Banknote, CreditCard, MapPin, Plus, ShieldCheck, Truck, Wallet } from 'lucide-react';
 import * as React from 'react';
 
 import CheckoutAddressForm, { type NewAddress } from '@/components/commerce/CheckoutAddressForm';
@@ -115,6 +115,7 @@ interface PageProps {
     total?: number;
     addresses?: Address[];
     paymentMethods?: PaymentMethod[];
+    wallet?: { balance: number; status: string; currency?: string };
     promotion?: AppliedPromotion | null;
     promotionOptions?: PromotionOption[];
     promotionIneligible?: PromotionOption[];
@@ -428,8 +429,10 @@ export default function Checkout() {
 
             const response = await axios.post(endpoint, payload);
 
-            if (response.data?.success && response.data?.payment_url) {
-                window.location.href = response.data.payment_url;
+            const redirectTarget = response.data?.payment_url ?? response.data?.redirect_url;
+
+            if (response.data?.success && redirectTarget) {
+                window.location.href = redirectTarget;
                 return;
             }
 
@@ -560,18 +563,31 @@ export default function Checkout() {
                                 </Heading>
                             </div>
                             <div className={styles.addressList}>
-                                {availablePaymentMethods.map((method) => (
-                                    <PaymentOption
-                                        key={method.id}
-                                        value={method.id}
-                                        selected={selectedPayment === method.id}
-                                        onChange={setSelectedPayment}
-                                        title={method.name}
-                                        description={method.description}
-                                        icon={method.id === 'stripe' ? CreditCard : Banknote}
-                                        marks={method.id === 'stripe' ? ['visa', 'mastercard', 'jcb', 'stripe'] : ['cod']}
-                                    />
-                                ))}
+                                {availablePaymentMethods.map((method) => {
+                                    const isWallet = method.id === 'wallet';
+                                    const walletBalance = pageProps.wallet?.balance ?? 0;
+                                    const walletUsable = pageProps.wallet?.status === 'active' && walletBalance >= finalTotal;
+
+                                    return (
+                                        <PaymentOption
+                                            key={method.id}
+                                            value={method.id}
+                                            selected={selectedPayment === method.id}
+                                            onChange={setSelectedPayment}
+                                            title={method.name}
+                                            description={isWallet ? t('Balance: :amount', { amount: money(walletBalance) }) : method.description}
+                                            icon={method.id === 'stripe' ? CreditCard : isWallet ? Wallet : Banknote}
+                                            marks={method.id === 'stripe' ? ['visa', 'mastercard', 'jcb', 'stripe'] : isWallet ? ['wallet'] : ['cod']}
+                                            disabled={isWallet && !walletUsable}
+                                        >
+                                            {isWallet && !walletUsable && (
+                                                <span className={styles.walletHint}>
+                                                    <Link href="/wallet#nap-tien">{t('Top up wallet')}</Link>
+                                                </span>
+                                            )}
+                                        </PaymentOption>
+                                    );
+                                })}
                             </div>
                             <div className={styles.secureNote}>
                                 <ShieldCheck aria-hidden="true" className={styles.secureIcon} />

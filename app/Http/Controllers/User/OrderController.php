@@ -11,6 +11,7 @@ use App\Models\Order;
 use App\Models\OrderReview;
 use App\Services\CartService;
 use App\Services\OrderStatusService;
+use App\Services\RefundService;
 use App\Services\ShipmentService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -187,13 +188,23 @@ class OrderController extends Controller
         ]);
 
         if ($order->payment_status === PaymentStatus::PAID) {
-            $order->transactions()->create([
-                'type' => 'refund',
-                'amount' => $order->total_amount,
-                'currency' => $order->currency ?? 'VND',
-                'gateway' => $order->payment_method === 1 ? 'cod' : 'stripe',
-                'status' => 'pending',
-            ]);
+            if ((int) $order->payment_method === 4) {
+                // Wallet orders are refunded straight back to the wallet.
+                app(RefundService::class)->refundToWallet(
+                    $order,
+                    (float) $order->total_amount,
+                    'Khách tự huỷ đơn hàng',
+                    $request->user(),
+                );
+            } else {
+                $order->transactions()->create([
+                    'type' => 'refund',
+                    'amount' => $order->total_amount,
+                    'currency' => $order->currency ?? 'VND',
+                    'gateway' => $order->payment_method === 1 ? 'cod' : 'stripe',
+                    'status' => 'pending',
+                ]);
+            }
         }
 
         return redirect()->route('user.orders.show', $order->order_id);

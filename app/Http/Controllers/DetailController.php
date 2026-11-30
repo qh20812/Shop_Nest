@@ -20,7 +20,10 @@ use App\Services\CheckoutPromotionService;
 use App\Services\InventoryService;
 use App\Services\PaymentService;
 use App\Services\PromotionUsageService;
+use App\Services\WalletPaymentService;
+use App\Services\WalletService;
 use App\Support\Localization;
+use App\Support\SellerSnapshot;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Http\Request;
@@ -40,6 +43,8 @@ class DetailController extends Controller
         private InventoryService $inventoryService,
         private CheckoutPromotionService $checkoutPromotion,
         private PromotionUsageService $promotionUsageService,
+        private WalletService $walletService,
+        private WalletPaymentService $walletPaymentService,
     ) {}
 
     public function show(Request $request, int $productId): Response
@@ -247,7 +252,12 @@ class DetailController extends Controller
                     'notes' => 'Mua ngay từ trang chi tiết sản phẩm',
                 ]);
 
+                $snapshot = SellerSnapshot::forVariant($variant);
+
                 $order->items()->create([
+                    'seller_id' => $snapshot['seller_id'],
+                    'commission_rate' => $snapshot['commission_rate'],
+                    'discount_share' => 0,
                     'variant_id' => $variant->variant_id,
                     'quantity' => $data['quantity'],
                     'unit_price' => $unitPrice,
@@ -654,6 +664,7 @@ class DetailController extends Controller
 
         $discountAmount = $appliedPromotion['discount'] ?? 0.0;
         $totalAmount = max(0, $subtotal + $shippingFee - $discountAmount);
+        $wallet = $this->walletService->forUser($user->id);
 
         return Inertia::render('Customer/Checkout', [
             'order' => $order,
@@ -683,6 +694,10 @@ class DetailController extends Controller
             ],
             'addresses' => $this->buildAddressPayload($user),
             'paymentMethods' => PaymentService::list(),
+            'wallet' => [
+                'balance' => (float) $wallet->balance,
+                'status' => $wallet->status,
+            ],
             'promotion' => $appliedPromotion,
             'promotionOptions' => $options['eligible'],
             'promotionIneligible' => $options['ineligible'],
@@ -754,7 +769,7 @@ class DetailController extends Controller
 
         // Validate request
         $data = $request->validate([
-            'provider' => ['required', 'string', 'in:stripe,cod'],
+            'provider' => ['required', 'string', 'in:stripe,cod,wallet'],
             'address_id' => ['required', 'integer', 'exists:user_addresses,id'],
         ]);
 
@@ -772,11 +787,66 @@ class DetailController extends Controller
             ->where('user_id', $user->id)
             ->firstOrFail();
 
-        // Keep the order's payment method in sync with the selected provider (1 = COD, 3 = online).
+        // Keep the order's payment method in sync with the selected provider (1 = COD, 3 = online, 4 = wallet).
         $order->update([
-            'payment_method' => $data['provider'] === 'cod' ? 1 : 3,
+            'payment_method' => match ($data['provider']) {
+                'cod' => 1,
+                'wallet' => 4,
+                default => 3,
+            },
             'shipping_address_id' => $address->id,
         ]);
+
+        if ($data['provider'] === 'wallet') {
+            try {
+                $this->walletPaymentService->pay($order, $user);
+            } catch (InvalidArgumentException $exception) {
+                $order->update([
+                    'status' => OrderStatus::CANCELLED,
+                    'payment_status' => PaymentStatus::FAILED,
+                ]);
+                $this->inventoryService->handleOrderRelease($order);
+
+                return response()->json([
+                    'success' => false,
+                    'message' => $exception->getMessage(),
+                ], 422);
+            } catch (\Throwable $exception) {
+                Log::error('DetailController@processBuyNowCheckout wallet_failed', [
+                    'order_id' => $orderId,
+                    'user_id' => $user->id,
+                    'error' => $exception->getMessage(),
+                ]);
+
+                $order->update([
+                    'status' => OrderStatus::CANCELLED,
+                    'payment_status' => PaymentStatus::FAILED,
+                ]);
+                $this->inventoryService->handleOrderRelease($order);
+
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Không thể xử lý thanh toán. Vui lòng thử lại.',
+                ], 500);
+            }
+
+            // Payment already succeeded; a promotion bookkeeping failure must
+            // never cancel a paid order.
+            try {
+                $this->promotionUsageService->recordForOrder($order);
+            } catch (\Throwable $exception) {
+                Log::warning('DetailController@processBuyNowCheckout promotion_usage_failed', [
+                    'order_id' => $orderId,
+                    'error' => $exception->getMessage(),
+                ]);
+            }
+
+            return response()->json([
+                'success' => true,
+                'redirect_url' => route('user.orders.show', $order->order_id),
+                'message' => __('Payment completed with your wallet.'),
+            ]);
+        }
 
         try {
             if ($data['provider'] === 'cod') {

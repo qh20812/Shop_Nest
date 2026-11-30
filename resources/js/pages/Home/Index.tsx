@@ -2,7 +2,6 @@ import { Head, router, usePage } from '@inertiajs/react';
 import { Lock, RotateCcw, ShieldCheck, Truck } from 'lucide-react';
 
 import { StorefrontLayout } from '@/components/layout/StorefrontLayout';
-import { BrandSpotlight } from '@/components/storefront/BrandSpotlight';
 import { CategoryShelf, type CategoryItem } from '@/components/storefront/CategoryShelf';
 import { EditorialPillars } from '@/components/storefront/EditorialPillars';
 import { FlashSaleModule } from '@/components/storefront/FlashSaleModule';
@@ -281,8 +280,6 @@ export default function Index() {
                 emptyTitle={t('No suggestions yet')}
                 emptyDescription={t('Add your favourite categories and brands in your account for better suggestions.')}
             />
-
-            <BrandSpotlight />
 
             <EditorialPillars
                 pillars={pillars.map((pillar) => ({

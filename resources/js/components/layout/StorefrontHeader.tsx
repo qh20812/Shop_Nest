@@ -15,7 +15,6 @@ import {
     ShoppingBag,
     Store,
     Tag,
-    Truck,
     User,
 } from 'lucide-react';
 import * as React from 'react';
@@ -62,8 +61,6 @@ type StorefrontHeaderProps = {
 const navItems = [
     { labelKey: 'Categories', href: '/danh-muc', icon: Store },
     { labelKey: 'Promotions', href: '/promotion', icon: Tag },
-    { labelKey: 'Vietnamese shops', href: '/#shop-viet', icon: Truck },
-    { labelKey: 'Orders', href: '/user/orders', icon: Package },
 ];
 
 const accountItems = (t: (key: string) => string, unreadCount: number, chatUnreadCount: number): DropdownMenuItemConfig[] => [

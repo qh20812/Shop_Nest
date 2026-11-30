@@ -125,6 +125,20 @@
     color: var(--sn-color-success);
 }
 
+.walletHint {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--sn-space-1);
+    margin-top: var(--sn-space-2);
+    font-size: var(--sn-text-sm);
+}
+
+.walletHint a {
+    color: var(--sn-color-accent-text);
+    font-weight: var(--sn-weight-semibold);
+    text-decoration: underline;
+}
+
 .checkoutMain :focus-visible,
 .checkoutAside :focus-visible {
     outline: 2px solid var(--sn-color-focus);

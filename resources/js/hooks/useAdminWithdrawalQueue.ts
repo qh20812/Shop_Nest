@@ -61,9 +61,7 @@ export function useAdminWithdrawalQueue(initial: AdminWithdrawalQueueState) {
             },
         });
 
-        const fresh = data.data
-            .filter((withdrawal) => !knownIds.current.has(withdrawal.withdrawal_id))
-            .map((withdrawal) => withdrawal.withdrawal_id);
+        const fresh = data.data.filter((withdrawal) => !knownIds.current.has(withdrawal.withdrawal_id)).map((withdrawal) => withdrawal.withdrawal_id);
         data.data.forEach((withdrawal) => knownIds.current.add(withdrawal.withdrawal_id));
 
         setWithdrawals((previous) => ({
@@ -108,9 +106,7 @@ export function useAdminWithdrawalQueue(initial: AdminWithdrawalQueueState) {
                 if (exists) {
                     return {
                         ...previous,
-                        data: previous.data.map((withdrawal) =>
-                            withdrawal.withdrawal_id === reviewed.withdrawal_id ? reviewed : withdrawal,
-                        ),
+                        data: previous.data.map((withdrawal) => (withdrawal.withdrawal_id === reviewed.withdrawal_id ? reviewed : withdrawal)),
                     };
                 }
 

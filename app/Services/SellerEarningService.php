@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentStatus;
 use App\Models\Order;
+use App\Models\OrderItem;
 use App\Models\SellerEarning;
 use App\Models\WalletTransaction;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
@@ -149,7 +150,7 @@ class SellerEarningService
     }
 
     /**
-     * @param  Collection<int, \App\Models\OrderItem>  $items
+     * @param  Collection<int, OrderItem>  $items
      */
     private function recordSellerEarning(Order $order, int $sellerId, Collection $items): void
     {

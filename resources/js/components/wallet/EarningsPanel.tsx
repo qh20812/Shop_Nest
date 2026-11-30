@@ -42,16 +42,7 @@ function readError(error: unknown, fallback: string): string {
     return fallback;
 }
 
-export function EarningsPanel({
-    balance,
-    walletActive,
-    earnings,
-    totals,
-    withdrawals,
-    activeWithdrawal,
-    limits,
-    onChanged,
-}: EarningsPanelProps) {
+export function EarningsPanel({ balance, walletActive, earnings, totals, withdrawals, activeWithdrawal, limits, onChanged }: EarningsPanelProps) {
     const { t } = useTranslation();
     const [amountDigits, setAmountDigits] = useState('');
     const [bankName, setBankName] = useState('');
@@ -207,11 +198,7 @@ export function EarningsPanel({
                 <form className={styles.slipForm} onSubmit={handleWithdraw}>
                     <p className={styles.slipNote}>{t('Withdrawals are paid by bank transfer after an admin review.')}</p>
 
-                    <FormField
-                        label={t('Amount')}
-                        htmlFor="wallet-withdrawal-amount"
-                        hint={t('Available: :amount', { amount: formatVnd(balance) })}
-                    >
+                    <FormField label={t('Amount')} htmlFor="wallet-withdrawal-amount" hint={t('Available: :amount', { amount: formatVnd(balance) })}>
                         <Input
                             id="wallet-withdrawal-amount"
                             type="text"
@@ -272,9 +259,7 @@ export function EarningsPanel({
                             <li key={withdrawal.withdrawal_id} className={styles.recentItem}>
                                 <div className={styles.recentTop}>
                                     <span className={styles.recentCode}>{withdrawal.code}</span>
-                                    <Badge tone={withdrawalStatusTones[withdrawal.status]}>
-                                        {t(withdrawalStatusKeys[withdrawal.status])}
-                                    </Badge>
+                                    <Badge tone={withdrawalStatusTones[withdrawal.status]}>{t(withdrawalStatusKeys[withdrawal.status])}</Badge>
                                 </div>
                                 <span className={styles.recentMeta}>{formatVnd(withdrawal.amount)}</span>
                                 <span className={styles.recentMeta}>

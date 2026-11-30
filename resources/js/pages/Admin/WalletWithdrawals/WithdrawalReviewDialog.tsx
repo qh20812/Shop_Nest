@@ -1,4 +1,6 @@
 import axios from 'axios';
+import { useState } from 'react';
+
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -135,16 +137,12 @@ export function WithdrawalReviewDialog({ withdrawal, onClose, onSuccess }: Withd
                         <div className={styles.dialogRow}>
                             <dt className={styles.dialogLabel}>{t('Requested at')}</dt>
                             <dd className={styles.dialogValue}>
-                                {withdrawal.requested_at
-                                    ? `${formatDate(withdrawal.requested_at)} ${formatTime(withdrawal.requested_at)}`
-                                    : '-'}
+                                {withdrawal.requested_at ? `${formatDate(withdrawal.requested_at)} ${formatTime(withdrawal.requested_at)}` : '-'}
                             </dd>
                         </div>
                         <div className={styles.dialogRow}>
                             <dt className={styles.dialogLabel}>{t('Current balance')}</dt>
-                            <dd className={styles.dialogValue}>
-                                {withdrawal.wallet_balance !== null ? formatVnd(withdrawal.wallet_balance) : '-'}
-                            </dd>
+                            <dd className={styles.dialogValue}>{withdrawal.wallet_balance !== null ? formatVnd(withdrawal.wallet_balance) : '-'}</dd>
                         </div>
                     </dl>
 

@@ -10,6 +10,7 @@ use App\Services\WalletService;
 use App\Services\WalletWithdrawalService;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Inertia\Testing\AssertableInertia as Assert;
 use InvalidArgumentException;
 use Tests\TestCase;
 
@@ -157,6 +158,16 @@ class WithdrawalTest extends TestCase
 
         $response->assertCreated()->assertJson(['success' => true]);
         $this->assertSame(1, WalletWithdrawal::where('user_id', $this->seller->id)->count());
+    }
+
+    public function test_admin_queue_page_renders(): void
+    {
+        $admin = $this->makeAdmin();
+
+        $this->actingAs($admin)
+            ->get(route('admin.wallet-withdrawals.index'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $inertia) => $inertia->component('Admin/WalletWithdrawals/Index'));
     }
 
     /**

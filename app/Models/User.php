@@ -394,7 +394,7 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
             return null;
         }
 
-        $roleName = $role->name['en'] ?? null;
+        $roleName = $role->getTranslation('name', 'en');
 
         return $roleName ? strtolower($roleName) : null;
     }

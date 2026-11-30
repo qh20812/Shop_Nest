@@ -1,12 +1,13 @@
 import { Progress } from '@/components/ui/progress';
 import { cx } from '@/lib/cx';
+import { useTranslation } from '@/lib/i18n';
 
 type PasswordStrengthProps = {
     value: string;
     className?: string;
 };
 
-const labels = ['Rất yếu', 'Yếu', 'Trung bình', 'Mạnh'] as const;
+const labelKeys = ['Very weak', 'Weak', 'Medium', 'Strong'] as const;
 
 function scorePassword(value: string): number {
     if (!value) {
@@ -24,17 +25,19 @@ function scorePassword(value: string): number {
 }
 
 export function PasswordStrength({ value, className }: PasswordStrengthProps) {
+    const { t } = useTranslation();
+
     if (!value) {
         return null;
     }
 
     const score = scorePassword(value);
-    const label = labels[Math.max(0, score - 1)];
+    const label = t(labelKeys[Math.max(0, score - 1)]);
     const tone = score <= 1 ? 'danger' : score === 2 ? 'warning' : 'success';
 
     return (
         <div className={cx(className)} aria-live="polite">
-            <Progress value={score} max={4} tone={tone} label={`Độ mạnh mật khẩu: ${label}`} />
+            <Progress value={score} max={4} tone={tone} label={t('Password strength: :label', { label })} />
         </div>
     );
 }

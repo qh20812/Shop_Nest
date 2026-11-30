@@ -83,7 +83,6 @@ export default function OrdersIndex() {
         <AccountLayout
             active="orders"
             breadcrumbs={[{ label: t('Market'), href: '/' }, { label: t('Account') }, { label: t('Orders') }]}
-            eyebrow={t('Account')}
             title={t('My orders')}
             description={t('Track status, payment and delivery progress for every order you placed.')}
             count={t(':count orders', { count: orders.length })}

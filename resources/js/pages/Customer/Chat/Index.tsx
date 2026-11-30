@@ -10,7 +10,6 @@ export default function ChatIndex() {
         <AccountLayout
             active="messages"
             breadcrumbs={[{ label: t('Market'), href: '/' }, { label: t('Account') }, { label: t('Messages') }]}
-            eyebrow={t('Account')}
             title={t('Messages')}
             description={t('Chat with shops, sellers or the ShopNest support team.')}
         >

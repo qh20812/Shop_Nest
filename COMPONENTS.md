@@ -78,7 +78,7 @@ Lý do: giữ API page ổn định sau Phase 11; codemod `AppLayout` đã xong 
 | Layout | Dùng cho | Đặc điểm |
 |---|---|---|
 | `StorefrontLayout` | Home, Search, ProductDetail (auth), Checkout (auth), Legal, About/Contact | Header + main + footer; mount `ChatDock` một lần; skip-link. `showChatDock={false}` cho checkout; `footerClassName` chừa chỗ cho fixed mobile bar |
-| `AccountLayout` | Customer/Settings | wraps `StorefrontLayout` + rail `active`; không mount chat lần hai |
+| `AccountLayout` | Customer/Settings | `StorefrontLayout` + `AccountHeader` + directory rail 220px (3 nhóm); <1024 trigger + `Sheet`; `subnav` cho Settings; không mount chat lần hai |
 | `AuthLayout` | Login/Register/Forgot/Reset/Verify/Seller/Shipper register | `variant="split"\|"centered"`, `width="default"\|"wide"`; skip-link |
 | `WorkspaceLayout` | Admin/Seller/Shipper | Sidebar 232px + topbar là hai slab kính nổi (inset 12px, radius 20, nền `--sn-color-canvas-deep`) + main; <768 off-canvas + overlay; skip-link |
 | `PageContainer` | Page wrapper | container + gutter |
@@ -86,6 +86,10 @@ Lý do: giữ API page ổn định sau Phase 11; codemod `AppLayout` đã xong 
 | `BrandMark` | Logo trong header, footer, auth, workspace sidebar | Mark tô `--sn-color-accent` qua mask; wordmark ink 600, accent khi hover/focus; mark `aria-hidden` |
 
 `components/layout/WorkspaceLayout.tsx` là shell workspace duy nhất; `layouts/app/AppLayout.tsx` đã bị xoá.
+
+`AccountLayout` dùng `AccountHeader` (không dùng `PageHeader`) cho record masthead: breadcrumb, H1 `headline-2` 28px + count, description, actions, hairline đáy, không eyebrow. Desktop 1024 là grid 220px + content; rail là directory đặc (surface, hairline, radius 12, padding 8, sticky) chia 3 nhóm Mua sắm / Tài khoản / Tuỳ chọn, active accent-wash + thanh 2px inset, badge chat giữ nguyên. Dưới 1024 rail ẩn; trigger `Button variant="secondary"` full-width hiện icon + mục đang mở + chevron, mở `Sheet side="left"` với cùng directory. Trang Settings truyền `SettingsTabs` qua `subnav` ở đầu content column (ngang card, dưới trigger trên mobile); subnav là underline 36px không icon, tab active `aria-current="page"` còn rail `Cài đặt` là `aria-current="true"`. ChatDock ẩn trên account pages để không đè bảng/form; vào chat qua mục Tin nhắn.
+
+`AuthLayout` dùng split cho Login/Register/Seller/Shipper và centered cho Forgot/Reset/Confirm/Verify. Cả hai có utility row `Về cửa hàng` + `LanguageSwitcher` là một glass pill (`.sn-glass-surface` + radius pill), form board đặc `--sn-color-surface` bo 12, brand panel `--sn-color-canvas-alt` text-only. `AuthBrandPanel` không dùng H1; headline panel là `<p>` display, trust/contact thật, toàn bộ copy qua `useTranslation()`. `ResultState` nhận `headingLevel` để VerifyEmail dùng H1. Từ 768px shell cao `100dvh`, form board là vùng cuộn duy nhất; dưới 768px trang cuộn tự nhiên.
 
 Workspace chrome dùng `.sn-glass-surface` từ `components/glass.css`: topbar là wrapper sticky trong suốt + dải che 12px + card kính + bar 56px (đúng anatomy dock storefront); sidebar là outer fixed + card kính cuộn bên trong. Hai slab inset `--sn-shell-inset` 12px, cách nhau `--sn-shell-gap` 12px; nền trang có `.sn-workspace::before` fixed dùng `--sn-workspace-wash` để blur có material phía sau. Brand dùng `BrandMark` + `.sn-brand__name` accent như navbar, role label muted bên dưới. Nav link bo `--sn-radius-item`, hover/press glass wash, active accent-wash, focus-visible offset -2. Language switcher và search trong topbar dùng `surface="glass"`; dưới 768px switcher thu còn cờ.
 
@@ -113,7 +117,7 @@ Workspace chrome dùng `.sn-glass-surface` từ `components/glass.css`: topbar l
 
 ### Commerce
 
-`Price`, `Rating`, `ReviewCard`, `ReviewSummary`, `QuantityStepper`, `VariantSelector`, `ProductGallery`, `ProductGrid`, `BuyBox`, `SpecTable`, `OrderTable`, `OrderSummary`, `OrderItemRow`, `OrderTimeline`, `OrderAnnouncementCard`, `PaymentOption`, `PaymentMarks`, `CheckoutStepper`, `CheckoutAddressForm`, `AddressCard`, `CartLine`, `PromoField`, `PromotionPicker`, `FilterRail`, `FilterGroup`, `ActiveFilters`, `CategoryPills`, `Countdown`, `NotificationRow`, `ShopIdentity`.
+`Price`, `Rating`, `ReviewCard`, `ReviewSummary`, `QuantityStepper`, `VariantSelector`, `ProductGallery`, `ProductGrid`, `BuyBox`, `SpecTable`, `OrderTable`, `OrderSummary`, `OrderItemRow`, `OrderTimeline`, `OrderAnnouncementCard`, `PaymentOption`, `PaymentMarks`, `CheckoutStepper`, `CheckoutAddressForm`, `AddressCard`, `CartLine`, `PromoField`, `PromotionPicker`, `FilterRail`, `FilterGroup`, `ActiveFilters`, `CategoryPills`, `Countdown`, `ShopIdentity`.
 
 `ProductCard` là frosted media card: nền `--sn-glass-control`, hairline, inset highlight, `--sn-shadow-card`, bo `--sn-radius-card` 16; ảnh 1:1 inset 8px bo `--sn-radius-media` 10. Sale pill trên ảnh, wishlist và quick-action pill dùng `surface="overlay"`. Quick pill label "Choose options", hiện khi hover/focus, luôn hiện dưới 768px hoặc thiết bị không hover. `actionLabel`/`actionIcon` cho phép override nhãn và icon hành động (mặc định "Choose options" + `ShoppingCart`).
 
@@ -134,6 +138,14 @@ Workspace chrome dùng `.sn-glass-surface` từ `components/glass.css`: topbar l
 `FilterRail` là content panel đặc: surface, hairline, bo `--sn-radius-xl` 12; desktop sticky với `max-height: calc(100dvh - var(--sn-header-stuck) - 16px)`, `.filterRailBody` cuộn riêng, header và nút "Xoá tất cả" đứng yên. `variant="sheet"` bỏ nền/border/max-height để sheet là bề mặt duy nhất và ẩn header trùng với tiêu đề sheet. `FilterGroup` dùng `summary` có hit area, hover wash và focus ring; count là pill neutral, active count là pill accent-wash.
 
 `PaymentMarks` dùng `payment-marks.module.css` riêng để footer không kéo toàn bộ commerce CSS.
+
+### Notification
+
+`Notification/Index`, `NotificationRow`.
+
+`Notification/Index` (`/user/notifications`) là inbox dùng chung cho bốn role: chọn `AccountLayout` cho customer, `WorkspaceLayout` cho admin/seller/shipper qua prop `layout`; header title/count/action mark all; tab lấy từ type thật của role; ledger theo ngày. Mỗi row nhận `bucket` từ backend (cùng map với tab) nên nhãn row và strip dùng một vocabulary. Mở title mark read: link khi có `action_url`, button khi không; mark-all lọc theo role; xoá từng row bằng `ConfirmDialog` + `DELETE /api/notifications/{id}`. Title/content là dữ liệu backend, marker markdown bị bỏ khi hiển thị; tab và empty copy dịch ở client.
+
+`NotificationRow` nhận `notification`, `onRead`, `onDelete`; grid 3 cột desktop (category, body, meta), 2 hàng mobile; icon Lucide 16px inline theo category, nhãn theo bucket tab; không tile; unread là title 600 + chữ "Chưa đọc" + accent bar 2px; tone chỉ cho trạng thái thật; time `HH:mm` tabular và nút xoá cùng nằm ở meta rail. `Notification.module.css` sở hữu ledger/empty; `notification.module.css` sở hữu row.
 
 ### Admin / Analytics
 

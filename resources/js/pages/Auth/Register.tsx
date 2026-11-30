@@ -2,6 +2,7 @@ import { Head, router } from '@inertiajs/react';
 import { Eye, EyeOff } from 'lucide-react';
 import * as React from 'react';
 
+import authPage from '@/components/auth/auth-page.module.css';
 import { AuthBrandPanel } from '@/components/layout/AuthBrandPanel';
 import { AuthLayout } from '@/components/layout/AuthLayout';
 import { Button } from '@/components/ui/button';
@@ -12,6 +13,8 @@ import Input from '@/components/ui/input';
 import { PasswordStrength } from '@/components/ui/password-strength';
 import { TextLink } from '@/components/ui/text-link';
 import { Heading, Text } from '@/components/ui/typography';
+import { cx } from '@/lib/cx';
+import { useTranslation } from '@/lib/i18n';
 
 const EMAIL_PATTERN = /\S+@\S+\.\S+/;
 const PHONE_PATTERN = /^\+?[0-9]{9,15}$/;
@@ -19,6 +22,7 @@ const USERNAME_PATTERN = /^[a-zA-Z0-9_.]+$/;
 const PASSWORD_PATTERN = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]/;
 
 export default function RegisterPage() {
+    const { t } = useTranslation();
     const [formData, setFormData] = React.useState({
         identifier: '',
         password: '',
@@ -46,27 +50,27 @@ export default function RegisterPage() {
         };
 
         if (!identifier) {
-            nextErrors.identifier = 'Email, số điện thoại hoặc tên người dùng là bắt buộc.';
+            nextErrors.identifier = t('Email, phone number or username is required.');
         } else if (!EMAIL_PATTERN.test(identifier) && !PHONE_PATTERN.test(identifier) && !USERNAME_PATTERN.test(identifier)) {
-            nextErrors.identifier = 'Email, số điện thoại hoặc tên người dùng không hợp lệ.';
+            nextErrors.identifier = t('Email, phone number or username is invalid.');
         }
 
         if (!data.password) {
-            nextErrors.password = 'Mật khẩu là bắt buộc.';
+            nextErrors.password = t('Password is required.');
         } else if (data.password.length < 8) {
-            nextErrors.password = 'Mật khẩu phải có ít nhất 8 ký tự.';
+            nextErrors.password = t('Password must be at least 8 characters.');
         } else if (!PASSWORD_PATTERN.test(data.password)) {
-            nextErrors.password = 'Mật khẩu phải chứa ít nhất một chữ hoa, một chữ thường, một số và một ký tự đặc biệt.';
+            nextErrors.password = t('Password must contain uppercase, lowercase, a number and a special character.');
         }
 
         if (!data.confirmPassword) {
-            nextErrors.confirmPassword = 'Xác nhận mật khẩu là bắt buộc.';
+            nextErrors.confirmPassword = t('Password confirmation is required.');
         } else if (data.password !== data.confirmPassword) {
-            nextErrors.confirmPassword = 'Mật khẩu xác nhận không khớp.';
+            nextErrors.confirmPassword = t('Password confirmation does not match.');
         }
 
         if (!data.agreeToTerms) {
-            nextErrors.agreeToTerms = 'Bạn phải đồng ý với Điều khoản Dịch vụ.';
+            nextErrors.agreeToTerms = t('You must agree to the Terms of Service.');
         }
 
         setErrors(nextErrors);
@@ -107,45 +111,45 @@ export default function RegisterPage() {
 
     return (
         <AuthLayout brand={<AuthBrandPanel role="customer" />} width="wide">
-            <Head title="Tạo tài khoản" />
+            <Head title={t('Create a new account')} />
 
-            <div className="sn-auth-page">
-                <div className="sn-auth-page__intro">
+            <div className={authPage.page}>
+                <div className={authPage.intro}>
                     <Heading level={1} size="headline-1">
-                        Tạo tài khoản mới
+                        {t('Create a new account')}
                     </Heading>
                     <Text size="body-md" tone="muted">
-                        Bắt đầu hành trình mua sắm của bạn với ShopNest.
+                        {t('Start shopping with ShopNest.')}
                     </Text>
                 </div>
 
-                <form onSubmit={handleSubmit} className="sn-auth-page__form" noValidate>
-                    <FormField label="Email, số điện thoại hoặc tên người dùng" required error={errors.identifier}>
+                <form onSubmit={handleSubmit} className={authPage.form} noValidate>
+                    <FormField label={t('Email, phone number or username')} required error={errors.identifier}>
                         <Input
                             name="identifier"
                             value={formData.identifier}
                             onChange={(event) => setFormData((current) => ({ ...current, identifier: event.target.value }))}
-                            placeholder="ban@example.com hoặc 0912 345 678"
+                            placeholder={t('you@example.com or 0912 345 678')}
                             autoComplete="username"
                             invalid={Boolean(errors.identifier)}
                         />
                     </FormField>
 
-                    <div className="sn-auth-page__actions">
-                        <FormField label="Mật khẩu" required error={errors.password}>
+                    <div className={authPage.actions}>
+                        <FormField label={t('Password')} required error={errors.password}>
                             <Input
                                 name="password"
                                 type={showPassword ? 'text' : 'password'}
                                 value={formData.password}
                                 onChange={(event) => setFormData((current) => ({ ...current, password: event.target.value }))}
-                                placeholder="Tạo mật khẩu của bạn"
+                                placeholder={t('Create your password')}
                                 autoComplete="new-password"
                                 invalid={Boolean(errors.password)}
                                 trailing={
                                     <IconButton
                                         variant="ghost"
                                         size="sm"
-                                        label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                                        label={showPassword ? t('Hide password') : t('Show password')}
                                         onClick={() => setShowPassword((value) => !value)}
                                     >
                                         {showPassword ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}
@@ -156,20 +160,20 @@ export default function RegisterPage() {
                         <PasswordStrength value={formData.password} />
                     </div>
 
-                    <FormField label="Xác nhận mật khẩu" required error={errors.confirmPassword}>
+                    <FormField label={t('Confirm password')} required error={errors.confirmPassword}>
                         <Input
                             name="confirmPassword"
                             type={showConfirmPassword ? 'text' : 'password'}
                             value={formData.confirmPassword}
                             onChange={(event) => setFormData((current) => ({ ...current, confirmPassword: event.target.value }))}
-                            placeholder="Nhập lại mật khẩu"
+                            placeholder={t('Re-enter your password')}
                             autoComplete="new-password"
                             invalid={Boolean(errors.confirmPassword)}
                             trailing={
                                 <IconButton
                                     variant="ghost"
                                     size="sm"
-                                    label={showConfirmPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                                    label={showConfirmPassword ? t('Hide password') : t('Show password')}
                                     onClick={() => setShowConfirmPassword((value) => !value)}
                                 >
                                     {showConfirmPassword ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}
@@ -178,20 +182,20 @@ export default function RegisterPage() {
                         />
                     </FormField>
 
-                    <div className="sn-auth-page__check">
+                    <div className={authPage.check}>
                         <Checkbox
                             checked={formData.agreeToTerms}
                             onCheckedChange={(checked) => setFormData((current) => ({ ...current, agreeToTerms: checked === true }))}
-                            label="Tôi đồng ý với điều khoản của ShopNest."
+                            label={t('I agree to the ShopNest terms.')}
                         />
-                        <p className="sn-auth-page__legal">
-                            Xem{' '}
+                        <p className={authPage.legal}>
+                            {t('Read the')}{' '}
                             <TextLink href="/terms" tone="accent" underline={false}>
-                                Điều khoản Dịch vụ
+                                {t('Terms of Service')}
                             </TextLink>{' '}
-                            và{' '}
+                            {t('and')}{' '}
                             <TextLink href="/privacy-policy" tone="accent" underline={false}>
-                                Chính sách Bảo mật
+                                {t('Privacy Policy')}
                             </TextLink>
                             .
                         </p>
@@ -202,39 +206,39 @@ export default function RegisterPage() {
                         )}
                     </div>
 
-                    <Button type="submit" size="lg" loading={processing} className="sn-auth-page__submit">
-                        Đăng ký
+                    <Button type="submit" size="lg" loading={processing} className={authPage.submit}>
+                        {t('Register')}
                     </Button>
 
-                    <div className="sn-auth-page__divider" aria-hidden="true">
-                        <span>hoặc</span>
+                    <div className={authPage.divider} aria-hidden="true">
+                        <span>{t('or')}</span>
                     </div>
 
                     <Button
                         type="button"
                         variant="secondary"
                         size="lg"
-                        className="sn-auth-page__google"
+                        className={authPage.google}
                         onClick={() => {
                             window.location.href = '/auth/google';
                         }}
                     >
-                        <img src="/google-color-svgrepo-com.svg" alt="" className="sn-auth-page__google-logo" />
-                        Đăng ký bằng Google
+                        <img src="/google-color-svgrepo-com.svg" alt="" className={authPage.googleLogo} />
+                        {t('Sign up with Google')}
                     </Button>
                 </form>
 
-                <p className="sn-auth-page__footnote">
-                    Đã có tài khoản?{' '}
+                <p className={authPage.footnote}>
+                    {t('Already have an account?')}{' '}
                     <TextLink href="/login" tone="accent" underline={false}>
-                        Đăng nhập ngay
+                        {t('Sign in now')}
                     </TextLink>
                 </p>
 
-                <p className="sn-auth-page__legal sn-auth-page__legal--center">
-                    Bạn muốn bán hàng?{' '}
+                <p className={cx(authPage.legal, authPage.legalCenter)}>
+                    {t('Want to sell?')}{' '}
                     <TextLink href="/register/seller" tone="ink" underline={false}>
-                        Đăng ký người bán
+                        {t('Register as a seller')}
                     </TextLink>
                 </p>
             </div>

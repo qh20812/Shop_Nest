@@ -240,6 +240,7 @@ Mọi bề mặt kính phải kèm ba fallback, tất cả đặt nền đặc v
 | 12 | Chat 1-1 customer/seller: dock hai tab, inbox seller, read marker, tìm theo vai trò | Xong |
 | 13 | Chat 1-1: sổ đối thoại trong dock, list phẳng, composer đặc | Xong |
 | 14 | Khuyến mãi: band Flash Sale + promotion ledger, trang chi tiết | Xong |
+| 15 | Auth: form board, brand panel, utility glass pill | Xong |
 
 - Phase 2 đã hấp thụ override navbar (search pill, icon bubble, login pill) vào `button.css` và `field.css`; layout chỉ còn kích thước và trạng thái mở menu.
 - Phase 6: chat dùng một slab kính cho dock (header/footer chrome), message list giữ nền đặc để đọc; composer và quick reply là field alpha, không blur.
@@ -342,6 +343,44 @@ Definition of done cho toàn UI:
 - `/promotion/{promotion}` là promotion record: breadcrumb, giá trị lớn, mô tả, hạn dùng, ledger điều kiện, phạm vi áp dụng (category chip hoặc product grid), terms. Promotion không public trả 404.
 - CTA đi theo phạm vi: có category thì `/danh-muc/{slug}`, có product thì `/search`, không target thì `/search`. Không có nút “áp dụng” giả khi chưa có giỏ hàng.
 - Nav `Promotions` trỏ `/promotion`; band Flash Sale trên trang chủ có link `Xem tất cả ưu đãi`. Ảnh 375/768/1024/1440, light/dark, zoom 200%, reduced motion phải qua.
+
+### 6.15 Trang thông báo
+
+- `/user/notifications` là **inbox dùng chung cho bốn role**: Customer dùng `AccountLayout`; Admin, Seller, Shipper dùng `WorkspaceLayout`, giữ topbar bell. Trang nhận `role`, `layout`, `workspace_home`; shipper không có breadcrumb Dashboard vì dashboard legacy.
+- Header chỉ có title, count unread/total và action "Đánh dấu tất cả đã đọc"; không eyebrow, không mô tả chung. `unread_count` và `total_count` do backend trả theo role, không theo tab.
+- Tab lấy từ type thật của role: customer `All/Unread/Orders/Offers/Updates`; seller thêm `Products/Reviews/Payments/Account`; admin `Moderation/Orders/Catalog/Wallet/System`; shipper `Deliveries/Payments/System`. Không hard-code tab customer.
+- Danh sách là **ledger theo ngày**, không card từng row: group `Hôm nay`, `Hôm qua`, `dd/mm/yyyy`; mỗi row có cột category (icon 16px inline + nhãn là **bucket tab của role**, không phải vocabulary thứ hai), body (title link/button, content 2 dòng, mark read) và time rail `HH:mm` tabular kèm nút xoá. Không icon tile, không chấm unread; unread là title 600 + chữ "Chưa đọc" accent + thanh accent 2px ở mép trái row.
+- Category lấy từ `NotificationType::category()`, tone chỉ cho trạng thái thật (`wallet approved` success, `wallet rejected` danger, system/security warning). Nhãn row lấy `bucket` do backend tính từ chính map tab, nên tab và nhãn row dùng cùng một vocabulary. Title/content vẫn là dữ liệu backend; UI chỉ dịch nhãn bucket, tab và empty; marker markdown đơn giản bị bỏ khi hiển thị, không sửa dữ liệu.
+- Mark read khi mở title: title là link khi có `action_url`, là button khi không có; cả hai đều mark read cho row chưa đọc. Nút mark read giữ cho row chưa đọc. Xoá từng row dùng `ConfirmDialog` + `DELETE /api/notifications/{id}`, nút xoá nằm cạnh giờ; giảm count và bỏ row.
+- Empty là band phẳng, icon `BellOff` inline, copy theo role; filtered empty đổi heading thành "Không có thông báo phù hợp bộ lọc này", có "Xem tất cả". Footnote "Hiển thị 100 thông báo gần nhất." chỉ hiện ở tab All, không icon.
+- Mark-all lọc theo role. Mobile: category + time thành meta line, body xuống dưới; tab cuộn ngang. Không glass trên nội dung; control là Button/IconButton/Tabs/Dialog primitive.
+- Ảnh 375/768/1024/1440, light/dark, zoom 200%, reduced motion, 4 role, empty/full/unread/read/delete confirm phải qua.
+
+### 6.16 Trang xác thực
+
+- Auth dùng hai biến thể: **split** cho Login, Register, SellerRegister, ShipperRegister; **centered** cho Forgot, Reset, Confirm, Verify. Cả hai dùng chung form board và utility row.
+- Split desktop: panel trái `--sn-color-canvas-alt` + hairline phải, form board phải rộng 26.25rem hoặc 37.5rem. Mobile ẩn panel, giữ brand lockup gọn trong form board.
+- Form board là bề mặt đặc: `--sn-color-surface`, hairline, radius `--sn-radius-xl` 12, padding 24/32, không shadow, không glass. Mobile giữ board nhưng thu padding.
+- Brand panel text-only: brand lockup, role label, một câu display là `<p>` (không H1), mô tả, trust ledger, hotline/email thật. Không dùng H1 thứ hai.
+- Utility row gồm `Về cửa hàng` + language switcher, là **bề mặt kính duy nhất** của auth: `.sn-glass-surface` + radius pill, tint, blur, hairline, inset highlight, shadow-glass; control bên trong dùng `surface="glass"`. Form và panel không blur.
+- Utility glass có đủ ba fallback (`@supports`, `prefers-reduced-transparency`, `forced-colors`); reduced motion tắt transition của link.
+- Từ 768px, auth là **app shell cao đúng viewport**: `height: 100dvh`, `overflow: hidden`; utility row và brand đứng yên, chỉ form board cuộn khi nội dung dài. Form board dùng `flex: 0 1 auto`, `min-height: 0`, `overflow-y: auto`, `overscroll-behavior: contain`, `scrollbar-gutter: stable`; form ngắn ôm nội dung và căn giữa. Panel trái được cuộn nội bộ khi viewport thấp.
+- Dưới 768px, auth trả về trang cuộn tự nhiên: shell `height: auto`, form board `overflow: visible`, không nested scroll để tránh lỗi bàn phím mobile.
+- VerifyEmail dùng H1 thật qua `ResultState headingLevel={1}`, không lặp heading. Seller/Shipper dùng section head hairline + icon inline, không đánh số bước.
+- Mọi chuỗi auth đi qua `useTranslation()`, có key trong cả `vi.json` và `en.json`; Head title, label, placeholder, lỗi client, brand panel và trust points đều dịch.
+- Ảnh 375/768/1024/1440, light/dark, zoom 200%, reduced motion, reduced transparency, forced colors phải qua.
+
+### 6.16 Account shell
+
+- `AccountLayout` dùng `AccountHeader` (không dùng `PageHeader` của workspace). Header là **record masthead**: breadcrumb, H1 `headline-2` 28px + count badge, description tối đa measure prose, actions bên phải từ 1024; đáy là hairline `--sn-color-border-strong`. Không eyebrow trên mọi trang account.
+- Body desktop 1024 là grid 220px + content. Rail là **account directory** đặc: `--sn-color-surface`, hairline, radius 12, padding 8, sticky ở `calc(var(--sn-header-stuck) + var(--sn-space-2))`; không glass, không shadow.
+- Directory chia 3 nhóm có nhãn chữ thường 11px: **Mua sắm** (Đơn hàng, Ví, Địa chỉ), **Tài khoản** (Hồ sơ, Mật khẩu, Thông báo, Tin nhắn), **Tuỳ chọn** (Cài đặt). Nhóm ngăn bằng hairline; tab cao 36, icon 16, label ellipsis, badge chat giữ nguyên.
+- Active là `accent-wash` + chữ/icon `accent-text` + thanh accent 2px inset trái; hover `surface-sunken`; focus ring inset -2. Không chấm, không card lồng.
+- Dưới 1024 rail ẩn; trigger full-width là `Button variant="secondary"` hiện icon + tên mục đang mở + chevron. Bấm mở `Sheet side="left"` với tiêu đề `Tài khoản`, cùng directory, row 40px, focus trap và Escape. Không còn dải pill cuộn ngang.
+- Trang Settings truyền `SettingsTabs` qua prop `subnav`; subnav nằm ở đầu content column, ngang hàng card nội dung (dưới trigger trên mobile), style underline 36px không icon, active 2px accent. Rail `Cài đặt` dùng `aria-current="true"` (section), tab settings dùng `aria-current="page"` (trang); không đặt subnav lần hai trong content.
+- ChatDock ẩn trên account pages để bubble không đè bảng/form; vào chat qua mục `Tin nhắn` trong directory. Các storefront page khác vẫn mount dock một lần trong `StorefrontLayout`.
+- Không thêm avatar/identity, route hay mục mới. `Hồ sơ` ở rail (`/user/profile`) và `Hồ sơ` ở subnav settings (`/settings/profile`) là hai route cũ, giữ nguyên.
+- Ảnh 375/768/1024/1440, light/dark, zoom 200%, reduced motion: trigger, sheet mở, active, unread badge phải qua.
 
 ## 7. Motion
 

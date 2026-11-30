@@ -2,11 +2,12 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Enums\NotificationType;
 use App\Http\Controllers\Controller;
 use App\Models\Notification;
 use App\Models\User;
-use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 
 class NotificationController extends Controller
 {
@@ -19,7 +20,7 @@ class NotificationController extends Controller
         $roleName = $user->role_name;
 
         // If user has no role, return empty result
-        if (!$roleName) {
+        if (! $roleName) {
             return response()->json([
                 'notifications' => [
                     'data' => [],
@@ -97,12 +98,18 @@ class NotificationController extends Controller
      */
     public function markAllAsRead(Request $request): JsonResponse
     {
-        $request->user()->notifications()
-            ->unread()
-            ->update([
-                'is_read' => true,
-                'read_at' => now(),
-            ]);
+        $role = $request->user()->role_name;
+        $query = $request->user()->notifications()->unread();
+
+        if ($role) {
+            $roleTypes = NotificationType::forRole($role);
+            $query->whereIn('type', array_map(fn (NotificationType $type) => $type->value, $roleTypes));
+        }
+
+        $query->update([
+            'is_read' => true,
+            'read_at' => now(),
+        ]);
 
         return response()->json(['success' => true]);
     }
@@ -148,7 +155,7 @@ class NotificationController extends Controller
         $roleName = $user->role_name;
 
         // If user has no role, return 0
-        if (!$roleName) {
+        if (! $roleName) {
             return response()->json(['unread_count' => 0]);
         }
 

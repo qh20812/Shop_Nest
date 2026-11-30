@@ -1,16 +1,19 @@
 import { Head, useForm } from '@inertiajs/react';
 import { LogOut, MailCheck } from 'lucide-react';
 
+import authPage from '@/components/auth/auth-page.module.css';
 import { ResultState } from '@/components/feedback/ResultState';
 import { AuthLayout } from '@/components/layout/AuthLayout';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import { useTranslation } from '@/lib/i18n';
 
 interface VerifyEmailProps {
     status?: string;
 }
 
 export default function VerifyEmail({ status }: VerifyEmailProps) {
+    const { t } = useTranslation();
     const { post, processing } = useForm();
 
     const resend = () => post('/email/verification-notification');
@@ -18,24 +21,29 @@ export default function VerifyEmail({ status }: VerifyEmailProps) {
 
     return (
         <AuthLayout variant="centered">
-            <Head title="Xác thực email" />
+            <Head title={t('Verify email')} />
 
-            <div className="sn-auth-page">
+            <div className={authPage.page}>
                 {status === 'verification-link-sent' && (
-                    <Alert tone="success" title="Đã gửi liên kết mới" description="Một liên kết xác thực mới đã được gửi đến email bạn đã đăng ký." />
+                    <Alert
+                        tone="success"
+                        title={t('A new link was sent')}
+                        description={t('A new verification link was sent to the email you registered with.')}
+                    />
                 )}
 
                 <ResultState
                     status="pending"
-                    title="Xác thực email của bạn"
-                    message="Mở liên kết xác thực trong email để hoàn tất đăng ký. Nếu chưa nhận được, bạn có thể gửi lại."
+                    headingLevel={1}
+                    title={t('Verify your email')}
+                    message={t('Open the verification link in your email to finish signing up. If it has not arrived, you can resend it.')}
                     actions={
                         <>
                             <Button loading={processing} leftIcon={MailCheck} onClick={resend}>
-                                Gửi lại email xác thực
+                                {t('Resend verification email')}
                             </Button>
                             <Button variant="ghost" leftIcon={LogOut} onClick={logout}>
-                                Đăng xuất
+                                {t('Sign out')}
                             </Button>
                         </>
                     }

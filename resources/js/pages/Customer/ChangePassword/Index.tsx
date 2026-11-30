@@ -87,7 +87,6 @@ export default function ChangePasswordIndex() {
         <AccountLayout
             active="password"
             breadcrumbs={[{ label: t('Market'), href: '/' }, { label: t('Account') }, { label: t('Password') }]}
-            eyebrow={t('Security')}
             title={t('Change password')}
             description={t('Use a long, hard-to-guess password and never share it.')}
             actions={

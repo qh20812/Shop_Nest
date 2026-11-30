@@ -43,15 +43,13 @@ export default function SettingsPassword() {
         <AccountLayout
             active="settings"
             breadcrumbs={[{ label: 'Chợ', href: '/' }, { label: 'Tài khoản' }, { label: 'Cài đặt' }]}
-            eyebrow="Cài đặt"
             title="Mật khẩu"
             description="Đổi mật khẩu định kỳ để bảo vệ tài khoản và đơn hàng của bạn."
+            subnav={<SettingsTabs />}
         >
             <Head title="Cài đặt mật khẩu" />
 
             <div className={styles.stack}>
-                <SettingsTabs />
-
                 <div className={styles.grid}>
                     <Card padding="lg" className={styles.mainCard}>
                         <form onSubmit={handleSubmit} className={styles.formStack}>

@@ -20,7 +20,7 @@ interface LanguageSwitcherProps {
 }
 
 export default function LanguageSwitcher({ surface = 'content' }: LanguageSwitcherProps) {
-    const { locale } = useTranslation();
+    const { locale, t } = useTranslation();
 
     const languageOptions: LanguageOption[] = React.useMemo(
         () => [
@@ -59,7 +59,7 @@ export default function LanguageSwitcher({ surface = 'content' }: LanguageSwitch
                     value={activeOption.value}
                     onChange={(event) => switchLanguage(event.target.value)}
                     className="sn-lang__select"
-                    aria-label="Chọn ngôn ngữ"
+                    aria-label={t('Choose language')}
                 >
                     {languageOptions.map((option) => (
                         <option key={option.value} value={option.value}>

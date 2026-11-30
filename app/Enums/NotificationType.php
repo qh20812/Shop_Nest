@@ -116,6 +116,64 @@ enum NotificationType: int
     }
 
     /**
+     * Stable category key for the notification inbox row and icon.
+     */
+    public function category(): string
+    {
+        return match ($this) {
+            self::ADMIN_SYSTEM_ALERT,
+            self::SYSTEM_MAINTENANCE,
+            self::SECURITY_ALERT => 'system',
+
+            self::ADMIN_USER_ACTIVITY,
+            self::ADMIN_PRODUCT_REVIEW,
+            self::ADMIN_USER_MODERATION => 'moderation',
+
+            self::ADMIN_ORDER_MANAGEMENT,
+            self::SELLER_ORDER_UPDATE,
+            self::CUSTOMER_ORDER_STATUS => 'order',
+
+            self::SELLER_PRODUCT_APPROVAL => 'product',
+
+            self::SELLER_REVIEW_RECEIVED,
+            self::CUSTOMER_REVIEW_REMINDER => 'review',
+
+            self::SELLER_PAYMENT_RECEIVED,
+            self::SHIPPER_PAYMENT_UPDATE => 'payment',
+
+            self::SHIPPER_ORDER_ASSIGNED,
+            self::SHIPPER_DELIVERY_UPDATE,
+            self::CUSTOMER_DELIVERY_UPDATE => 'delivery',
+
+            self::CUSTOMER_PROMOTION => 'promotion',
+
+            self::ADMIN_CATALOG_MANAGEMENT => 'catalog',
+
+            self::SELLER_ACCOUNT_STATUS => 'account',
+
+            self::ADMIN_WALLET_TOPUP,
+            self::WALLET_TOPUP_APPROVED,
+            self::WALLET_TOPUP_REJECTED => 'wallet',
+        };
+    }
+
+    /**
+     * Semantic tone for the category icon. Only real state changes carry a tone.
+     */
+    public function tone(): string
+    {
+        return match ($this) {
+            self::WALLET_TOPUP_APPROVED => 'success',
+            self::WALLET_TOPUP_REJECTED => 'danger',
+            self::ADMIN_SYSTEM_ALERT,
+            self::SYSTEM_MAINTENANCE,
+            self::SECURITY_ALERT,
+            self::SELLER_ACCOUNT_STATUS => 'warning',
+            default => 'neutral',
+        };
+    }
+
+    /**
      * Get notification types for a specific role
      */
     public static function forRole(string $role): array

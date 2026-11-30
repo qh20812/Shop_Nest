@@ -39,15 +39,13 @@ export default function SettingsAppearance() {
         <AccountLayout
             active="settings"
             breadcrumbs={[{ label: 'Chợ', href: '/' }, { label: 'Tài khoản' }, { label: 'Cài đặt' }]}
-            eyebrow="Cài đặt"
             title="Giao diện"
             description="Chọn cách ShopNest hiển thị trên thiết bị của bạn."
+            subnav={<SettingsTabs />}
         >
             <Head title="Cài đặt giao diện" />
 
             <div className={styles.stack}>
-                <SettingsTabs />
-
                 <div className={styles.grid}>
                     <Card padding="lg" className={styles.mainCard}>
                         <h2 className={styles.cardTitle}>Chủ đề</h2>

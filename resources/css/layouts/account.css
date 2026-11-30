@@ -1,67 +1,153 @@
-/*
- * Bảng Hiệu — customer account shell. 220px rail on desktop, scroll tabs on mobile.
+/* Hallmark · v2.0.0 · screen: account shell · scope: app · system: Bảng Hiệu 2.0 (DESIGN.md) · shape: app screen · nav: account directory · footer: account compact
+ * Hallmark · pre-emit critique: P4 H5 E4 S3 R5 V4 · weakest: S, an account rail is native to every shop; fixed with three real destination groups and the same directory mirrored in a mobile sheet
  */
+/* Hallmark · finish-review: subagent · 6 findings · 4 resolved · 2 handed over: 768 table wrap, mobile filter fade (pre-existing page issues) */
 
 @layer sn-layouts {
     .sn-account {
         padding-block: var(--sn-space-8);
     }
 
+    /* Record masthead */
+    .sn-account-header {
+        display: flex;
+        flex-direction: column;
+        gap: var(--sn-space-3);
+    }
+
+    .sn-account-header__main {
+        display: flex;
+        flex-direction: column;
+        gap: var(--sn-space-4);
+        padding-bottom: var(--sn-space-5);
+        border-bottom: 1px solid var(--sn-color-border-strong);
+    }
+
+    .sn-account-header__heading {
+        display: flex;
+        min-width: 0;
+        flex-direction: column;
+        gap: var(--sn-space-2);
+    }
+
+    .sn-account-header__title-row {
+        display: flex;
+        min-width: 0;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--sn-space-3);
+    }
+
+    .sn-account-header__title {
+        min-width: 0;
+        overflow-wrap: break-word;
+    }
+
+    .sn-account-header__desc {
+        max-width: var(--sn-measure-prose);
+    }
+
+    .sn-account-header__actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--sn-space-2);
+    }
+
+    /* Body: directory + content */
     .sn-account__body {
         display: grid;
-        gap: var(--sn-space-6);
+        gap: var(--sn-space-5);
         margin-top: var(--sn-space-6);
     }
 
     .sn-account__nav {
         display: flex;
-        gap: var(--sn-space-2);
-        padding-bottom: var(--sn-space-1);
-        overflow-x: auto;
-        scrollbar-width: none;
+        flex-direction: column;
+        gap: var(--sn-space-3);
     }
 
-    .sn-account__nav::-webkit-scrollbar {
+    .sn-account__nav--rail {
         display: none;
     }
 
+    .sn-account__group {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+    }
+
+    .sn-account__group + .sn-account__group {
+        padding-top: var(--sn-space-3);
+        border-top: 1px solid var(--sn-color-border);
+    }
+
+    .sn-account__group-label {
+        margin: 0;
+        padding: var(--sn-space-1) var(--sn-space-3);
+        color: var(--sn-color-text-muted);
+        font-size: var(--sn-text-2xs);
+        font-weight: var(--sn-weight-medium);
+        line-height: var(--sn-leading-normal);
+    }
+
     .sn-account__tab {
-        display: inline-flex;
-        min-height: var(--sn-control-sm);
-        flex-shrink: 0;
+        position: relative;
+        display: flex;
+        min-height: 2.25rem;
         align-items: center;
         gap: var(--sn-space-2);
-        padding: var(--sn-space-2) 0.875rem;
-        border: 1px solid var(--sn-color-border);
-        border-radius: var(--sn-radius-pill);
-        background: var(--sn-color-surface);
+        padding: 0 var(--sn-space-3);
+        border-radius: var(--sn-radius-md);
         color: var(--sn-color-text-muted);
         font-size: var(--sn-text-sm);
         font-weight: var(--sn-weight-medium);
         text-decoration: none;
-        white-space: nowrap;
+        transition:
+            background-color var(--sn-dur-fast) var(--sn-ease-standard),
+            color var(--sn-dur-fast) var(--sn-ease-standard);
     }
 
     .sn-account__tab:hover {
-        border-color: var(--sn-color-border-strong);
+        background: var(--sn-color-surface-sunken);
         color: var(--sn-color-text);
     }
 
-    .sn-account__tab[aria-current='page'] {
-        border-color: var(--sn-color-accent);
+    .sn-account__tab:active {
+        background: var(--sn-color-surface-sunken);
+    }
+
+    .sn-account__tab[aria-current='page'],
+    .sn-account__tab[aria-current='true'] {
         background: var(--sn-color-accent-wash);
+        box-shadow: inset 2px 0 0 var(--sn-color-accent);
         color: var(--sn-color-accent-text);
+    }
+
+    .sn-account__tab:focus-visible {
+        outline: 2px solid var(--sn-color-focus);
+        outline-offset: -2px;
     }
 
     .sn-account__tab-icon {
         width: var(--sn-icon-sm);
         height: var(--sn-icon-sm);
+        flex-shrink: 0;
+    }
+
+    .sn-account__tab-label {
+        min-width: 0;
+        flex: 1;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
     }
 
     .sn-account__tab-badge {
         display: inline-flex;
         min-width: 1.25rem;
         height: 1.25rem;
+        flex-shrink: 0;
         align-items: center;
         justify-content: center;
         padding-inline: var(--sn-space-1);
@@ -74,8 +160,59 @@
         font-weight: var(--sn-weight-semibold);
     }
 
+    /* Mobile directory trigger */
+    .sn-account-header__mobile-nav {
+        display: block;
+    }
+
+    .sn-account__trigger {
+        width: 100%;
+        justify-content: flex-start;
+        gap: var(--sn-space-3);
+        padding-inline: var(--sn-space-3);
+        text-align: left;
+    }
+
+    .sn-account__trigger:disabled {
+        opacity: 0.55;
+        pointer-events: none;
+    }
+
+    .sn-account__trigger-icon,
+    .sn-account__trigger-chevron {
+        width: var(--sn-icon-sm);
+        height: var(--sn-icon-sm);
+        flex-shrink: 0;
+        color: var(--sn-color-text-muted);
+    }
+
+    .sn-account__trigger-label {
+        min-width: 0;
+        flex: 1;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
     .sn-account__content {
         min-width: 0;
+    }
+
+    .sn-account__subnav {
+        margin-bottom: var(--sn-space-5);
+    }
+
+    /* Sheet mirrors the rail with touch-sized rows */
+    .sn-account__nav--sheet {
+        gap: var(--sn-space-3);
+    }
+
+    .sn-account__nav--sheet .sn-account__group-label {
+        padding-inline: var(--sn-space-2);
+    }
+
+    .sn-account__nav--sheet .sn-account__tab {
+        min-height: 2.5rem;
     }
 
     @media (min-width: 768px) {
@@ -85,37 +222,36 @@
     }
 
     @media (min-width: 1024px) {
+        .sn-account-header__main {
+            flex-direction: row;
+            align-items: flex-end;
+            justify-content: space-between;
+            gap: var(--sn-space-8);
+        }
+
+        .sn-account-header__actions {
+            justify-content: flex-end;
+            padding-bottom: 1px;
+        }
+
         .sn-account__body {
             grid-template-columns: var(--sn-account-rail) minmax(0, 1fr);
             align-items: start;
             gap: var(--sn-space-8);
         }
 
-        .sn-account__nav {
+        .sn-account-header__mobile-nav {
+            display: none;
+        }
+
+        .sn-account__nav--rail {
             position: sticky;
             top: calc(var(--sn-header-stuck) + var(--sn-space-2));
-            flex-direction: column;
-            padding-bottom: 0;
-            overflow: visible;
-        }
-
-        .sn-account__tab {
-            min-height: 0;
-            padding: 0.5rem 0.75rem;
-            border-color: transparent;
-            border-radius: var(--sn-radius-md);
-            background: transparent;
-            white-space: normal;
-        }
-
-        .sn-account__tab:not([aria-current='page']):hover {
-            background: var(--sn-color-surface-sunken);
-        }
-
-        .sn-account__tab[aria-current='page'] {
-            border-color: transparent;
-            border-left: 2px solid var(--sn-color-accent);
-            border-radius: 0 var(--sn-radius-md) var(--sn-radius-md) 0;
+            display: flex;
+            padding: var(--sn-space-2);
+            border: 1px solid var(--sn-color-border);
+            border-radius: var(--sn-radius-xl);
+            background: var(--sn-color-surface);
         }
     }
 }

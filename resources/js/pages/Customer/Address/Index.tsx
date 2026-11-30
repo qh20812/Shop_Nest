@@ -68,7 +68,6 @@ export default function AddressIndex() {
         <AccountLayout
             active="addresses"
             breadcrumbs={[{ label: t('Market'), href: '/' }, { label: t('Account') }, { label: t('Addresses') }]}
-            eyebrow={t('Account')}
             title={t('Shipping addresses')}
             description={t('Manage delivery addresses and choose a default for your next checkout.')}
             count={t(':count addresses', { count: addresses.length })}

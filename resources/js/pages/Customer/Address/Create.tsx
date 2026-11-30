@@ -54,7 +54,6 @@ export default function AddressCreate() {
         <AccountLayout
             active="addresses"
             breadcrumbs={[{ label: t('Market'), href: '/' }, { label: t('Addresses'), href: '/user/addresses' }, { label: t('New address') }]}
-            eyebrow={t('Address book')}
             title={t('Add a shipping address')}
             description={t('An accurate address helps your order arrive on time.')}
         >

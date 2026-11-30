@@ -2,6 +2,7 @@ import { Head, useForm } from '@inertiajs/react';
 import { IdCard, Truck } from 'lucide-react';
 import * as React from 'react';
 
+import authPage from '@/components/auth/auth-page.module.css';
 import { AuthBrandPanel } from '@/components/layout/AuthBrandPanel';
 import { AuthLayout } from '@/components/layout/AuthLayout';
 import { Button } from '@/components/ui/button';
@@ -11,6 +12,8 @@ import Input from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 import { TextLink } from '@/components/ui/text-link';
 import { Heading, Text } from '@/components/ui/typography';
+import { cx } from '@/lib/cx';
+import { useTranslation } from '@/lib/i18n';
 
 interface FormData {
     first_name: string;
@@ -31,6 +34,7 @@ interface FormData {
 const MAX_DOCUMENT_SIZE = 2 * 1024 * 1024;
 
 export default function ShipperRegister() {
+    const { t } = useTranslation();
     const { data, setData, post, processing, errors, reset } = useForm<FormData>({
         first_name: '',
         last_name: '',
@@ -80,14 +84,14 @@ export default function ShipperRegister() {
     };
 
     const renderDocument = (field: keyof Pick<FormData, 'id_card_front' | 'id_card_back' | 'driver_license_front'>, label: string) => (
-        <div className="sn-auth-page__doc">
-            <span className="sn-auth-page__doc-label">
+        <div className={authPage.doc}>
+            <span className={authPage.docLabel}>
                 {label}{' '}
-                <span className="sn-auth-page__doc-required" aria-hidden="true">
+                <span className={authPage.docRequired} aria-hidden="true">
                     *
                 </span>
             </span>
-            {previews[field] && <img src={previews[field]} alt={label} className="sn-auth-page__preview" />}
+            {previews[field] && <img src={previews[field]} alt={label} className={authPage.preview} />}
             <FileDropzone
                 accept="image/jpeg,image/png"
                 maxSize={MAX_DOCUMENT_SIZE}
@@ -107,28 +111,28 @@ export default function ShipperRegister() {
 
     return (
         <AuthLayout brand={<AuthBrandPanel role="shipper" />} width="wide">
-            <Head title="Đăng ký giao vận" />
+            <Head title={t('Shipper registration')} />
 
-            <div className="sn-auth-page">
-                <div className="sn-auth-page__intro">
+            <div className={authPage.page}>
+                <div className={authPage.intro}>
                     <Heading level={1} size="headline-1">
-                        Trở thành đối tác giao vận
+                        {t('Become a delivery partner')}
                     </Heading>
                     <Text size="body-md" tone="muted">
-                        Tham gia mạng lưới ShopNest và nhận đơn giao rõ ràng mỗi ngày.
+                        {t('Join the ShopNest network and receive clear delivery orders every day.')}
                     </Text>
                 </div>
 
-                <form onSubmit={submit} className="sn-auth-page__form sn-auth-page__form--loose">
-                    <section className="sn-auth-page__section">
-                        <div className="sn-auth-page__section-head">
-                            <IdCard aria-hidden="true" className="sn-auth-page__section-icon" />
+                <form onSubmit={submit} className={cx(authPage.form, authPage.formLoose)}>
+                    <section className={authPage.section}>
+                        <div className={authPage.sectionHead}>
+                            <IdCard aria-hidden="true" className={authPage.sectionIcon} />
                             <Heading level={2} size="headline-3">
-                                Thông tin cá nhân
+                                {t('Personal information')}
                             </Heading>
                         </div>
-                        <div className="sn-auth-page__grid">
-                            <FormField label="Họ" required error={errors.last_name}>
+                        <div className={authPage.grid}>
+                            <FormField label={t('Last name')} required error={errors.last_name}>
                                 <Input
                                     value={data.last_name}
                                     onChange={(event) => setData('last_name', event.target.value)}
@@ -136,7 +140,7 @@ export default function ShipperRegister() {
                                     invalid={Boolean(errors.last_name)}
                                 />
                             </FormField>
-                            <FormField label="Tên" required error={errors.first_name}>
+                            <FormField label={t('First name')} required error={errors.first_name}>
                                 <Input
                                     value={data.first_name}
                                     onChange={(event) => setData('first_name', event.target.value)}
@@ -144,7 +148,7 @@ export default function ShipperRegister() {
                                     invalid={Boolean(errors.first_name)}
                                 />
                             </FormField>
-                            <FormField label="Email" required error={errors.email}>
+                            <FormField label={t('Email')} required error={errors.email}>
                                 <Input
                                     type="email"
                                     value={data.email}
@@ -153,7 +157,7 @@ export default function ShipperRegister() {
                                     invalid={Boolean(errors.email)}
                                 />
                             </FormField>
-                            <FormField label="Số điện thoại" required error={errors.phone_number}>
+                            <FormField label={t('Phone number')} required error={errors.phone_number}>
                                 <Input
                                     value={data.phone_number}
                                     onChange={(event) => setData('phone_number', event.target.value)}
@@ -162,7 +166,7 @@ export default function ShipperRegister() {
                                     invalid={Boolean(errors.phone_number)}
                                 />
                             </FormField>
-                            <FormField label="Mật khẩu" required error={errors.password}>
+                            <FormField label={t('Password')} required error={errors.password}>
                                 <Input
                                     type="password"
                                     value={data.password}
@@ -171,7 +175,7 @@ export default function ShipperRegister() {
                                     invalid={Boolean(errors.password)}
                                 />
                             </FormField>
-                            <FormField label="Xác nhận mật khẩu" required error={errors.password_confirmation}>
+                            <FormField label={t('Confirm password')} required error={errors.password_confirmation}>
                                 <Input
                                     type="password"
                                     value={data.password_confirmation}
@@ -183,15 +187,15 @@ export default function ShipperRegister() {
                         </div>
                     </section>
 
-                    <section className="sn-auth-page__section">
-                        <div className="sn-auth-page__section-head">
-                            <Truck aria-hidden="true" className="sn-auth-page__section-icon" />
+                    <section className={authPage.section}>
+                        <div className={authPage.sectionHead}>
+                            <Truck aria-hidden="true" className={authPage.sectionIcon} />
                             <Heading level={2} size="headline-3">
-                                Thông tin giao vận
+                                {t('Delivery information')}
                             </Heading>
                         </div>
-                        <div className="sn-auth-page__grid">
-                            <FormField label="Số CCCD/CMND" required error={errors.id_card_number}>
+                        <div className={authPage.grid}>
+                            <FormField label={t('ID card number')} required error={errors.id_card_number}>
                                 <Input
                                     value={data.id_card_number}
                                     onChange={(event) => setData('id_card_number', event.target.value)}
@@ -199,7 +203,7 @@ export default function ShipperRegister() {
                                     invalid={Boolean(errors.id_card_number)}
                                 />
                             </FormField>
-                            <FormField label="Số giấy phép lái xe" required error={errors.driver_license_number}>
+                            <FormField label={t('Driver license number')} required error={errors.driver_license_number}>
                                 <Input
                                     value={data.driver_license_number}
                                     onChange={(event) => setData('driver_license_number', event.target.value)}
@@ -207,22 +211,22 @@ export default function ShipperRegister() {
                                     invalid={Boolean(errors.driver_license_number)}
                                 />
                             </FormField>
-                            <FormField label="Loại phương tiện" required error={errors.vehicle_type}>
+                            <FormField label={t('Vehicle type')} required error={errors.vehicle_type}>
                                 <Select
                                     value={data.vehicle_type}
                                     onChange={(event) => setData('vehicle_type', event.target.value)}
-                                    placeholder="Chọn phương tiện"
+                                    placeholder={t('Choose a vehicle')}
                                     options={[
-                                        { value: 'Motorbike', label: 'Xe máy' },
-                                        { value: 'Bicycle', label: 'Xe đạp' },
-                                        { value: 'Car', label: 'Ô tô' },
-                                        { value: 'Van', label: 'Xe van' },
-                                        { value: 'Truck', label: 'Xe tải' },
+                                        { value: 'Motorbike', label: t('Motorbike') },
+                                        { value: 'Bicycle', label: t('Bicycle') },
+                                        { value: 'Car', label: t('Car') },
+                                        { value: 'Van', label: t('Van') },
+                                        { value: 'Truck', label: t('Truck') },
                                     ]}
                                     invalid={Boolean(errors.vehicle_type)}
                                 />
                             </FormField>
-                            <FormField label="Biển số xe" required error={errors.license_plate}>
+                            <FormField label={t('License plate')} required error={errors.license_plate}>
                                 <Input
                                     value={data.license_plate}
                                     onChange={(event) => setData('license_plate', event.target.value)}
@@ -233,28 +237,28 @@ export default function ShipperRegister() {
                         </div>
                     </section>
 
-                    <section className="sn-auth-page__section">
-                        <div className="sn-auth-page__section-head sn-auth-page__section-head--stack">
+                    <section className={authPage.section}>
+                        <div className={cx(authPage.sectionHead, authPage.sectionHeadStack)}>
                             <Heading level={2} size="headline-3">
-                                Hồ sơ xác thực
+                                {t('Verification documents')}
                             </Heading>
-                            <p className="sn-auth-page__section-hint">Ảnh rõ nét giúp hồ sơ được duyệt nhanh hơn. Tối đa 2MB mỗi ảnh.</p>
+                            <p className={authPage.sectionHint}>{t('Clear photos help us review faster. Maximum 2MB per image.')}</p>
                         </div>
-                        <div className="sn-auth-page__docs">
-                            {renderDocument('id_card_front', 'CCCD mặt trước')}
-                            {renderDocument('id_card_back', 'CCCD mặt sau')}
-                            {renderDocument('driver_license_front', 'Giấy phép lái xe')}
+                        <div className={authPage.docs}>
+                            {renderDocument('id_card_front', t('ID card front'))}
+                            {renderDocument('id_card_back', t('ID card back'))}
+                            {renderDocument('driver_license_front', t('Driver license'))}
                         </div>
                     </section>
 
-                    <div className="sn-auth-page__actions">
-                        <Button type="submit" size="lg" loading={processing} className="sn-auth-page__submit">
-                            Gửi hồ sơ
+                    <div className={authPage.actions}>
+                        <Button type="submit" size="lg" loading={processing} className={authPage.submit}>
+                            {t('Submit application')}
                         </Button>
-                        <p className="sn-auth-page__legal sn-auth-page__legal--center">
-                            Đã có tài khoản?{' '}
+                        <p className={cx(authPage.legal, authPage.legalCenter)}>
+                            {t('Already have an account?')}{' '}
                             <TextLink href="/login" tone="accent" underline={false}>
-                                Đăng nhập
+                                {t('Sign in')}
                             </TextLink>
                         </p>
                     </div>

@@ -52,13 +52,29 @@ log "previous   : ${PREV_IMAGE:-<none>}"
 
 compose() { docker compose -f "$COMPOSE_FILE" "$@"; }
 
+# `releases/current` must always be a symlink. Docker creates an EMPTY DIRECTORY
+# for the edge bind mount (`./releases/current/public`) when it does not exist
+# yet, and `mv -T` cannot replace a directory with a symlink — that is what made
+# the very first deploy abort between "stage public/" and "up -d".
+point_current_to() {
+    local target="$1"
+
+    rm -rf "$APP_DIR/releases/current.tmp"
+    ln -s "$target" "$APP_DIR/releases/current.tmp"
+
+    if [[ -d "$APP_DIR/releases/current" && ! -L "$APP_DIR/releases/current" ]]; then
+        rmdir "$APP_DIR/releases/current" 2>/dev/null || rm -rf "$APP_DIR/releases/current"
+    fi
+
+    mv -Tf "$APP_DIR/releases/current.tmp" "$APP_DIR/releases/current"
+}
+
 rollback() {
     log "rolling back to ${PREV_IMAGE:-<none>}"
 
     if [[ -n "$PREV_LINK" && -d "$PREV_LINK" ]]; then
-        rm -rf "$APP_DIR/releases/current.tmp"
-        ln -s "$PREV_LINK" "$APP_DIR/releases/current.tmp"
-        mv -Tf "$APP_DIR/releases/current.tmp" "$APP_DIR/releases/current"
+        point_current_to "$PREV_LINK"
+        compose up -d --no-deps --force-recreate edge || true
     fi
 
     if [[ -n "$PREV_IMAGE" ]]; then
@@ -98,11 +114,14 @@ CONTAINER_ID="$(docker create "$IMAGE")"
 docker cp "$CONTAINER_ID:/var/www/public" "$RELEASE_DIR/public" >/dev/null
 docker rm "$CONTAINER_ID" >/dev/null
 
-ln -sfn "$TAG" "$APP_DIR/releases/current.tmp" 2>/dev/null || {
-    rm -rf "$APP_DIR/releases/current.tmp"
-    ln -s "$TAG" "$APP_DIR/releases/current.tmp"
-}
-mv -Tf "$APP_DIR/releases/current.tmp" "$APP_DIR/releases/current"
+log "switching the current release"
+point_current_to "$TAG"
+
+# The edge container bind-mounts releases/current/public. Docker resolves that
+# symlink when the container is created, so the container has to be recreated
+# (not just restarted) for nginx to see the new release directory.
+log "recreating edge against the new release"
+compose up -d --no-deps --force-recreate edge
 
 mkdir -p "$APP_DIR/storage"
 chown -R 33:33 "$APP_DIR/storage" "$RELEASE_DIR/public" 2>/dev/null || true
@@ -122,6 +141,20 @@ for _ in $(seq 1 30); do
     [[ "$status" == "healthy" ]] && break
     sleep 2
 done
+
+log "waiting for the app container"
+app_state=""
+for _ in $(seq 1 20); do
+    app_state="$(docker inspect -f '{{.State.Status}}' shopnest-app 2>/dev/null || echo missing)"
+    [[ "$app_state" == "running" ]] && break
+    sleep 2
+done
+
+if [[ "$app_state" != "running" ]]; then
+    fail "app container is '$app_state' (expected running); recent logs:"
+    docker logs --tail 40 shopnest-app 2>&1 || true
+    exit 5
+fi
 
 # ---------------------------------------------------------------------------
 # 3. Release tasks: migrations + caches inside the new app container.

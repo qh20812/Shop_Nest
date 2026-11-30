@@ -6,6 +6,10 @@ name: CD
 on:
   push:
     branches: [main]
+    # A commit that only touches documentation must not rebuild and redeploy.
+    paths-ignore:
+      - 'docs/**'
+      - '**.md'
   workflow_dispatch:
 
 concurrency:

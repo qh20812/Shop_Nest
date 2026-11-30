@@ -48,6 +48,12 @@ RUN apt-get update && apt-get install -y --no-install-recommends curl ca-certifi
     && apt-get install -y --no-install-recommends nodejs \
     && rm -rf /var/lib/apt/lists/*
 
+COPY package.json package-lock.json ./
+
+# Node dependencies only depend on the lock file, so this layer survives any
+# change to application source.
+RUN npm ci --no-audit --no-fund
+
 COPY . .
 
 # Artisan needs an APP_KEY to boot during asset generation; this value never
@@ -55,10 +61,13 @@ COPY . .
 ENV APP_KEY=base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA= \
     APP_ENV=production
 
+# vendor/ is moved out of the app tree so the runtime image can copy it as its
+# own (rarely changing) layer and keep the per-deploy layer small.
 RUN composer dump-autoload --optimize --no-dev --no-interaction \
-    && npm ci --no-audit --no-fund \
     && npm run build \
-    && rm -rf node_modules
+    && rm -rf node_modules \
+    && mkdir -p /deps \
+    && mv vendor /deps/vendor
 
 FROM php:8.4-fpm AS runtime
 
@@ -86,6 +95,9 @@ COPY deploy/php/www.conf /usr/local/etc/php-fpm.d/www.conf
 COPY deploy/php/entrypoint.sh /usr/local/bin/shopnest-entrypoint
 RUN chmod +x /usr/local/bin/shopnest-entrypoint
 
+# Dependencies first (large, rarely changes), application source last (small,
+# changes on every deploy) so each push only uploads the small layer.
+COPY --from=assets --chown=www-data:www-data /deps/vendor /var/www/vendor
 COPY --from=assets --chown=www-data:www-data /app /var/www
 
 RUN mkdir -p \

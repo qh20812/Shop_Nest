@@ -12,7 +12,9 @@ use App\Models\Order;
 use App\Models\ProductVariant;
 use App\Models\Promotion;
 use App\Models\PromotionCode;
+use App\Models\Shop;
 use App\Models\User;
+use App\Support\SellerSnapshot;
 use Illuminate\Contracts\Cache\Repository as CacheRepository;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
@@ -821,9 +823,11 @@ class CartService
         $this->verifyStockForCheckout($user, $cartItems);
         $totals = $this->calculateTotals($cartItems, $promotion);
         $reservedDuringPreparation = collect(session('checkout_reserved', []));
+        $sellerSnapshot = $this->buildSellerSnapshot($cartItems);
+        $discountShares = $this->allocateDiscountShares($cartItems, (float) $totals['discount'], (float) $totals['subtotal']);
 
         try {
-            $order = DB::transaction(function () use ($user, $cartItems, $promotion, $totals, $reservedDuringPreparation) {
+            $order = DB::transaction(function () use ($user, $cartItems, $promotion, $totals, $reservedDuringPreparation, $sellerSnapshot, $discountShares) {
                 $order = Order::create([
                     'customer_id' => $user->id,
                     'order_number' => $this->generateOrderNumber(),
@@ -869,7 +873,12 @@ class CartService
                     // Use the effective price from cart item (which already considers discount_price)
                     $effectivePrice = $item['price']; // This now contains the sale price if available
 
+                    $snapshot = $sellerSnapshot[$variant->variant_id] ?? [];
+
                     $order->items()->create([
+                        'seller_id' => $snapshot['seller_id'] ?? null,
+                        'commission_rate' => $snapshot['commission_rate'] ?? null,
+                        'discount_share' => $discountShares[$variant->variant_id] ?? 0,
                         'variant_id' => $variant->variant_id,
                         'quantity' => $item['quantity'],
                         'unit_price' => $effectivePrice,
@@ -903,6 +912,72 @@ class CartService
         session()->forget('checkout_reserved');
 
         return $order;
+    }
+
+    /**
+     * Snapshot who sells each variant and the commission rate at purchase time.
+     *
+     * @param  Collection<int, array<string, mixed>>  $cartItems
+     * @return array<int, array{seller_id: int|null, commission_rate: float|null}>
+     */
+    private function buildSellerSnapshot(Collection $cartItems): array
+    {
+        $variantIds = $cartItems->pluck('variant_id')->filter()->unique()->values()->all();
+
+        if ($variantIds === []) {
+            return [];
+        }
+
+        $rows = ProductVariant::query()
+            ->join('products', 'products.product_id', '=', 'product_variants.product_id')
+            ->leftJoin('shops', 'shops.id', '=', 'products.shop_id')
+            ->whereIn('product_variants.variant_id', $variantIds)
+            ->get([
+                'product_variants.variant_id',
+                'products.seller_id',
+                'shops.commission_rate as shop_commission_rate',
+            ]);
+
+        $sellerIds = $rows->pluck('seller_id')->filter()->unique()->values()->all();
+
+        // Fallback for products that never got a shop_id: use the seller's shop.
+        $ownerRates = $sellerIds === []
+            ? collect()
+            : Shop::query()->whereIn('owner_id', $sellerIds)->pluck('commission_rate', 'owner_id');
+
+        $fallbackRate = (float) config('marketplace.default_commission_rate', 10);
+
+        return $rows->mapWithKeys(function ($row) use ($ownerRates, $fallbackRate) {
+            $sellerId = $row->seller_id !== null ? (int) $row->seller_id : null;
+
+            $rate = $row->shop_commission_rate !== null
+                ? (float) $row->shop_commission_rate
+                : (float) ($ownerRates[$sellerId] ?? $fallbackRate);
+
+            return [(int) $row->variant_id => [
+                'seller_id' => $sellerId,
+                'commission_rate' => $sellerId !== null ? $rate : null,
+            ]];
+        })->all();
+    }
+
+    /**
+     * Split the order-level promotion discount across items by subtotal share.
+     *
+     * @param  Collection<int, array<string, mixed>>  $cartItems
+     * @return array<int, float>
+     */
+    private function allocateDiscountShares(Collection $cartItems, float $discount, float $subtotal): array
+    {
+        $lines = $cartItems
+            ->map(fn (array $item) => [
+                'key' => (int) $item['variant_id'],
+                'subtotal' => (float) $item['subtotal'],
+            ])
+            ->values()
+            ->all();
+
+        return SellerSnapshot::allocateDiscount($lines, $discount, $subtotal);
     }
 
     /**

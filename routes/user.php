@@ -13,6 +13,7 @@ use App\Http\Controllers\User\ProfileController;
 use App\Http\Controllers\User\ReviewController;
 use App\Http\Controllers\User\WishlistController;
 use App\Http\Controllers\WalletTopupController;
+use App\Http\Controllers\WalletWithdrawalController;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -55,6 +56,16 @@ Route::middleware(['auth', 'verified.optional', 'wallet.access'])
         Route::get('/{topup}', [WalletTopupController::class, 'show'])->name('show');
         Route::post('/{topup}/transferred', [WalletTopupController::class, 'transferred'])->name('transferred');
         Route::post('/{topup}/cancel', [WalletTopupController::class, 'cancel'])->name('cancel');
+    });
+
+Route::middleware(['auth', 'verified.optional', 'wallet.access'])
+    ->prefix('wallet/withdrawals')
+    ->as('wallet.withdrawals.')
+    ->group(function () {
+        Route::get('/', [WalletWithdrawalController::class, 'index'])->name('index');
+        Route::post('/', [WalletWithdrawalController::class, 'store'])->name('store');
+        Route::get('/{withdrawal}', [WalletWithdrawalController::class, 'show'])->name('show');
+        Route::post('/{withdrawal}/cancel', [WalletWithdrawalController::class, 'cancel'])->name('cancel');
     });
 
 Route::middleware(['auth', 'verified.optional'])

@@ -1,0 +1,101 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\WalletWithdrawal;
+use App\Services\WalletWithdrawalService;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use InvalidArgumentException;
+
+class WalletWithdrawalController extends Controller
+{
+    public function __construct(private WalletWithdrawalService $withdrawalService) {}
+
+    public function index(Request $request): JsonResponse
+    {
+        $filters = $request->validate([
+            'status' => ['nullable', 'in:pending,paid,rejected,cancelled'],
+            'per_page' => ['nullable', 'integer', 'min:1', 'max:50'],
+        ]);
+
+        $withdrawals = WalletWithdrawal::query()
+            ->where('user_id', Auth::id())
+            ->when($filters['status'] ?? null, fn ($query, $status) => $query->where('status', $status))
+            ->orderByDesc('withdrawal_id')
+            ->paginate((int) ($filters['per_page'] ?? 15))
+            ->withQueryString();
+
+        return response()->json([
+            'success' => true,
+            'data' => $withdrawals->getCollection()
+                ->map(fn (WalletWithdrawal $withdrawal) => $this->withdrawalService->present($withdrawal))
+                ->values(),
+            'pagination' => [
+                'current_page' => $withdrawals->currentPage(),
+                'last_page' => $withdrawals->lastPage(),
+                'per_page' => $withdrawals->perPage(),
+                'total' => $withdrawals->total(),
+            ],
+        ]);
+    }
+
+    public function store(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'amount' => ['required', 'numeric', 'min:1'],
+            'bank_name' => ['required', 'string', 'max:120'],
+            'account_number' => ['required', 'string', 'max:40'],
+            'account_name' => ['required', 'string', 'max:120'],
+        ]);
+
+        try {
+            $withdrawal = $this->withdrawalService->create($request->user(), (float) $data['amount'], $data);
+        } catch (InvalidArgumentException $exception) {
+            return response()->json(['success' => false, 'message' => $exception->getMessage()], 422);
+        }
+
+        $this->withdrawalService->notifyAdmins($withdrawal);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Withdrawal requested. An admin will send the bank transfer and confirm it.',
+            'withdrawal' => $this->withdrawalService->present($withdrawal),
+        ], 201);
+    }
+
+    public function show(WalletWithdrawal $withdrawal): JsonResponse
+    {
+        $this->authorizeOwner($withdrawal);
+
+        return response()->json([
+            'success' => true,
+            'withdrawal' => $this->withdrawalService->present($withdrawal),
+        ]);
+    }
+
+    public function cancel(WalletWithdrawal $withdrawal): JsonResponse
+    {
+        $this->authorizeOwner($withdrawal);
+
+        try {
+            $withdrawal = $this->withdrawalService->cancel(Auth::user(), $withdrawal);
+        } catch (InvalidArgumentException $exception) {
+            return response()->json(['success' => false, 'message' => $exception->getMessage()], 422);
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Withdrawal request cancelled and the amount returned to your wallet.',
+            'withdrawal' => $this->withdrawalService->present($withdrawal),
+        ]);
+    }
+
+    private function authorizeOwner(WalletWithdrawal $withdrawal): void
+    {
+        if ((int) $withdrawal->user_id !== (int) Auth::id()) {
+            abort(403);
+        }
+    }
+}

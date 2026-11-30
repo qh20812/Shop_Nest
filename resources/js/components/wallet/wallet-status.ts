@@ -1,6 +1,6 @@
 import type { BadgeTone } from '@/components/ui/badge';
 
-import type { TopupStatus } from './types';
+import type { TopupStatus, WithdrawalStatus } from './types';
 
 export const topupStatusTones: Record<TopupStatus, BadgeTone> = {
     pending: 'warning',
@@ -18,6 +18,20 @@ export const topupStatusKeys: Record<TopupStatus, string> = {
     expired: 'Expired',
 };
 
+export const withdrawalStatusTones: Record<WithdrawalStatus, BadgeTone> = {
+    pending: 'warning',
+    paid: 'success',
+    rejected: 'danger',
+    cancelled: 'neutral',
+};
+
+export const withdrawalStatusKeys: Record<WithdrawalStatus, string> = {
+    pending: 'Waiting for transfer',
+    paid: 'Paid',
+    rejected: 'Rejected',
+    cancelled: 'Cancelled',
+};
+
 export const transactionTypeKeys: Record<string, string> = {
     top_up: 'Top up',
     purchase: 'Order payment',
@@ -26,4 +40,8 @@ export const transactionTypeKeys: Record<string, string> = {
     promotion_refund: 'Promotion budget refund',
     adjustment: 'Adjustment',
     migration: 'Wallet migration',
+    earning: 'Order earning',
+    earning_reversal: 'Earning reversal',
+    withdrawal: 'Withdrawal',
+    withdrawal_refund: 'Withdrawal returned',
 };

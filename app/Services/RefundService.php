@@ -10,6 +10,8 @@ use Illuminate\Support\Facades\DB;
 
 class RefundService
 {
+    public function __construct(private SellerEarningService $sellerEarningService) {}
+
     public function paidAmount(Order $order): float
     {
         return (float) $order->transactions()
@@ -136,7 +138,12 @@ class RefundService
             $refunded = $this->refundedAmount($order);
 
             if ($refunded + 0.001 >= $paid) {
+                // The observer reverses the full seller earning when the order
+                // flips to refunded.
                 $order->update(['payment_status' => PaymentStatus::REFUNDED]);
+            } else {
+                // Partial refund: sellers keep the rest of their share.
+                $this->sellerEarningService->reverseForOrder($order, $amount, 'partial_refund');
             }
         });
     }

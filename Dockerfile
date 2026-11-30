@@ -1,4 +1,6 @@
 # syntax=docker/dockerfile:1.7
+# Layer order matters: dependencies (vendor) are copied before the app source
+# so a normal deploy only uploads the small source layer.
 #
 # Production image for ShopNest (Laravel 13 + Inertia/React).
 #

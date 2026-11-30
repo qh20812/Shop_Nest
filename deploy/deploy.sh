@@ -104,7 +104,14 @@ trap on_error ERR
 #    (the edge nginx serves /build/* and other static files straight from it).
 # ---------------------------------------------------------------------------
 log "pulling image"
-docker pull "$IMAGE" >/dev/null
+if ! docker pull "$IMAGE" >/dev/null 2>&1; then
+    if docker image inspect "$IMAGE" >/dev/null 2>&1; then
+        log "pull denied/failed but the image is already present locally; continuing"
+    else
+        fail "cannot pull $IMAGE and it is not available locally (private GHCR needs 'docker login')"
+        exit 6
+    fi
+fi
 
 rm -rf "$RELEASE_DIR"
 mkdir -p "$RELEASE_DIR"

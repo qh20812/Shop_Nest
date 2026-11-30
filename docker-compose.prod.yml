@@ -64,6 +64,10 @@ services:
     command: ["php", "artisan", "queue:work", "--sleep=1", "--tries=3", "--timeout=90", "--max-time=3600"]
     mem_limit: 192m
     stop_grace_period: 30s
+    # The image healthcheck probes FPM on :9000, which this container does not
+    # serve; liveness here is the restart policy plus the queue itself.
+    healthcheck:
+      disable: true
     depends_on:
       app:
         condition: service_started
@@ -75,6 +79,8 @@ services:
     container_name: shopnest-scheduler
     command: ["php", "artisan", "schedule:work"]
     mem_limit: 128m
+    healthcheck:
+      disable: true
     depends_on:
       app:
         condition: service_started
@@ -86,6 +92,12 @@ services:
     container_name: shopnest-reverb
     command: ["php", "artisan", "reverb:start", "--host=0.0.0.0", "--port=8080"]
     mem_limit: 160m
+    healthcheck:
+      test: ["CMD", "php", "-r", "exit(@fsockopen('127.0.0.1', 8080) ? 0 : 1);"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
     networks:
       - backend
       - edge
@@ -110,9 +122,9 @@ services:
       MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
     volumes:
       - db_data:/var/lib/mysql
-    # Loopback only: the database is never reachable from the internet.
-    ports:
-      - "127.0.0.1:3306:3306"
+    # No host port at all: the database is reachable only by compose services on
+    # the private `backend` network. Debug through the app container instead:
+    #   docker compose exec app php artisan db:table / tinker
     networks:
       - backend
     mem_limit: 512m

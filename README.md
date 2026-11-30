@@ -351,3 +351,5 @@ Dự án sử dụng giấy phép **MIT**.
 - **GitHub**: [https://github.com/qh20812](https://github.com/qh20812)
 - **Số điện thoại**: 0393769711
 - **Email**: [qh20812@gmail.com](mailto:qh20812@gmail.com)
+
+> Ghi chú vận hành: pipeline CD tự deploy khi merge vào `main`; commit chỉ sửa tài liệu (`.md`/`docs/`) không kích hoạt build hay deploy.

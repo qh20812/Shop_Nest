@@ -33,6 +33,12 @@ class PaymentService
                 'description' => __('Pay with cash when your order arrives'),
                 'icon' => 'cod',
             ],
+            [
+                'id' => 'wallet',
+                'name' => __('ShopNest wallet'),
+                'description' => __('Pay with your ShopNest wallet balance'),
+                'icon' => 'wallet',
+            ],
         ];
     }
 }

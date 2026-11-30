@@ -116,7 +116,7 @@ class CheckoutEndToEndTest extends TestCase
                 ->where('paymentMethods', PaymentService::list());
         });
 
-        $this->assertSame(['stripe', 'cod'], array_column(PaymentService::list(), 'id'));
+        $this->assertSame(['stripe', 'cod', 'wallet'], array_column(PaymentService::list(), 'id'));
     }
 
     public function test_buy_now_stripe_flow_completes_via_webhook(): void

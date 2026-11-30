@@ -141,6 +141,7 @@ return [
             'cod' => 'Thanh toán khi nhận hàng',
             'stripe' => 'Thẻ (Stripe)',
             'wallet' => 'Ví ShopNest',
+            '4' => 'Ví ShopNest',
         ],
         'statuses' => [
             'pending_confirmation' => 'Chờ xác nhận',

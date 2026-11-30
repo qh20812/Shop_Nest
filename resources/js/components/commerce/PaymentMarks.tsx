@@ -1,11 +1,11 @@
 import { useTranslation } from '@/lib/i18n';
-import { Banknote } from 'lucide-react';
+import { Banknote, Wallet } from 'lucide-react';
 
 import { cx } from '@/lib/cx';
 
 import styles from './payment-marks.module.css';
 
-type PaymentMethod = 'visa' | 'mastercard' | 'jcb' | 'stripe' | 'cod';
+type PaymentMethod = 'visa' | 'mastercard' | 'jcb' | 'stripe' | 'cod' | 'wallet';
 
 type PaymentMarksProps = {
     methods?: PaymentMethod[];
@@ -18,6 +18,7 @@ const labels: Record<PaymentMethod, string> = {
     jcb: 'JCB',
     stripe: 'stripe',
     cod: 'COD',
+    wallet: 'ShopNest',
 };
 
 const titles: Record<PaymentMethod, string> = {
@@ -26,6 +27,7 @@ const titles: Record<PaymentMethod, string> = {
     jcb: 'JCB',
     stripe: 'Stripe',
     cod: 'Cash on delivery',
+    wallet: 'ShopNest wallet',
 };
 
 export function PaymentMarks({ methods = ['visa', 'mastercard', 'jcb', 'stripe'], className }: PaymentMarksProps) {
@@ -34,7 +36,13 @@ export function PaymentMarks({ methods = ['visa', 'mastercard', 'jcb', 'stripe']
         <span className={cx(styles.paymentMarks, className)} aria-label={t('Payment method')}>
             {methods.map((method) => (
                 <span key={method} className={styles.paymentMark} title={t(titles[method])}>
-                    {method === 'cod' ? <Banknote aria-hidden="true" className={styles.paymentMarkIcon} /> : labels[method]}
+                    {method === 'cod' ? (
+                        <Banknote aria-hidden="true" className={styles.paymentMarkIcon} />
+                    ) : method === 'wallet' ? (
+                        <Wallet aria-hidden="true" className={styles.paymentMarkIcon} />
+                    ) : (
+                        labels[method]
+                    )}
                 </span>
             ))}
         </span>

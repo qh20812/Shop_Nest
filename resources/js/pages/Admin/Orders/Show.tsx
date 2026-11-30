@@ -200,8 +200,10 @@ export default function Show() {
         '1': t('COD'),
         '2': t('Bank Transfer'),
         '3': t('Online Gateway'),
+        '4': t('ShopNest wallet'),
         cod: t('COD'),
         stripe: t('Online Gateway'),
+        wallet: t('ShopNest wallet'),
     };
     const paymentMethod = paymentMethodLabels[String(order.payment_method ?? '')] || t('Unknown');
 

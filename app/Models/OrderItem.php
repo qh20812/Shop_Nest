@@ -16,9 +16,6 @@ class OrderItem extends Model
 
     protected $fillable = [
         'order_id',
-        'seller_id',
-        'commission_rate',
-        'discount_share',
         'variant_id',
         'quantity',
         'unit_price',
@@ -27,18 +24,6 @@ class OrderItem extends Model
         'original_unit_price',
         'original_total_price',
     ];
-
-    protected $casts = [
-        'commission_rate' => 'decimal:2',
-        'discount_share' => 'decimal:2',
-        'unit_price' => 'decimal:2',
-        'total_price' => 'decimal:2',
-    ];
-
-    public function seller(): BelongsTo
-    {
-        return $this->belongsTo(User::class, 'seller_id');
-    }
 
     public function variant(): BelongsTo
     {

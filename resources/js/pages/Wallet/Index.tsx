@@ -6,7 +6,6 @@ import { PageHeader } from '@/components/layout/PageHeader';
 import WorkspaceLayout from '@/components/layout/WorkspaceLayout';
 import { LiveStatus } from '@/components/wallet/LiveStatus';
 import { RecentTopups } from '@/components/wallet/RecentTopups';
-import { EarningsPanel } from '@/components/wallet/EarningsPanel';
 import { TopupSlip } from '@/components/wallet/TopupSlip';
 import { TransactionLedger } from '@/components/wallet/TransactionLedger';
 import type { WalletLayout, WalletStateResponse } from '@/components/wallet/types';
@@ -28,14 +27,8 @@ export default function Index() {
     const initial = useMemo(
         () => ({
             wallet: props.wallet,
-            is_seller: props.is_seller,
             activeTopup: props.activeTopup,
             recentTopups: props.recentTopups,
-            withdrawals: props.withdrawals,
-            activeWithdrawal: props.activeWithdrawal,
-            earnings: props.earnings,
-            earningsTotals: props.earningsTotals,
-            withdrawalLimits: props.withdrawalLimits,
             transactions: props.transactions,
             filters: props.filters,
             typeOptions: props.typeOptions,
@@ -46,14 +39,8 @@ export default function Index() {
         }),
         [
             props.wallet,
-            props.is_seller,
             props.activeTopup,
             props.recentTopups,
-            props.withdrawals,
-            props.activeWithdrawal,
-            props.earnings,
-            props.earningsTotals,
-            props.withdrawalLimits,
             props.transactions,
             props.filters,
             props.typeOptions,
@@ -91,18 +78,6 @@ export default function Index() {
                     walletActive={state.wallet.status === 'active'}
                     onChanged={walletLive.applyTopup}
                 />
-                {state.is_seller && (
-                    <EarningsPanel
-                        balance={state.wallet.balance}
-                        walletActive={state.wallet.status === 'active'}
-                        earnings={state.earnings}
-                        totals={state.earningsTotals}
-                        withdrawals={state.withdrawals}
-                        activeWithdrawal={state.activeWithdrawal}
-                        limits={state.withdrawalLimits}
-                        onChanged={() => void walletLive.refresh()}
-                    />
-                )}
                 <RecentTopups topups={state.recentTopups} />
             </div>
         </div>

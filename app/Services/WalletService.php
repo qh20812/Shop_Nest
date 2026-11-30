@@ -103,18 +103,17 @@ class WalletService
         ?int $referenceId = null,
         bool $useTransaction = true,
         bool $countAsSpending = true,
-        bool $allowOverdraft = false,
         array $metadata = [],
     ): WalletTransaction {
         $this->assertPositiveAmount($amount);
 
-        $handler = function () use ($walletId, $amount, $type, $description, $referenceType, $referenceId, $countAsSpending, $allowOverdraft, $metadata) {
+        $handler = function () use ($walletId, $amount, $type, $description, $referenceType, $referenceId, $countAsSpending, $metadata) {
             $wallet = Wallet::query()->lockForUpdate()->findOrFail($walletId);
             $this->ensureWalletIsActive($wallet);
 
             $balanceBefore = (float) $wallet->balance;
 
-            if (! $allowOverdraft && $balanceBefore < $amount) {
+            if ($balanceBefore < $amount) {
                 throw new Exception('Insufficient wallet balance.');
             }
 

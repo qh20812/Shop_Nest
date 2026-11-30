@@ -24,9 +24,4 @@ return [
         'max_amount' => (float) env('WALLET_TOPUP_MAX_AMOUNT', 50000000),
         'ttl_hours' => (int) env('WALLET_TOPUP_TTL_HOURS', 24),
     ],
-
-    'withdrawal' => [
-        'min_amount' => (float) env('WALLET_WITHDRAWAL_MIN_AMOUNT', 50000),
-        'max_amount' => (float) env('WALLET_WITHDRAWAL_MAX_AMOUNT', 100000000),
-    ],
 ];

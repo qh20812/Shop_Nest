@@ -13,7 +13,6 @@ use App\Http\Controllers\Admin\ShipperController;
 use App\Http\Controllers\Admin\ShopController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\WalletTopupController;
-use App\Http\Controllers\Admin\WalletWithdrawalController as AdminWalletWithdrawalController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth', 'is_admin'])->prefix('admin')->name('admin.')->group(function () {
@@ -49,12 +48,6 @@ Route::middleware(['auth', 'is_admin'])->prefix('admin')->name('admin.')->group(
     Route::get('/wallet-topups/{topup}', [WalletTopupController::class, 'show'])->name('wallet-topups.show');
     Route::post('/wallet-topups/{topup}/approve', [WalletTopupController::class, 'approve'])->name('wallet-topups.approve');
     Route::post('/wallet-topups/{topup}/reject', [WalletTopupController::class, 'reject'])->name('wallet-topups.reject');
-
-    // Wallet withdrawal review
-    Route::get('/wallet-withdrawals', [AdminWalletWithdrawalController::class, 'index'])->name('wallet-withdrawals.index');
-    Route::get('/wallet-withdrawals/{withdrawal}', [AdminWalletWithdrawalController::class, 'show'])->name('wallet-withdrawals.show');
-    Route::post('/wallet-withdrawals/{withdrawal}/paid', [AdminWalletWithdrawalController::class, 'markPaid'])->name('wallet-withdrawals.paid');
-    Route::post('/wallet-withdrawals/{withdrawal}/reject', [AdminWalletWithdrawalController::class, 'reject'])->name('wallet-withdrawals.reject');
 
     // Shipper management routes
     Route::get('/shippers', [ShipperController::class, 'index'])->name('shippers.index');

@@ -43,11 +43,6 @@ enum NotificationType: int
     case WALLET_TOPUP_APPROVED = 22;
     case WALLET_TOPUP_REJECTED = 23;
 
-    // Wallet withdrawal
-    case ADMIN_WALLET_WITHDRAWAL = 24;
-    case WALLET_WITHDRAWAL_PAID = 25;
-    case WALLET_WITHDRAWAL_REJECTED = 26;
-
     /**
      * Get the label for the notification type
      */
@@ -81,9 +76,6 @@ enum NotificationType: int
             self::ADMIN_WALLET_TOPUP => 'Wallet Top-up',
             self::WALLET_TOPUP_APPROVED => 'Wallet Top-up Approved',
             self::WALLET_TOPUP_REJECTED => 'Wallet Top-up Rejected',
-            self::ADMIN_WALLET_WITHDRAWAL => 'Wallet Withdrawal',
-            self::WALLET_WITHDRAWAL_PAID => 'Wallet Withdrawal Paid',
-            self::WALLET_WITHDRAWAL_REJECTED => 'Wallet Withdrawal Rejected',
         };
     }
 
@@ -120,9 +112,6 @@ enum NotificationType: int
             self::ADMIN_WALLET_TOPUP => 'Wallet top-up requests waiting for manual review',
             self::WALLET_TOPUP_APPROVED => 'Confirmations that a wallet top-up was credited',
             self::WALLET_TOPUP_REJECTED => 'Notices that a wallet top-up was rejected',
-            self::ADMIN_WALLET_WITHDRAWAL => 'Seller withdrawal requests waiting for a bank transfer',
-            self::WALLET_WITHDRAWAL_PAID => 'Confirmations that a withdrawal was transferred',
-            self::WALLET_WITHDRAWAL_REJECTED => 'Notices that a withdrawal was rejected',
         };
     }
 
@@ -164,10 +153,7 @@ enum NotificationType: int
 
             self::ADMIN_WALLET_TOPUP,
             self::WALLET_TOPUP_APPROVED,
-            self::WALLET_TOPUP_REJECTED,
-            self::ADMIN_WALLET_WITHDRAWAL,
-            self::WALLET_WITHDRAWAL_PAID,
-            self::WALLET_WITHDRAWAL_REJECTED => 'wallet',
+            self::WALLET_TOPUP_REJECTED => 'wallet',
         };
     }
 
@@ -177,10 +163,8 @@ enum NotificationType: int
     public function tone(): string
     {
         return match ($this) {
-            self::WALLET_TOPUP_APPROVED,
-            self::WALLET_WITHDRAWAL_PAID => 'success',
-            self::WALLET_TOPUP_REJECTED,
-            self::WALLET_WITHDRAWAL_REJECTED => 'danger',
+            self::WALLET_TOPUP_APPROVED => 'success',
+            self::WALLET_TOPUP_REJECTED => 'danger',
             self::ADMIN_SYSTEM_ALERT,
             self::SYSTEM_MAINTENANCE,
             self::SECURITY_ALERT,
@@ -207,9 +191,6 @@ enum NotificationType: int
                 self::ADMIN_WALLET_TOPUP,
                 self::WALLET_TOPUP_APPROVED,
                 self::WALLET_TOPUP_REJECTED,
-                self::ADMIN_WALLET_WITHDRAWAL,
-                self::WALLET_WITHDRAWAL_PAID,
-                self::WALLET_WITHDRAWAL_REJECTED,
             ],
             'seller' => [
                 self::SELLER_ORDER_UPDATE,
@@ -220,8 +201,6 @@ enum NotificationType: int
                 self::SELLER_ACCOUNT_STATUS,
                 self::WALLET_TOPUP_APPROVED,
                 self::WALLET_TOPUP_REJECTED,
-                self::WALLET_WITHDRAWAL_PAID,
-                self::WALLET_WITHDRAWAL_REJECTED,
             ],
             'shipper' => [
                 self::SHIPPER_ORDER_ASSIGNED,
@@ -278,9 +257,6 @@ enum NotificationType: int
             self::ADMIN_WALLET_TOPUP => 'admin',
             self::WALLET_TOPUP_APPROVED,
             self::WALLET_TOPUP_REJECTED => 'all',
-            self::ADMIN_WALLET_WITHDRAWAL => 'admin',
-            self::WALLET_WITHDRAWAL_PAID,
-            self::WALLET_WITHDRAWAL_REJECTED => 'seller',
         };
     }
 

@@ -145,7 +145,6 @@ export default function ProfileIndex() {
         <AccountLayout
             active="profile"
             breadcrumbs={[{ label: t('Market'), href: '/' }, { label: t('Account') }, { label: t('Profile') }]}
-            eyebrow={t('Account')}
             title={t('Personal information')}
             description={t('Keep your profile up to date so shops and couriers can reach you.')}
             actions={
@@ -178,7 +177,7 @@ export default function ProfileIndex() {
                 </Card>
 
                 <Card padding="lg" className={styles.profileCard}>
-                    <div className={styles.cardHead}>
+                    <div className={styles.cardHeadPlain}>
                         <UserRound aria-hidden="true" className={styles.iconAccent} />
                         <h2 className={styles.cardTitle}>{t('Your profile')}</h2>
                     </div>

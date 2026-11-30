@@ -91,15 +91,13 @@ export default function SettingsProfile() {
         <AccountLayout
             active="settings"
             breadcrumbs={[{ label: 'Chợ', href: '/' }, { label: 'Tài khoản' }, { label: 'Cài đặt' }]}
-            eyebrow="Cài đặt"
             title="Hồ sơ tài khoản"
             description="Thông tin này hiển thị với shop và dùng để liên hệ khi giao hàng."
+            subnav={<SettingsTabs />}
         >
             <Head title="Cài đặt hồ sơ" />
 
             <div className={styles.stack}>
-                <SettingsTabs />
-
                 <form onSubmit={handleSubmit} className={styles.grid}>
                     <Card padding="lg" className={cx(styles.avatarCard, styles.avatarCol)}>
                         <Avatar

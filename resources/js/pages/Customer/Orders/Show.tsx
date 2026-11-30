@@ -179,7 +179,6 @@ export default function OrderShow({ order }: ShowProps) {
         <AccountLayout
             active="orders"
             breadcrumbs={[{ label: t('Market'), href: '/' }, { label: t('Orders'), href: '/user/orders' }, { label: order.code }]}
-            eyebrow={t('Order details')}
             title={order.code}
             description={order.created_at ? t('Placed at :time', { time: order.created_at }) : undefined}
             actions={

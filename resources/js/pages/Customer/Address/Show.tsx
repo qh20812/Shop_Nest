@@ -49,7 +49,6 @@ export default function AddressShow() {
         <AccountLayout
             active="addresses"
             breadcrumbs={[{ label: t('Market'), href: '/' }, { label: t('Addresses'), href: '/user/addresses' }, { label: address.name }]}
-            eyebrow={t('Address details')}
             title={address.name}
             description={t('Address information used for delivery.')}
             actions={

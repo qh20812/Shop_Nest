@@ -1,8 +1,9 @@
 import { Link } from '@inertiajs/react';
 import { CheckCircle2, Headset, Mail } from 'lucide-react';
 
-import { Eyebrow, Heading, Text } from '@/components/ui/typography';
+import { Eyebrow, Text } from '@/components/ui/typography';
 import { cx } from '@/lib/cx';
+import { useTranslation } from '@/lib/i18n';
 
 import { BrandMark } from './BrandMark';
 
@@ -16,52 +17,52 @@ type AuthBrandPanelProps = {
     className?: string;
 };
 
-const roleContent: Record<AuthRole, { eyebrow: string; headline: string; description: string }> = {
+const roleContentKeys: Record<AuthRole, { eyebrow: string; headline: string; description: string }> = {
     customer: {
-        eyebrow: 'Chợ nhỏ, tổ ấm',
-        headline: 'Đồ thật, người thật, chuyện thật.',
-        description: 'Mọi thứ cho tổ ấm Việt: điện tử, gia dụng, nhà cửa, mẹ & bé, thời trang và làm đẹp từ các shop đã kiểm duyệt.',
+        eyebrow: 'Small market, warm home',
+        headline: 'Real goods, real people, real stories.',
+        description:
+            'Everything for a Vietnamese home: electronics, home appliances, furniture, mother and baby, fashion and beauty from verified shops.',
     },
     seller: {
-        eyebrow: 'Dành cho người bán',
-        headline: 'Mang gian hàng của bạn đến đúng người.',
-        description: 'ShopNest tuyển chọn nhà bán tử tế, minh bạch nguồn gốc và đồng hành từ gian hàng đến đơn hàng đầu tiên.',
+        eyebrow: 'For sellers',
+        headline: 'Bring your shop to the right people.',
+        description: 'ShopNest selects considerate sellers, keeps sourcing transparent and supports you from opening day to your first order.',
     },
     shipper: {
-        eyebrow: 'Dành cho đối tác giao vận',
-        headline: 'Mỗi kiện hàng, một chặng đường êm.',
-        description: 'Tham gia mạng lưới giao vận ShopNest, nhận đơn rõ ràng và đồng hành cùng hàng nghìn tổ ấm Việt.',
+        eyebrow: 'For delivery partners',
+        headline: 'Every parcel, one smooth run.',
+        description: 'Join the ShopNest delivery network, receive clear orders and ride with thousands of Vietnamese homes.',
     },
 };
 
-const trustPoints = ['Shop đã kiểm duyệt', 'Đổi trả theo chính sách', 'Hỗ trợ qua hotline'];
+const trustPointKeys = ['Verified shops', 'Returns per policy', 'Hotline support'];
 
 export function AuthBrandPanel({ role = 'customer', eyebrow, headline, description, className }: AuthBrandPanelProps) {
-    const content = roleContent[role];
+    const { t } = useTranslation();
+    const content = roleContentKeys[role];
 
     return (
-        <aside className={cx('sn-auth__panel-inner', className)}>
+        <div className={cx('sn-auth__panel-inner', className)}>
             <div className="sn-auth__panel-copy">
-                <Link href="/" className="sn-brand">
+                <Link href="/" className={cx('sn-brand', 'sn-auth__panel-brand')}>
                     <BrandMark />
                     <span className="sn-brand__name">ShopNest</span>
                 </Link>
 
-                <Eyebrow tone="accent">{eyebrow ?? content.eyebrow}</Eyebrow>
-                <Heading level={1} size="display-lg">
-                    {headline ?? content.headline}
-                </Heading>
+                <Eyebrow tone="accent">{eyebrow ?? t(content.eyebrow)}</Eyebrow>
+                <p className="sn-auth__panel-headline">{headline ?? t(content.headline)}</p>
                 <Text size="body-md" tone="muted">
-                    {description ?? content.description}
+                    {description ?? t(content.description)}
                 </Text>
             </div>
 
             <div className="sn-auth__panel-foot">
                 <div className="sn-auth__trust">
-                    {trustPoints.map((point) => (
+                    {trustPointKeys.map((point) => (
                         <span key={point} className="sn-auth__trust-item">
                             <CheckCircle2 aria-hidden="true" className="sn-auth__trust-icon" />
-                            {point}
+                            {t(point)}
                         </span>
                     ))}
                 </div>
@@ -76,7 +77,7 @@ export function AuthBrandPanel({ role = 'customer', eyebrow, headline, descripti
                     </a>
                 </div>
             </div>
-        </aside>
+        </div>
     );
 }
 

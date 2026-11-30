@@ -1,0 +1,196 @@
+/* Hallmark · v2.0.0 · component: notification row · genre: editorial · theme: bảng hiệu (locked by DESIGN.md) · states: read, unread, hover, focus, delete · contrast: pass
+ */
+/* Hallmark · waive 26b · the notification row authors no form control · its read action is a Button and its delete is an IconButton */
+/* Notification row. Tokens only. */
+
+.row {
+    position: relative;
+    display: grid;
+    grid-template-columns: 11rem minmax(0, 1fr) 4.5rem;
+    align-items: start;
+    column-gap: var(--sn-space-4);
+    padding-block: var(--sn-space-4);
+    border-top: 1px solid var(--sn-color-border);
+    transition: background-color var(--sn-dur-fast) var(--sn-ease-standard);
+}
+
+.row[data-unread='true']::before {
+    position: absolute;
+    inset-block: var(--sn-space-2);
+    inset-inline-start: 0;
+    width: 2px;
+    border-radius: var(--sn-radius-pill);
+    background: var(--sn-color-accent);
+    content: '';
+}
+
+.row :focus-visible {
+    outline: 2px solid var(--sn-color-focus);
+    outline-offset: 2px;
+}
+
+.row:first-child {
+    border-top: 0;
+}
+
+.row:hover {
+    background: var(--sn-color-surface);
+}
+
+.typeCell {
+    display: flex;
+    min-width: 0;
+    align-items: flex-start;
+    gap: var(--sn-space-2);
+}
+
+.typeIcon {
+    width: var(--sn-icon-sm);
+    height: var(--sn-icon-sm);
+    flex-shrink: 0;
+    margin-top: 1px;
+    color: var(--sn-color-text-muted);
+}
+
+.typeIcon[data-tone='accent'] {
+    color: var(--sn-color-accent-text);
+}
+
+.typeIcon[data-tone='success'] {
+    color: var(--sn-color-success-text);
+}
+
+.typeIcon[data-tone='warning'] {
+    color: var(--sn-color-warning-text);
+}
+
+.typeIcon[data-tone='danger'] {
+    color: var(--sn-color-danger-text);
+}
+
+.typeText {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 0.125rem;
+}
+
+.typeLabel {
+    color: var(--sn-color-text-muted);
+    font-size: var(--sn-text-xs);
+    font-weight: var(--sn-weight-medium);
+    line-height: var(--sn-leading-snug);
+}
+
+.unreadLabel {
+    color: var(--sn-color-accent-text);
+    font-size: var(--sn-text-2xs);
+    font-weight: var(--sn-weight-semibold);
+    line-height: var(--sn-leading-snug);
+}
+
+.body {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: var(--sn-space-1);
+}
+
+.title {
+    display: -webkit-box;
+    overflow: hidden;
+    color: var(--sn-color-text);
+    font-size: var(--sn-text-base);
+    font-weight: var(--sn-weight-medium);
+    line-height: var(--sn-leading-snug);
+    overflow-wrap: break-word;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+}
+
+a.title:hover {
+    color: var(--sn-color-accent-text);
+}
+
+button.title {
+    padding: 0;
+    border: 0;
+    background: none;
+    text-align: left;
+    cursor: pointer;
+}
+
+button.title:hover {
+    color: var(--sn-color-accent-text);
+}
+
+.row[data-unread='true'] .title {
+    font-weight: var(--sn-weight-semibold);
+}
+
+.content {
+    display: -webkit-box;
+    overflow: hidden;
+    margin: 0;
+    color: var(--sn-color-text-muted);
+    font-size: var(--sn-text-sm);
+    line-height: var(--sn-leading-relaxed);
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+}
+
+.actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--sn-space-2);
+    margin-top: var(--sn-space-1);
+}
+
+.deleteAction {
+    color: var(--sn-color-text-muted);
+}
+
+.meta {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: var(--sn-space-1);
+}
+
+.time {
+    padding-top: 1px;
+    color: var(--sn-color-text-muted);
+    font-family: var(--sn-font-numeric);
+    font-size: var(--sn-text-xs);
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+    white-space: nowrap;
+}
+
+@media (max-width: 767.98px) {
+    .row {
+        grid-template-areas:
+            'type meta'
+            'body body';
+        grid-template-columns: minmax(0, 1fr) auto;
+        column-gap: var(--sn-space-3);
+        row-gap: var(--sn-space-2);
+        padding-block: var(--sn-space-4);
+    }
+
+    .typeCell {
+        grid-area: type;
+    }
+
+    .body {
+        grid-area: body;
+    }
+
+    .meta {
+        grid-area: meta;
+        flex-direction: row;
+        align-items: center;
+        gap: var(--sn-space-2);
+    }
+}

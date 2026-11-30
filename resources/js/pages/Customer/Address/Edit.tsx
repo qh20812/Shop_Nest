@@ -65,7 +65,6 @@ export default function AddressEdit() {
         <AccountLayout
             active="addresses"
             breadcrumbs={[{ label: t('Market'), href: '/' }, { label: t('Addresses'), href: '/user/addresses' }, { label: t('Edit') }]}
-            eyebrow={t('Address book')}
             title={t('Edit shipping address')}
             description={t('Update the recipient or address so the order arrives correctly.')}
         >

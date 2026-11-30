@@ -1,0 +1,101 @@
+/* Hallmark · v2.0.0 · screen: notification inbox · scope: app · system: Bảng Hiệu 2.0 (DESIGN.md) · shape: app screen · nav: role-adaptive shell · footer: account compact
+ * Hallmark · pre-emit critique: P4 H5 E4 S3 R5 V4 · weakest: S, an inbox is native to every product; fixed with one role-fed bucket vocabulary derived from the backend enum, used by both the strip and every row label
+ */
+/* Hallmark · waive 26b · the notification inbox authors no form control · its tabs, buttons and dialog are primitives with their own states */
+/* Hallmark · finish-review: subagent · 6 findings · 6 resolved · notes: light recapture done, stored copy language unchanged (backend data) */
+/* Notification inbox. Tokens only. */
+
+.page {
+    display: flex;
+    flex-direction: column;
+    gap: var(--sn-space-5);
+}
+
+.page :focus-visible {
+    outline: 2px solid var(--sn-color-focus);
+    outline-offset: 2px;
+}
+
+.ledger {
+    display: flex;
+    flex-direction: column;
+}
+
+.group {
+    display: flex;
+    flex-direction: column;
+}
+
+.group + .group {
+    margin-top: var(--sn-space-7);
+}
+
+.groupTitle {
+    display: flex;
+    align-items: center;
+    gap: var(--sn-space-3);
+    margin: 0 0 var(--sn-space-2);
+    color: var(--sn-color-text-muted);
+    font-size: var(--sn-text-xs);
+    font-weight: var(--sn-weight-medium);
+    line-height: var(--sn-leading-snug);
+}
+
+.groupTitle::after {
+    height: 1px;
+    flex: 1;
+    background: var(--sn-color-border);
+    content: '';
+}
+
+.rows {
+    display: flex;
+    flex-direction: column;
+}
+
+.empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--sn-space-3);
+    margin-top: var(--sn-space-4);
+    padding: var(--sn-space-16) var(--sn-space-4);
+    border-bottom: 1px solid var(--sn-color-border);
+    border-top: 1px solid var(--sn-color-border);
+    text-align: center;
+}
+
+.emptyIcon {
+    width: var(--sn-icon-lg);
+    height: var(--sn-icon-lg);
+    color: var(--sn-color-text-muted);
+}
+
+.emptyTitle {
+    margin: 0;
+}
+
+.emptyText {
+    max-width: var(--sn-measure-lead);
+    margin: 0;
+    text-wrap: pretty;
+}
+
+.emptyActions {
+    margin-top: var(--sn-space-2);
+}
+
+.fineprint {
+    margin: 0;
+    padding-top: var(--sn-space-4);
+    border-top: 1px solid var(--sn-color-border);
+    color: var(--sn-color-text-muted);
+    font-size: var(--sn-text-xs);
+    line-height: var(--sn-leading-normal);
+}
+
+@media (min-width: 1024px) {
+    .page {
+        gap: var(--sn-space-6);
+    }
+}

@@ -780,25 +780,13 @@
     }
 }
 
-/* Notifications */
-.notificationCard {
-    padding: var(--sn-space-5);
-    border: 1px solid var(--sn-color-border);
-    border-radius: var(--sn-radius-lg);
-    background: var(--sn-color-surface);
-}
-
+/* Notifications moved to pages/Notification/Notification.module.css. */
 .fineprint {
     display: flex;
     align-items: center;
     gap: var(--sn-space-2);
     color: var(--sn-color-text-faint);
     font-size: var(--sn-text-2xs);
-}
-
-.fineprintIcon {
-    width: 0.875rem;
-    height: 0.875rem;
 }
 
 .searchWrap {

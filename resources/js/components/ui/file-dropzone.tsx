@@ -2,6 +2,7 @@ import { FileText, UploadCloud, X } from 'lucide-react';
 import * as React from 'react';
 
 import { cx } from '@/lib/cx';
+import { useTranslation } from '@/lib/i18n';
 
 type FileDropzoneProps = {
     accept?: string;
@@ -34,11 +35,15 @@ export function FileDropzone({
     label,
     className,
 }: FileDropzoneProps) {
+    const { t } = useTranslation();
     const inputId = React.useId();
     const inputRef = React.useRef<HTMLInputElement>(null);
     const [isDragging, setIsDragging] = React.useState(false);
     const [error, setError] = React.useState<string | null>(null);
     const errorId = error ? `${inputId}-error` : undefined;
+    const uploadAction = t('Click to upload');
+    const uploadHint = t('or drag and drop here');
+    const sizeHint = t('Up to :size per file', { size: formatFileSize(maxSize) });
 
     const handleFiles = (incoming: FileList | null) => {
         if (!incoming || disabled) {
@@ -48,7 +53,7 @@ export function FileDropzone({
         const accepted = Array.from(incoming).filter((file) => file.size <= maxSize);
 
         if (accepted.length !== incoming.length) {
-            setError(`Mỗi tệp phải nhỏ hơn ${formatFileSize(maxSize)}.`);
+            setError(t('Each file must be smaller than :size.', { size: formatFileSize(maxSize) }));
         } else {
             setError(null);
         }
@@ -96,9 +101,9 @@ export function FileDropzone({
                     <UploadCloud aria-hidden="true" className="sn-dropzone__icon" />
                 </span>
                 <span className="sn-dropzone__text">
-                    <span className="sn-dropzone__action">Bấm để tải tệp lên</span> hoặc kéo thả vào đây
+                    <span className="sn-dropzone__action">{uploadAction}</span> {uploadHint}
                 </span>
-                <span className="sn-dropzone__hint">Tối đa {formatFileSize(maxSize)} mỗi tệp</span>
+                <span className="sn-dropzone__hint">{sizeHint}</span>
             </label>
 
             {error && (
@@ -119,7 +124,7 @@ export function FileDropzone({
                                 <span className="sn-file-row__size">{formatFileSize(file.size)}</span>
                             </span>
                             {onRemove && (
-                                <button type="button" aria-label={`Xoá ${file.name}`} className="sn-file-row__remove" onClick={() => onRemove(index)}>
+                                <button type="button" aria-label={t('Remove :name', { name: file.name })} className="sn-file-row__remove" onClick={() => onRemove(index)}>
                                     <X aria-hidden="true" />
                                 </button>
                             )}

@@ -2,14 +2,17 @@ import { Head, Link, useForm } from '@inertiajs/react';
 import { ArrowLeft, Eye, EyeOff } from 'lucide-react';
 import * as React from 'react';
 
+import authPage from '@/components/auth/auth-page.module.css';
 import { AuthLayout } from '@/components/layout/AuthLayout';
 import { Button } from '@/components/ui/button';
 import { FormField } from '@/components/ui/form-field';
 import { IconButton } from '@/components/ui/icon-button';
 import Input from '@/components/ui/input';
 import { Heading, Text } from '@/components/ui/typography';
+import { useTranslation } from '@/lib/i18n';
 
 export default function ConfirmPassword() {
+    const { t } = useTranslation();
     const { data, setData, post, processing, errors, reset } = useForm({ password: '' });
     const [showPassword, setShowPassword] = React.useState(false);
 
@@ -22,26 +25,26 @@ export default function ConfirmPassword() {
 
     return (
         <AuthLayout variant="centered">
-            <Head title="Xác nhận mật khẩu" />
+            <Head title={t('Confirm password')} />
 
-            <div className="sn-auth-page">
-                <div className="sn-auth-page__intro">
+            <div className={authPage.page}>
+                <div className={authPage.intro}>
                     <Heading level={1} size="headline-1">
-                        Xác nhận mật khẩu
+                        {t('Confirm password')}
                     </Heading>
                     <Text size="body-md" tone="muted">
-                        Vì lý do bảo mật, vui lòng nhập lại mật khẩu để tiếp tục.
+                        {t('For security, enter your password again to continue.')}
                     </Text>
                 </div>
 
-                <form onSubmit={onSubmit} className="sn-auth-page__form">
-                    <FormField label="Mật khẩu" required error={errors.password}>
+                <form onSubmit={onSubmit} className={authPage.form}>
+                    <FormField label={t('Password')} required error={errors.password}>
                         <Input
                             id="password"
                             type={showPassword ? 'text' : 'password'}
                             value={data.password}
                             onChange={(event) => setData('password', event.target.value)}
-                            placeholder="Nhập mật khẩu"
+                            placeholder={t('Enter password')}
                             autoComplete="current-password"
                             autoFocus
                             invalid={Boolean(errors.password)}
@@ -49,7 +52,7 @@ export default function ConfirmPassword() {
                                 <IconButton
                                     variant="ghost"
                                     size="sm"
-                                    label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                                    label={showPassword ? t('Hide password') : t('Show password')}
                                     onClick={() => setShowPassword((value) => !value)}
                                 >
                                     {showPassword ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}
@@ -58,14 +61,14 @@ export default function ConfirmPassword() {
                         />
                     </FormField>
 
-                    <Button type="submit" size="lg" loading={processing} className="sn-auth-page__submit">
-                        Xác nhận
+                    <Button type="submit" size="lg" loading={processing} className={authPage.submit}>
+                        {t('Confirm')}
                     </Button>
                 </form>
 
-                <Link href="/" className="sn-auth-page__back">
+                <Link href="/" className={authPage.back}>
                     <ArrowLeft aria-hidden="true" />
-                    Về trang chủ
+                    {t('Back to store')}
                 </Link>
             </div>
         </AuthLayout>

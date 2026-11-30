@@ -24,6 +24,14 @@ class WalletTransaction extends Model
 
     public const TYPE_MIGRATION = 'migration';
 
+    public const TYPE_EARNING = 'earning';
+
+    public const TYPE_EARNING_REVERSAL = 'earning_reversal';
+
+    public const TYPE_WITHDRAWAL = 'withdrawal';
+
+    public const TYPE_WITHDRAWAL_REFUND = 'withdrawal_refund';
+
     protected $primaryKey = 'transaction_id';
 
     protected $fillable = [

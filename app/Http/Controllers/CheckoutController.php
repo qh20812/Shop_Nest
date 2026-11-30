@@ -19,6 +19,7 @@ use App\Services\InventoryService;
 use App\Services\PaymentService;
 use App\Services\PromotionUsageService;
 use App\Support\Localization;
+use App\Support\SellerSnapshot;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -275,6 +276,18 @@ class CheckoutController extends Controller
             : 0.0;
         $totalAmount = max(0, $subtotal + $shippingFee - $discountAmount);
 
+        $discountShares = SellerSnapshot::allocateDiscount(
+            $cartItems->map(fn (CartItem $item) => [
+                'key' => $item->cart_item_id,
+                'subtotal' => $item->quantity * Localization::resolveNumber(
+                    $item->variant->discount_price ?? $item->variant->price,
+                    $locale
+                ),
+            ])->values()->all(),
+            (float) $discountAmount,
+            (float) $subtotal,
+        );
+
         DB::beginTransaction();
 
         try {
@@ -299,8 +312,12 @@ class CheckoutController extends Controller
                 $variant = $cartItem->variant;
                 $unitPrice = Localization::resolveNumber($variant->discount_price ?? $variant->price, $locale);
                 $lineTotal = $unitPrice * $cartItem->quantity;
+                $snapshot = SellerSnapshot::forVariant($variant);
 
                 $order->items()->create([
+                    'seller_id' => $snapshot['seller_id'],
+                    'commission_rate' => $snapshot['commission_rate'],
+                    'discount_share' => $discountShares[$cartItem->cart_item_id] ?? 0,
                     'variant_id' => $variant->getKey(),
                     'quantity' => $cartItem->quantity,
                     'unit_price' => $unitPrice,

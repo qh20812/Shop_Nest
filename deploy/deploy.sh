@@ -26,8 +26,17 @@ fi
 
 cd "$APP_DIR"
 
-log()  { printf '[deploy] %s\n' "$*"; }
-fail() { printf '[deploy][ERROR] %s\n' "$*" >&2; }
+# Every deploy keeps a timestamped log on the server so the pipeline can be
+# diagnosed without downloading the GitHub Actions log.
+LOG_DIR="$APP_DIR/logs"
+mkdir -p "$LOG_DIR"
+LOG_FILE="$LOG_DIR/deploy-$(date +%Y%m%d-%H%M%S).log"
+exec > >(tee -a "$LOG_FILE") 2>&1
+
+START_TS="$(date +%s)"
+
+log()  { printf '[deploy +%ss] %s\n' "$(( $(date +%s) - START_TS ))" "$*"; }
+fail() { printf '[deploy +%ss][ERROR] %s\n' "$(( $(date +%s) - START_TS ))" "$*" >&2; }
 
 if [[ ! -f "$APP_DIR/.env" ]]; then
     fail "$APP_DIR/.env is missing (see deploy/.env.prod.example)"
@@ -207,6 +216,9 @@ chmod 600 "$APP_DIR/.deploy.env"
 
 log "keeping the 5 most recent releases"
 ls -1dt "$APP_DIR"/releases/*/ 2>/dev/null | grep -v '/current' | tail -n +6 | xargs -r rm -rf
+
+log "keeping the 20 most recent deploy logs"
+ls -1t "$LOG_DIR"/deploy-*.log 2>/dev/null | tail -n +21 | xargs -r rm -f
 
 docker image prune -f --filter "until=168h" >/dev/null 2>&1 || true
 

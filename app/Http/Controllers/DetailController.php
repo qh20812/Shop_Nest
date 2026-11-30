@@ -21,6 +21,7 @@ use App\Services\InventoryService;
 use App\Services\PaymentService;
 use App\Services\PromotionUsageService;
 use App\Support\Localization;
+use App\Support\SellerSnapshot;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Http\Request;
@@ -247,7 +248,12 @@ class DetailController extends Controller
                     'notes' => 'Mua ngay từ trang chi tiết sản phẩm',
                 ]);
 
+                $snapshot = SellerSnapshot::forVariant($variant);
+
                 $order->items()->create([
+                    'seller_id' => $snapshot['seller_id'],
+                    'commission_rate' => $snapshot['commission_rate'],
+                    'discount_share' => 0,
                     'variant_id' => $variant->variant_id,
                     'quantity' => $data['quantity'],
                     'unit_price' => $unitPrice,

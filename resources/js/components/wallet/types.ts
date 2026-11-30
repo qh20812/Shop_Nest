@@ -42,6 +42,48 @@ export interface WalletTopup {
     bank: WalletBank;
 }
 
+export type WithdrawalStatus = 'pending' | 'paid' | 'rejected' | 'cancelled';
+
+export interface WalletWithdrawal {
+    withdrawal_id: number;
+    code: string;
+    status: WithdrawalStatus;
+    amount: number;
+    bank_name: string | null;
+    account_number: string | null;
+    account_name: string | null;
+    requested_at: string | null;
+    reviewed_at: string | null;
+    paid_at: string | null;
+    reject_reason: string | null;
+    created_at: string;
+    metadata: Record<string, unknown> | null;
+}
+
+export interface WalletEarning {
+    earning_id: number;
+    order_id: number;
+    order_number: string | null;
+    gross_amount: number;
+    commission_amount: number;
+    net_amount: number;
+    reversed_amount: number;
+    status: 'available' | 'reversed';
+    created_at: string;
+}
+
+export interface EarningTotals {
+    net: number;
+    commission: number;
+    reversed: number;
+    count: number;
+}
+
+export interface WithdrawalLimits {
+    min: number;
+    max: number;
+}
+
 export interface WalletTransaction {
     transaction_id: number;
     type: string;
@@ -79,6 +121,23 @@ export interface AdminTopup extends WalletTopup {
     approved_by: string | null;
 }
 
+export interface AdminWithdrawal extends WalletWithdrawal {
+    user: {
+        id: number;
+        username: string | null;
+        email: string | null;
+    } | null;
+    wallet_balance: number | null;
+    reviewed_by: string | null;
+}
+
+export interface AdminWithdrawalQueueState {
+    withdrawals: Paginated<AdminWithdrawal>;
+    statusCounts: Record<string, number>;
+    filters: AdminFilters;
+    server_time: string;
+}
+
 export interface WalletFilters {
     type: string;
     from: string;
@@ -87,8 +146,14 @@ export interface WalletFilters {
 
 export interface WalletState {
     wallet: WalletSummary;
+    is_seller: boolean;
     activeTopup: WalletTopup | null;
     recentTopups: WalletTopup[];
+    withdrawals: WalletWithdrawal[];
+    activeWithdrawal: WalletWithdrawal | null;
+    earnings: WalletEarning[];
+    earningsTotals: EarningTotals | null;
+    withdrawalLimits: WithdrawalLimits;
     transactions: Paginated<WalletTransaction>;
     filters: WalletFilters;
     typeOptions: Record<string, string>;

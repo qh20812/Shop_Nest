@@ -27,7 +27,6 @@ const serviceLinks = [
 const partnerLinks = [
     { labelKey: 'Sell with ShopNest', href: '/register/seller' },
     { labelKey: 'Deliver with ShopNest', href: '/register/shipper' },
-    { labelKey: 'Vietnamese shops', href: '/#shop-viet' },
 ];
 
 const supportLinks = [

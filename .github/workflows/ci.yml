@@ -1,10 +1,19 @@
 name: CI
 
-# Runs on every push (any branch) and every pull request: a broken commit can
-# never reach main unnoticed.
+# Runs on every pull request and on pushes to any branch except main (main is
+# covered by cd.yml, which calls this workflow as its gate — running it twice
+# per merge only wasted CI minutes). Documentation-only changes are ignored.
 on:
-  push:
   pull_request:
+    paths-ignore:
+      - 'docs/**'
+      - '**.md'
+  push:
+    branches-ignore:
+      - main
+    paths-ignore:
+      - 'docs/**'
+      - '**.md'
   workflow_call:
 
 concurrency:

@@ -131,3 +131,15 @@ docker compose -f docker-compose.prod.yml exec app php artisan about
 docker exec shopnest-edge nginx -t
 certbot certificates --config-dir /srv/shopnest/certbot/conf
 ```
+
+Manual container operations must use the image that is actually deployed —
+`.env` keeps `APP_IMAGE=…:latest`, which is not present on the server:
+
+```bash
+export APP_IMAGE="$(cat /srv/shopnest/.deployed_image)"
+docker compose -f docker-compose.prod.yml up -d --force-recreate app queue scheduler reverb
+```
+
+Each deploy writes `/srv/shopnest/logs/deploy-<timestamp>.log` with the elapsed
+seconds per phase (pull, up -d, migrate, health), so a slow deploy can be
+diagnosed from the server without the GitHub Actions log.

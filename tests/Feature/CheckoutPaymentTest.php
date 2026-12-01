@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Enums\OrderStatus;
 use App\Enums\PaymentStatus;
 use App\Models\CartItem;
 use App\Models\Order;
@@ -12,6 +13,7 @@ use App\Models\UserAddress;
 use App\Payments\Gateways\StripeGateway;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\Test;
+use Stripe\Exception\InvalidArgumentException;
 use Tests\TestCase;
 
 class CheckoutPaymentTest extends TestCase
@@ -82,6 +84,37 @@ class CheckoutPaymentTest extends TestCase
         $this->assertNotNull($order->inventory_reserved_at);
         $this->assertNull($order->inventory_committed_at);
         $this->assertSame(1, CartItem::where('user_id', $this->user->id)->count());
+    }
+
+    #[Test]
+    public function stripe_configuration_failure_returns_502_instead_of_500(): void
+    {
+        $this->addToCart();
+
+        // An empty Stripe API key makes the SDK throw its own
+        // InvalidArgumentException, which used to escape the controller and
+        // surface as a bare 500 "Server Error".
+        $this->mock(StripeGateway::class, function ($mock) {
+            $mock->shouldReceive('createPayment')
+                ->once()
+                ->andThrow(new InvalidArgumentException('api_key cannot be the empty string'));
+        });
+
+        $response = $this->actingAs($this->user)->postJson(route('checkout.store'), [
+            'provider' => 'stripe',
+            'address_id' => $this->address->id,
+        ]);
+
+        $response->assertStatus(502)->assertJson([
+            'success' => false,
+            'message' => __('Unable to initiate payment. Please try again.'),
+        ]);
+
+        $order = Order::where('customer_id', $this->user->id)->latest('order_id')->first();
+
+        $this->assertNotNull($order);
+        $this->assertSame(OrderStatus::CANCELLED, $order->status);
+        $this->assertSame(PaymentStatus::FAILED, $order->payment_status);
     }
 
     #[Test]

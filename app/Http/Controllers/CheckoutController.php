@@ -15,6 +15,7 @@ use App\Models\PromotionCode;
 use App\Models\User;
 use App\Services\CartService;
 use App\Services\CheckoutPromotionService;
+use App\Services\FreeOrderPaymentService;
 use App\Services\InventoryService;
 use App\Services\PaymentService;
 use App\Services\PromotionUsageService;
@@ -41,6 +42,7 @@ class CheckoutController extends Controller
         private CheckoutPromotionService $checkoutPromotion,
         private WalletService $walletService,
         private WalletPaymentService $walletPaymentService,
+        private FreeOrderPaymentService $freeOrderPaymentService,
     ) {}
 
     /**
@@ -388,6 +390,34 @@ class CheckoutController extends Controller
             ], 500);
         }
 
+        if ((float) $order->total_amount <= 0) {
+            try {
+                $this->freeOrderPaymentService->pay($order);
+
+                $this->cartService->removePromotion($user, false);
+                session()->forget('applied_promotion');
+                CartItem::where('user_id', $user->id)->delete();
+            } catch (\Throwable $exception) {
+                Log::error('checkout.store.free_order_failed', [
+                    'user_id' => $user->id,
+                    'order_id' => $order->order_id,
+                    'error' => $exception->getMessage(),
+                ]);
+
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Failed to confirm the order. Please try again.',
+                ], 500);
+            }
+
+            return response()->json([
+                'success' => true,
+                'order_id' => $order->order_id,
+                'redirect_url' => route('user.orders.show', $order->order_id),
+                'message' => __('Order confirmed without payment.'),
+            ]);
+        }
+
         if ($data['provider'] === 'wallet') {
             try {
                 $this->walletPaymentService->pay($order, $user);
@@ -434,9 +464,7 @@ class CheckoutController extends Controller
             CartItem::where('user_id', $user->id)->delete();
         }
 
-        try {
-            $gateway = PaymentService::make($data['provider']);
-        } catch (InvalidArgumentException $exception) {
+        if (! in_array($data['provider'], ['stripe', 'cod', 'wallet'], true)) {
             Log::warning('checkout.store.invalid_provider', [
                 'user_id' => $user->id,
                 'provider' => $data['provider'],
@@ -444,11 +472,17 @@ class CheckoutController extends Controller
 
             return response()->json([
                 'success' => false,
-                'message' => 'Invalid payment provider selected.',
+                'message' => __('Invalid payment provider selected.'),
             ], 422);
         }
 
+        // Resolving the gateway can fail for configuration reasons (for example
+        // an empty Stripe API key throws Stripe\Exception\InvalidArgumentException,
+        // which is NOT a PHP InvalidArgumentException). Both steps live in the
+        // same catch so a misconfiguration returns a friendly 502 instead of a
+        // bare 500 "Server Error".
         try {
+            $gateway = PaymentService::make($data['provider']);
             $paymentUrl = $gateway->createPayment($order);
         } catch (\Throwable $exception) {
             Log::error('checkout.store.payment_init_failed', [
@@ -466,7 +500,7 @@ class CheckoutController extends Controller
 
             return response()->json([
                 'success' => false,
-                'message' => 'Unable to initiate payment. Please try again.',
+                'message' => __('Unable to initiate payment. Please try again.'),
             ], 502);
         }
 

@@ -170,6 +170,7 @@ class CheckoutInventoryLifecycleTest extends TestCase
         $promotion = Promotion::factory()->create([
             'type' => 1,
             'value' => 10,
+            'max_discount_amount' => null,
             'start_date' => now()->subDay(),
             'end_date' => now()->addDay(),
             'is_active' => true,

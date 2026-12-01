@@ -2070,5 +2070,7 @@
     "Click to upload": "Click to upload",
     "or drag and drop here": "or drag and drop here",
     "Up to :size per file": "Up to :size per file",
-    "Remove :name": "Remove :name"
+    "Remove :name": "Remove :name",
+    "Unable to initiate payment. Please try again.": "Unable to initiate payment. Please try again.",
+    "Invalid payment provider selected.": "Invalid payment provider selected."
 }

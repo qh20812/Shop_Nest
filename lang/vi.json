@@ -2070,5 +2070,7 @@
     "Click to upload": "Bấm để tải tệp lên",
     "or drag and drop here": "hoặc kéo thả vào đây",
     "Up to :size per file": "Tối đa :size mỗi tệp",
-    "Remove :name": "Xoá :name"
+    "Remove :name": "Xoá :name",
+    "Unable to initiate payment. Please try again.": "Không thể khởi tạo thanh toán. Vui lòng thử lại.",
+    "Invalid payment provider selected.": "Phương thức thanh toán không hợp lệ."
 }

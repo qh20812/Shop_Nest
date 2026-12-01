@@ -8,6 +8,7 @@ use App\Http\Controllers\Concerns\HandlesOrderPayments;
 use App\Http\Requests\PaymentReturnRequest;
 use App\Models\Order;
 use App\Services\CartService;
+use App\Services\ExchangeRateService;
 use App\Services\InventoryService;
 use App\Services\PaymentService;
 use App\Support\Localization;
@@ -93,13 +94,26 @@ class PaymentReturnController extends Controller
 
                     $wasPaid = $order->payment_status === PaymentStatus::PAID;
 
+                    $paidAmount = $result['amount'] ?? null;
+                    $paidCurrency = $result['currency'] ?? null;
+
+                    if ($paidAmount !== null && $paidCurrency !== null
+                        && strtoupper((string) $paidCurrency) !== strtoupper((string) ($order->currency ?? 'VND'))) {
+                        $paidAmount = ExchangeRateService::convert(
+                            (float) $paidAmount,
+                            (string) $paidCurrency,
+                            (string) ($order->currency ?? 'VND'),
+                        );
+                        $paidCurrency = $order->currency;
+                    }
+
                     $this->persistPayment($order, $provider, [
                         'status' => $status,
                         'gateway_transaction_id' => $result['transaction_id'] ?? null,
                         'gateway_event_id' => $eventId,
                         'raw_payload' => $payload,
-                        'amount' => $result['amount'] ?? null,
-                        'currency' => $result['currency'] ?? null,
+                        'amount' => $paidAmount,
+                        'currency' => $paidCurrency,
                     ]);
 
                     $isNowPaid = $order->payment_status === PaymentStatus::PAID;

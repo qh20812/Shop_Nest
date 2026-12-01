@@ -7,6 +7,7 @@ use App\Enums\PaymentStatus;
 use App\Http\Controllers\Concerns\HandlesOrderPayments;
 use App\Models\CartItem;
 use App\Models\Order;
+use App\Payments\Gateways\StripeGateway;
 use App\Services\InventoryService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -41,7 +42,15 @@ class PaymentWebhookController extends Controller
             $session = $event->data->object;
             $orderId = $session->metadata->order_id ?? null;
             $paymentIntent = $session->payment_intent ?? null;
-            $this->complete($orderId, $paymentIntent, $event->id, 'stripe', $normalizedPayload);
+            $this->complete(
+                $orderId,
+                $paymentIntent,
+                $event->id,
+                'stripe',
+                $normalizedPayload,
+                isset($session->amount_total) ? (int) $session->amount_total : null,
+                isset($session->currency) ? (string) $session->currency : null,
+            );
 
             return response('OK', 200);
         }
@@ -65,7 +74,15 @@ class PaymentWebhookController extends Controller
                 }
             }
 
-            $this->complete($orderId, $intent->id ?? null, $event->id, 'stripe', $normalizedPayload);
+            $this->complete(
+                $orderId,
+                $intent->id ?? null,
+                $event->id,
+                'stripe',
+                $normalizedPayload,
+                isset($intent->amount_received) ? (int) $intent->amount_received : null,
+                isset($intent->currency) ? (string) $intent->currency : null,
+            );
 
             return response('OK', 200);
         }
@@ -73,8 +90,15 @@ class PaymentWebhookController extends Controller
         return response('Ignored', 200);
     }
 
-    private function complete(?string $orderId, ?string $paymentIntentId, string $eventId, string $provider, array $payload): void
-    {
+    private function complete(
+        ?string $orderId,
+        ?string $paymentIntentId,
+        string $eventId,
+        string $provider,
+        array $payload,
+        ?int $amountMinor = null,
+        ?string $amountCurrency = null,
+    ): void {
         $sanitizedOrderId = $this->sanitizeOrderId($orderId);
 
         if (! $sanitizedOrderId) {
@@ -86,7 +110,7 @@ class PaymentWebhookController extends Controller
             return;
         }
 
-        DB::transaction(function () use ($sanitizedOrderId, $paymentIntentId, $eventId, $provider, $payload) {
+        DB::transaction(function () use ($sanitizedOrderId, $paymentIntentId, $eventId, $provider, $payload, $amountMinor, $amountCurrency) {
             $order = Order::with('items')->lockForUpdate()->find($sanitizedOrderId);
 
             if (! $order) {
@@ -123,12 +147,23 @@ class PaymentWebhookController extends Controller
 
             $this->inventoryService->commitReservedForOrder($order);
 
-            $this->persistPayment($order, $provider, [
+            $attributes = [
                 'status' => 'succeeded',
                 'gateway_transaction_id' => $paymentIntentId,
                 'gateway_event_id' => $eventId,
                 'raw_payload' => $payload,
-            ]);
+            ];
+
+            if ($amountMinor !== null && $amountCurrency !== null) {
+                $attributes['amount'] = StripeGateway::fromMinorUnits(
+                    $amountMinor,
+                    $amountCurrency,
+                    (string) ($order->currency ?? 'VND'),
+                );
+                $attributes['currency'] = $order->currency ?? 'VND';
+            }
+
+            $this->persistPayment($order, $provider, $attributes);
 
             if (! $wasPaid && $order->payment_status === PaymentStatus::PAID) {
                 CartItem::where('user_id', $order->customer_id)

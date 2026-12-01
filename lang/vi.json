@@ -1867,6 +1867,8 @@
     "This order can no longer be paid.": "Đơn hàng này không còn có thể thanh toán.",
     "Payment completed with your wallet.": "Đã thanh toán bằng ví ShopNest.",
     "Order payment :number": "Thanh toán đơn hàng :number",
+    "Charged in VND: :amount": "Thanh toán bằng VND: :amount",
+    "Order confirmed without payment.": "Đơn hàng đã được xác nhận, không cần thanh toán.",
     "Buy now": "Mua ngay",
     "Previous image": "Ảnh trước",
     "Next image": "Ảnh sau",

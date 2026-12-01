@@ -7,6 +7,8 @@ use App\Models\Transaction;
 use App\Payments\Contracts\PaymentGateway;
 use App\Payments\PaymentConstants;
 use App\Services\ExchangeRateService;
+use Illuminate\Support\Facades\Log;
+use InvalidArgumentException;
 use Stripe\StripeClient;
 use Throwable;
 
@@ -24,42 +26,139 @@ class StripeGateway implements PaymentGateway
 
     public function createPayment(Order $order): string
     {
+        $payload = $this->buildSessionPayload($order);
+
+        $session = $this->stripe->checkout->sessions->create($payload, [
+            'idempotency_key' => 'checkout-'.$order->order_id.'-'.substr(sha1(json_encode($payload)), 0, 12),
+        ]);
+
+        return $session->url;
+    }
+
+    /**
+     * Build a Checkout Session whose total matches orders.total_amount exactly:
+     * items + shipping, minus an order-level coupon for the promotion discount,
+     * with a rounding adjustment as a last resort.
+     *
+     * @return array<string, mixed>
+     */
+    public function buildSessionPayload(Order $order): array
+    {
         $order->loadMissing('items.variant.product');
-        $targetCurrency = strtolower(config('services.stripe.currency', 'USD'));
-        $sourceCurrency = strtoupper($order->currency ?? 'VND');
 
-        $multiplier = in_array($targetCurrency, self::ZERO_DECIMAL_CURRENCIES, true)
-            ? 1
-            : PaymentConstants::CENTS_MULTIPLIER;
+        $currency = strtolower((string) config('services.stripe.currency', 'USD'));
+        $orderCurrency = strtoupper((string) ($order->currency ?? 'VND'));
+        $multiplier = $this->multiplierFor($currency);
 
-        $lineItems = $order->items->map(function ($item) use ($sourceCurrency, $targetCurrency, $multiplier) {
-            $unitAmount = ExchangeRateService::convert(
-                (float) $item->unit_price,
-                $sourceCurrency,
-                strtoupper($targetCurrency)
-            );
+        $expected = $this->toMinorUnits((float) $order->total_amount, $orderCurrency, $currency, $multiplier);
 
-            $amountCents = (int) round($unitAmount * $multiplier);
+        if ($expected <= 0) {
+            throw new InvalidArgumentException('Free orders do not need a Stripe checkout session.');
+        }
 
-            return [
-                'price_data' => [
-                    'currency' => $targetCurrency,
-                    'product_data' => ['name' => $item->variant?->product?->name ?? 'Order Item'],
-                    'unit_amount' => $amountCents,
-                ],
-                'quantity' => (int) $item->quantity,
-            ];
-        })->values()->toArray();
+        $lineItems = $this->buildLineItems($order);
+        $lineTotal = $this->lineItemsTotal($lineItems);
 
-        $session = $this->stripe->checkout->sessions->create([
+        $discount = min(
+            $this->toMinorUnits((float) $order->discount_amount, $orderCurrency, $currency, $multiplier),
+            $lineTotal,
+        );
+
+        $discounts = [];
+
+        if ($discount > 0) {
+            $discounts[] = ['coupon' => $this->createDiscountCoupon($order, $discount, $currency, 'discount')];
+        }
+
+        $shortfall = $expected - ($lineTotal - $discount);
+
+        if ($shortfall > 0) {
+            $lineItems[] = $this->lineItem('Rounding adjustment', $shortfall, $currency);
+
+            Log::warning('stripe.total_adjusted_up', [
+                'order_id' => $order->order_id,
+                'adjustment' => $shortfall,
+            ]);
+        } elseif ($shortfall < 0) {
+            // Never charge more than the checkout page showed.
+            $discounts[] = ['coupon' => $this->createDiscountCoupon($order, -$shortfall, $currency, 'adjustment')];
+
+            Log::warning('stripe.total_adjusted_down', [
+                'order_id' => $order->order_id,
+                'adjustment' => -$shortfall,
+            ]);
+        }
+
+        $payload = [
             'mode' => 'payment',
             'success_url' => url('/payments/stripe/return?status=success&order_id='.$order->order_id.'&session_id={CHECKOUT_SESSION_ID}'),
             'cancel_url' => url('/payments/stripe/return?status=cancel&order_id='.$order->order_id.'&session_id={CHECKOUT_SESSION_ID}'),
             'line_items' => $lineItems,
             'metadata' => ['order_id' => (string) $order->order_id],
-        ]);
+        ];
 
-        return $session->url;
+        if ($discounts !== []) {
+            $payload['discounts'] = $discounts;
+        }
+
+        return $payload;
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    public function buildLineItems(Order $order): array
+    {
+        $order->loadMissing('items.variant.product');
+
+        $currency = strtolower((string) config('services.stripe.currency', 'USD'));
+        $orderCurrency = strtoupper((string) ($order->currency ?? 'VND'));
+        $multiplier = $this->multiplierFor($currency);
+
+        $lineItems = $order->items->map(function ($item) use ($orderCurrency, $currency, $multiplier) {
+            $unitAmount = $this->toMinorUnits((float) $item->unit_price, $orderCurrency, $currency, $multiplier);
+
+            return [
+                'price_data' => [
+                    'currency' => $currency,
+                    'product_data' => ['name' => $item->variant?->product?->name ?? 'Order Item'],
+                    'unit_amount' => $unitAmount,
+                ],
+                'quantity' => (int) $item->quantity,
+            ];
+        })->values()->all();
+
+        $shipping = $this->toMinorUnits((float) $order->shipping_fee, $orderCurrency, $currency, $multiplier);
+
+        if ($shipping > 0) {
+            $lineItems[] = $this->lineItem('Shipping fee', $shipping, $currency);
+        }
+
+        return $lineItems;
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $lineItems
+     */
+    public function lineItemsTotal(array $lineItems): int
+    {
+        return array_sum(array_map(
+            fn (array $line): int => (int) ($line['price_data']['unit_amount'] ?? 0) * (int) ($line['quantity'] ?? 0),
+            $lineItems,
+        ));
+    }
+
+    /**
+     * Convert a Stripe minor-unit amount back into the order currency.
+     */
+    public static function fromMinorUnits(int $amount, string $stripeCurrency, string $orderCurrency): float
+    {
+        $stripeCurrency = strtolower($stripeCurrency);
+        $major = in_array($stripeCurrency, self::ZERO_DECIMAL_CURRENCIES, true)
+            ? $amount
+            : $amount / PaymentConstants::CENTS_MULTIPLIER;
+
+        return round(ExchangeRateService::convert($major, strtoupper($stripeCurrency), strtoupper($orderCurrency)), 2);
     }
 
     /**
@@ -154,12 +253,15 @@ class StripeGateway implements PaymentGateway
 
         $paymentIntentId = $session->payment_intent ?? null;
         $resolvedOrderId = $sessionOrderId;
+        $amount = $this->amountFromSession($session);
 
         if (($session->payment_status ?? null) !== 'paid') {
             return [
                 'status' => 'pending',
                 'transaction_id' => $paymentIntentId,
                 'order_id' => $resolvedOrderId,
+                'amount' => $amount,
+                'currency' => $amount !== null ? strtoupper((string) ($session->currency ?? '')) : null,
                 'message' => 'Payment has not been completed',
             ];
         }
@@ -168,6 +270,8 @@ class StripeGateway implements PaymentGateway
             'status' => 'succeeded',
             'transaction_id' => $paymentIntentId,
             'order_id' => $resolvedOrderId,
+            'amount' => $amount,
+            'currency' => $amount !== null ? strtoupper((string) ($session->currency ?? '')) : null,
             'message' => 'Checkout completed',
         ];
     }
@@ -188,11 +292,14 @@ class StripeGateway implements PaymentGateway
         }
 
         $session = $payload['data']['object'] ?? [];
+        $amountTotal = $session['amount_total'] ?? null;
 
         return [
             'status' => 'succeeded',
             'transaction_id' => $session['payment_intent'] ?? null,
             'order_id' => $session['metadata']['order_id'] ?? null,
+            'amount_minor' => $amountTotal !== null ? (int) $amountTotal : null,
+            'currency' => isset($session['currency']) ? strtoupper((string) $session['currency']) : null,
             'event_id' => $payload['id'] ?? null,
             'message' => 'Stripe checkout session completed',
         ];
@@ -222,9 +329,7 @@ class StripeGateway implements PaymentGateway
             $sourceCurrency = strtoupper((string) ($order->currency ?? 'VND'));
 
             $converted = ExchangeRateService::convert($amount, $sourceCurrency, strtoupper($targetCurrency));
-            $multiplier = in_array($targetCurrency, self::ZERO_DECIMAL_CURRENCIES, true)
-                ? 1
-                : PaymentConstants::CENTS_MULTIPLIER;
+            $multiplier = $this->multiplierFor($targetCurrency);
 
             $stripeAmount = max(1, (int) round($converted * $multiplier));
 
@@ -251,5 +356,63 @@ class StripeGateway implements PaymentGateway
                 'message' => $exception->getMessage(),
             ];
         }
+    }
+
+    private function multiplierFor(string $currency): int
+    {
+        return in_array(strtolower($currency), self::ZERO_DECIMAL_CURRENCIES, true)
+            ? 1
+            : PaymentConstants::CENTS_MULTIPLIER;
+    }
+
+    private function toMinorUnits(float $amount, string $sourceCurrency, string $targetCurrency, int $multiplier): int
+    {
+        $converted = ExchangeRateService::convert($amount, strtoupper($sourceCurrency), strtoupper($targetCurrency));
+
+        return (int) round($converted * $multiplier);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function lineItem(string $name, int $amount, string $currency): array
+    {
+        return [
+            'price_data' => [
+                'currency' => $currency,
+                'product_data' => ['name' => $name],
+                'unit_amount' => $amount,
+            ],
+            'quantity' => 1,
+        ];
+    }
+
+    protected function createDiscountCoupon(Order $order, int $amountOff, string $currency, string $suffix): string
+    {
+        $coupon = $this->stripe->coupons->create([
+            'amount_off' => $amountOff,
+            'currency' => $currency,
+            'duration' => 'once',
+            'name' => 'Order '.$order->order_number.' '.$suffix,
+        ], [
+            'idempotency_key' => 'coupon-'.$order->order_id.'-'.$suffix.'-'.$amountOff,
+        ]);
+
+        return (string) $coupon->id;
+    }
+
+    private function amountFromSession(object $session): ?float
+    {
+        $amountTotal = $session->amount_total ?? null;
+
+        if ($amountTotal === null) {
+            return null;
+        }
+
+        $currency = strtolower((string) ($session->currency ?? ''));
+
+        return in_array($currency, self::ZERO_DECIMAL_CURRENCIES, true)
+            ? (float) $amountTotal
+            : (float) $amountTotal / PaymentConstants::CENTS_MULTIPLIER;
     }
 }

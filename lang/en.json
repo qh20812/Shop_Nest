@@ -1867,6 +1867,8 @@
     "This order can no longer be paid.": "This order can no longer be paid.",
     "Payment completed with your wallet.": "Payment completed with your wallet.",
     "Order payment :number": "Order payment :number",
+    "Charged in VND: :amount": "Charged in VND: :amount",
+    "Order confirmed without payment.": "Order confirmed without payment.",
     "Buy now": "Buy now",
     "Previous image": "Previous image",
     "Next image": "Next image",

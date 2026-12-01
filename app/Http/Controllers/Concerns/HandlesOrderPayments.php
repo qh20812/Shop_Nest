@@ -11,7 +11,7 @@ trait HandlesOrderPayments
 {
     private function persistPayment(Order $order, string $provider, array $attributes): void
     {
-        $amount = array_key_exists('amount', $attributes)
+        $amount = isset($attributes['amount'])
             ? (float) $attributes['amount']
             : (float) $order->total_amount;
 
@@ -19,7 +19,7 @@ trait HandlesOrderPayments
 
         $transaction = $this->lockPaymentTransaction($order, $provider);
 
-        if (!$transaction) {
+        if (! $transaction) {
             $transaction = $order->transactions()->create([
                 'type' => 'payment',
                 'amount' => $amount,
@@ -28,7 +28,7 @@ trait HandlesOrderPayments
                 'status' => 'pending',
             ]);
         } else {
-            if (array_key_exists('amount', $attributes)) {
+            if (isset($attributes['amount'])) {
                 $transaction->amount = $amount;
             }
 
@@ -49,7 +49,7 @@ trait HandlesOrderPayments
             $transaction->status = $normalized['transaction_status'];
         }
 
-        if (!empty($attributes['gateway_transaction_id'])) {
+        if (! empty($attributes['gateway_transaction_id'])) {
             $transaction->gateway_transaction_id = $attributes['gateway_transaction_id'];
         }
 
@@ -70,7 +70,7 @@ trait HandlesOrderPayments
             $order->payment_status = $normalized['payment_status'];
         }
 
-        if (!empty($attributes['gateway_transaction_id'])) {
+        if (! empty($attributes['gateway_transaction_id'])) {
             $order->payment_transaction_id = $attributes['gateway_transaction_id'];
         }
 
@@ -126,7 +126,7 @@ trait HandlesOrderPayments
 
     private function isDuplicateEvent(string $provider, ?string $eventId): bool
     {
-        if (!$eventId) {
+        if (! $eventId) {
             return false;
         }
 

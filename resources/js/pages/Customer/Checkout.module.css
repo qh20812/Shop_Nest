@@ -139,6 +139,14 @@
     text-decoration: underline;
 }
 
+.vndNote {
+    margin-top: var(--sn-space-3);
+    color: var(--sn-color-text-muted);
+    font-size: var(--sn-text-sm);
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
 .checkoutMain :focus-visible,
 .checkoutAside :focus-visible {
     outline: 2px solid var(--sn-color-focus);

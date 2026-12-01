@@ -24,6 +24,7 @@ import Textarea from '@/components/ui/textarea';
 import { useToast } from '@/components/ui/toast';
 import { Heading, Text } from '@/components/ui/typography';
 import { useMoney } from '@/hooks/useMoney';
+import { formatVnd } from '@/lib/format';
 import { useTranslation } from '@/lib/i18n';
 import { resolveLocalizedString, type LocalizedValue } from '@/utils/localization';
 import { toNumericPrice, type PriceLike } from '@/utils/price';
@@ -656,6 +657,7 @@ export default function Checkout() {
                                 t('By placing the order you agree to the Terms and Privacy Policy.')
                             }
                         />
+                        {currency !== 'VND' && <p className={styles.vndNote}>{t('Charged in VND: :amount', { amount: formatVnd(finalTotal) })}</p>}
                     </div>
                 </div>
             </PageContainer>

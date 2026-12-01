@@ -89,6 +89,45 @@ class PaymentWebhookTest extends TestCase
     }
 
     #[Test]
+    public function webhook_records_the_amount_stripe_actually_charged(): void
+    {
+        $this->order->update(['total_amount' => 480_000, 'total_amount_base' => 480_000]);
+
+        $payload = json_encode([
+            'id' => 'evt_amount',
+            'type' => 'checkout.session.completed',
+            'data' => [
+                'object' => [
+                    'id' => 'cs_amount',
+                    'payment_intent' => 'pi_amount',
+                    'metadata' => ['order_id' => (string) $this->order->order_id],
+                    'amount_total' => 530_000,
+                    'currency' => 'vnd',
+                ],
+            ],
+        ]);
+
+        $response = $this->call(
+            'POST',
+            '/webhooks/stripe',
+            [],
+            [],
+            [],
+            ['HTTP_STRIPE_SIGNATURE' => $this->signedHeader($payload), 'CONTENT_TYPE' => 'application/json'],
+            $payload
+        );
+
+        $response->assertOk();
+
+        $this->assertDatabaseHas('transactions', [
+            'order_id' => $this->order->order_id,
+            'type' => 'payment',
+            'gateway' => 'stripe',
+            'amount' => 530_000,
+        ]);
+    }
+
+    #[Test]
     public function invalid_signature_is_rejected(): void
     {
         $payload = json_encode($this->eventPayload());

@@ -17,6 +17,7 @@ use App\Models\User;
 use App\Models\UserAddress;
 use App\Services\CartService;
 use App\Services\CheckoutPromotionService;
+use App\Services\FreeOrderPaymentService;
 use App\Services\InventoryService;
 use App\Services\PaymentService;
 use App\Services\PromotionUsageService;
@@ -45,6 +46,7 @@ class DetailController extends Controller
         private PromotionUsageService $promotionUsageService,
         private WalletService $walletService,
         private WalletPaymentService $walletPaymentService,
+        private FreeOrderPaymentService $freeOrderPaymentService,
     ) {}
 
     public function show(Request $request, int $productId): Response
@@ -796,6 +798,30 @@ class DetailController extends Controller
             },
             'shipping_address_id' => $address->id,
         ]);
+
+        if ((float) $order->total_amount <= 0) {
+            try {
+                $this->freeOrderPaymentService->pay($order);
+                $this->promotionUsageService->recordForOrder($order);
+            } catch (\Throwable $exception) {
+                Log::error('DetailController@processBuyNowCheckout free_order_failed', [
+                    'order_id' => $orderId,
+                    'user_id' => $user->id,
+                    'error' => $exception->getMessage(),
+                ]);
+
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Không thể xác nhận đơn hàng. Vui lòng thử lại.',
+                ], 500);
+            }
+
+            return response()->json([
+                'success' => true,
+                'redirect_url' => route('user.orders.show', $order->order_id),
+                'message' => __('Order confirmed without payment.'),
+            ]);
+        }
 
         if ($data['provider'] === 'wallet') {
             try {

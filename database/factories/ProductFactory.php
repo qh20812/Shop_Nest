@@ -41,7 +41,9 @@ class ProductFactory extends Factory
             'seller_id' => function (array $attributes) {
                 return Shop::find($attributes['shop_id'])->owner_id;
             },
-            'status' => fake()->randomElement(['draft', 'pending_approval', 'published']),
+            // Published by default so storefront/checkout tests are stable;
+            // tests that need a draft or pending product set it explicitly.
+            'status' => 'published',
             'is_active' => true,
         ];
     }

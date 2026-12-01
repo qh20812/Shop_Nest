@@ -28,7 +28,10 @@ class ProductVariantFactory extends Factory
             'sku' => fake()->unique()->bothify('SKU-#####??'),
             'price' => $price,
             'discount_price' => fake()->numberBetween(1000, $price),
-            'stock_quantity' => fake()->numberBetween(0, 100),
+            // Never 0: a zero-stock default made order/checkout tests fail
+            // randomly. Tests that need an out-of-stock variant set it
+            // explicitly (`['stock_quantity' => 0]`).
+            'stock_quantity' => fake()->numberBetween(1, 100),
         ];
     }
 }

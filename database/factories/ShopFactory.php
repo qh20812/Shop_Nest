@@ -37,7 +37,11 @@ class ShopFactory extends Factory
             'country' => fake()->country(),
 
             // Shop settings
-            'status' => fake()->randomElement(['pending', 'active', 'suspended', 'inactive']),
+            // Default to an active shop: purchase/checkout tests used to fail
+            // randomly when the factory produced a pending/suspended shop.
+            // Tests that need another state call ->pending()/->active() or set
+            // the attribute explicitly.
+            'status' => 'active',
             'is_verified' => fake()->boolean(30), // 30% chance of being verified
             'commission_rate' => fake()->randomFloat(2, 5.00, 15.00),
 

@@ -35,8 +35,7 @@ class DatabaseSeeder extends Seeder
                 CartSeeder::class,
 
                 // 4. Orders & Related Data
-                OrderSeeder::class,
-                ShippingDetailSeeder::class,
+                OrderSeeder::class,                ShippingDetailSeeder::class,
                 ReturnSeeder::class,
 
                 // 5. Promotions
@@ -49,6 +48,9 @@ class DatabaseSeeder extends Seeder
                 ChatSeeder::class,
                 DisputeSeeder::class,
                 UserActivitySeeder::class,
+
+                // 7. Wallet cash-outs demo data (needs seller earnings above)
+                WalletWithdrawalSeeder::class,
             ]);
         });
     }

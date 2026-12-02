@@ -119,7 +119,7 @@ export default function Index() {
     const kpis = [
         {
             key: 'revenue',
-            label: t('Total Revenue'),
+            label: t('Revenue this month'),
             value: formatCurrency(stats.total_revenue, {
                 from: currencyCode,
                 to: currencyCode,

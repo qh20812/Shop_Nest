@@ -2075,4 +2075,6 @@
     "Remove :name": "Xoá :name",
     "Unable to initiate payment. Please try again.": "Không thể khởi tạo thanh toán. Vui lòng thử lại.",
     "Invalid payment provider selected.": "Phương thức thanh toán không hợp lệ."
+,
+    "Revenue this month": "Doanh thu tháng này"
 }

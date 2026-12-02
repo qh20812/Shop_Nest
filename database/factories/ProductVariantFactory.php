@@ -27,7 +27,8 @@ class ProductVariantFactory extends Factory
             'option_signature' => fake()->unique()->bothify('SIG-####??'),
             'sku' => fake()->unique()->bothify('SKU-#####??'),
             'price' => $price,
-            'discount_price' => fake()->numberBetween(1000, $price),
+            // 5-30% off, never a token 1.000đ discount on a 38M item.
+            'discount_price' => max(1000, (int) round($price * rand(70, 95) / 100)),
             // Never 0: a zero-stock default made order/checkout tests fail
             // randomly. Tests that need an out-of-stock variant set it
             // explicitly (`['stock_quantity' => 0]`).

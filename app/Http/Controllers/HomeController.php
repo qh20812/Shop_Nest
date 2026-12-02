@@ -31,6 +31,20 @@ class HomeController extends Controller
     {
         $user = Auth::user();
 
+        // Admins and sellers start in their workspace instead of the storefront.
+        // ?storefront=1 keeps the shop reachable (e.g. a seller previewing a
+        // product page) and avoids a redirect loop with the shipper dashboard,
+        // which redirects back to "/".
+        if ($user && ! $request->boolean('storefront')) {
+            if (method_exists($user, 'isAdmin') && $user->isAdmin()) {
+                return redirect()->route('admin.dashboard');
+            }
+
+            if (method_exists($user, 'isSeller') && $user->isSeller()) {
+                return redirect()->route('seller.dashboard');
+            }
+        }
+
         if ($user) {
             $user = User::with('roles')->find($user->id);
         }

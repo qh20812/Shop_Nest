@@ -112,6 +112,35 @@ class HealthController extends Controller
             }
         }
 
+        // The log file itself must be writable by the PHP-FPM user. When an
+        // `artisan` command run as root leaves laravel.log owned by root, every
+        // request that reports an error ends in a 500 instead of a log line.
+        $logDir = storage_path('logs');
+        $logFile = $logDir.'/laravel.log';
+
+        if (is_dir($logDir)) {
+            if (is_file($logFile) && ! is_writable($logFile)) {
+                return ['ok' => false, 'error' => "log file not writable: {$logFile}"];
+            }
+
+            if (! is_file($logFile) && ! is_writable($logDir)) {
+                return ['ok' => false, 'error' => "log directory not writable: {$logDir}"];
+            }
+
+            try {
+                $probe = $logDir.'/.health-probe-'.getmypid();
+                $written = @file_put_contents($probe, 'ok');
+
+                if ($written === false) {
+                    return ['ok' => false, 'error' => "cannot create files in {$logDir}"];
+                }
+
+                @unlink($probe);
+            } catch (Throwable $e) {
+                return ['ok' => false, 'error' => 'log write probe failed: '.$e->getMessage()];
+            }
+        }
+
         return ['ok' => true];
     }
 }

@@ -31,8 +31,12 @@ fi
 
 mkdir -p "$APP_DIR/bootstrap/cache" 2>/dev/null || true
 
+# On every boot (not only the first): a root-run `artisan` command can leave
+# root-owned files in these directories, and www-data must keep write access or
+# logging/view compilation fails with a 500.
 if [ "$(id -u)" = "0" ]; then
-    chown -R www-data:www-data "$APP_DIR/bootstrap/cache" 2>/dev/null || true
+    chown -R www-data:www-data "$APP_DIR/bootstrap/cache" "$APP_DIR/storage/logs" "$APP_DIR/storage/framework" 2>/dev/null || true
+    chmod -R ug+rwX "$APP_DIR/bootstrap/cache" "$APP_DIR/storage/logs" "$APP_DIR/storage/framework" 2>/dev/null || true
 fi
 
 exec "$@"

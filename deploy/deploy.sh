@@ -182,6 +182,13 @@ log "wiring storage and warming caches"
 compose exec -T app php artisan storage:link --force || true
 compose exec -T app php artisan optimize
 
+# `compose exec` runs as root, so every file those commands create (compiled
+# views, config/route caches, storage/logs/laravel.log) ends up owned by root.
+# The PHP-FPM workers run as www-data: a root-owned log file makes Monolog throw
+# and turns any admin request into a 500, so hand the runtime directories back.
+log "restoring runtime ownership to www-data"
+compose exec -T app sh -c 'chown -R www-data:www-data storage bootstrap/cache && chmod -R ug+rwX storage bootstrap/cache'
+
 # ---------------------------------------------------------------------------
 # 4. Health gate. Anything but 200 rolls back.
 # ---------------------------------------------------------------------------

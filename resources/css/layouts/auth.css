@@ -7,8 +7,10 @@
 @layer sn-layouts {
     .sn-auth {
         display: flex;
-        min-height: 100dvh;
+        min-height: 100vh;
+        min-height: 100svh;
         flex-direction: column;
+        overflow-x: clip;
         background: var(--sn-color-canvas);
     }
 
@@ -118,10 +120,12 @@
 
     .sn-auth__main {
         display: flex;
-        min-height: 100dvh;
+        min-height: 100vh;
+        min-height: 100svh;
         align-items: center;
         justify-content: center;
-        padding: var(--sn-space-8) var(--sn-space-4);
+        padding-block: var(--sn-space-8);
+        padding-inline: max(var(--sn-space-4), var(--sn-safe-left)) max(var(--sn-space-4), var(--sn-safe-right));
     }
 
     .sn-auth__main--centered {
@@ -195,7 +199,8 @@
         justify-content: space-between;
         gap: var(--sn-space-3);
         margin-inline: auto;
-        padding: var(--sn-space-8) var(--sn-space-4) 0;
+        padding-block: max(var(--sn-space-8), var(--sn-safe-top)) 0;
+        padding-inline: max(var(--sn-space-4), var(--sn-safe-left)) max(var(--sn-space-4), var(--sn-safe-right));
     }
 
     .sn-auth__topbar .sn-auth__utility {
@@ -209,15 +214,20 @@
         }
     }
 
-    @media (min-width: 768px) {
+    /* The split shell only exists from 1024px; tablets keep normal page flow
+       so the on-screen keyboard never traps the form. */
+    @media (min-width: 1024px) {
         .sn-auth {
-            height: 100dvh;
-            min-height: 100dvh;
+            height: 100vh;
+            height: 100svh;
+            min-height: 100vh;
+            min-height: 100svh;
             overflow: hidden;
         }
 
         .sn-auth[data-variant='split'] {
-            height: 100dvh;
+            height: 100vh;
+            height: 100svh;
         }
 
         .sn-auth__panel {
@@ -278,10 +288,21 @@
         }
     }
 
+    /* Touch tablets keep the split shell but follow the visible viewport so the
+       keyboard cannot hide the bottom of the form. */
+    @media (min-width: 1024px) and (pointer: coarse) {
+        .sn-auth,
+        .sn-auth[data-variant='split'] {
+            height: var(--sn-vv-height);
+            min-height: var(--sn-vv-height);
+        }
+    }
+
     @media (max-width: 639px) {
         .sn-auth__main {
             align-items: flex-start;
-            padding: var(--sn-space-6) var(--sn-space-4);
+            padding-block: var(--sn-space-6);
+            padding-inline: max(var(--sn-space-4), var(--sn-safe-left)) max(var(--sn-space-4), var(--sn-safe-right));
         }
 
         .sn-auth__utility {

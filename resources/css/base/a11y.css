@@ -6,8 +6,8 @@
 @layer sn-base {
     .sn-skip-link {
         position: fixed;
-        top: var(--sn-space-3);
-        left: var(--sn-space-3);
+        top: max(var(--sn-space-3), var(--sn-safe-top));
+        left: max(var(--sn-space-3), var(--sn-safe-left));
         z-index: var(--sn-z-toast);
         padding: var(--sn-space-2) var(--sn-space-4);
         border: 1px solid var(--sn-color-border);

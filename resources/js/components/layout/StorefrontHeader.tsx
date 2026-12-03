@@ -24,6 +24,7 @@ import Avatar from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, type DropdownMenuItemConfig } from '@/components/ui/dropdown-menu';
 import { SearchInput } from '@/components/ui/search-input';
+import { Sheet } from '@/components/ui/sheet';
 import { useDisclosure } from '@/hooks/useDisclosure';
 import { cx } from '@/lib/cx';
 import { useTranslation } from '@/lib/i18n';
@@ -150,6 +151,7 @@ export function StorefrontHeader({ cartCount, unreadCount, className }: Storefro
     const resolvedUnreadCount = unreadCount ?? page.props.unreadCount ?? page.props.unread_count ?? 0;
     const resolvedChatUnread = page.props.chatUnreadCount ?? 0;
     const mobileNav = useDisclosure();
+    const searchSheet = useDisclosure();
     const [query, setQuery] = React.useState('');
     const displayName = getDisplayName(user, t('User'));
     const currentUrl = page.url.split('?')[0];
@@ -269,6 +271,17 @@ export function StorefrontHeader({ cartCount, unreadCount, className }: Storefro
                             </div>
 
                             <Button
+                                variant="ghost"
+                                size="icon"
+                                surface="glass"
+                                className="sn-storefront__icon sn-storefront__search-toggle"
+                                aria-label={t('Search')}
+                                onClick={searchSheet.open}
+                            >
+                                <Search aria-hidden="true" />
+                            </Button>
+
+                            <Button
                                 asChild
                                 variant="ghost"
                                 size="icon"
@@ -329,18 +342,6 @@ export function StorefrontHeader({ cartCount, unreadCount, className }: Storefro
                             </Button>
                         </div>
                     </div>
-
-                    <div className="sn-storefront__search sn-storefront__search--mobile">
-                        <SearchInput
-                            value={query}
-                            onChange={(event) => setQuery(event.target.value)}
-                            onSubmit={submitSearch}
-                            placeholder={t('Find something for your home...')}
-                            surface="glass"
-                            shape="pill"
-                            className="sn-storefront__search-inner"
-                        />
-                    </div>
                 </div>
             </div>
 
@@ -364,6 +365,34 @@ export function StorefrontHeader({ cartCount, unreadCount, className }: Storefro
                     </div>
                 }
             />
+
+            <Sheet open={searchSheet.isOpen} onOpenChange={searchSheet.setOpen} side="bottom" title={t('Search')}>
+                <div className="sn-storefront__search-sheet">
+                    <SearchInput
+                        value={query}
+                        onChange={(event) => setQuery(event.target.value)}
+                        onSubmit={(value) => {
+                            submitSearch(value);
+                            searchSheet.close();
+                        }}
+                        placeholder={t('Find something for your home...')}
+                        surface="glass"
+                        shape="pill"
+                        className="sn-storefront__search-inner"
+                    />
+                    <Button
+                        type="button"
+                        className="sn-storefront__search-submit"
+                        onClick={() => {
+                            submitSearch(query);
+                            searchSheet.close();
+                        }}
+                    >
+                        <Search aria-hidden="true" />
+                        {t('Search products')}
+                    </Button>
+                </div>
+            </Sheet>
         </header>
     );
 }

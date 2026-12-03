@@ -1,5 +1,6 @@
 import * as React from 'react';
 
+import { TABLE_ROLE, TABLE_ROW_ROLE } from '@/lib/aria';
 import { cx } from '@/lib/cx';
 
 import { Skeleton } from './skeleton';
@@ -7,29 +8,29 @@ import { Skeleton } from './skeleton';
 function TableRoot({ className, ...props }: React.ComponentProps<'table'>) {
     return (
         <div className="sn-table-wrap">
-            <table className={cx('sn-table', className)} {...props} />
+            <table role={TABLE_ROLE} className={cx('sn-table', className)} {...props} />
         </div>
     );
 }
 
 function TableHeader({ className, ...props }: React.ComponentProps<'thead'>) {
-    return <thead className={cx('sn-table__head', className)} {...props} />;
+    return <thead role="rowgroup" className={cx('sn-table__head', className)} {...props} />;
 }
 
 function TableBody({ className, ...props }: React.ComponentProps<'tbody'>) {
-    return <tbody className={cx('sn-table__body', className)} {...props} />;
+    return <tbody role="rowgroup" className={cx('sn-table__body', className)} {...props} />;
 }
 
 function TableRow({ className, ...props }: React.ComponentProps<'tr'>) {
-    return <tr className={cx('sn-table__row', className)} {...props} />;
+    return <tr role={TABLE_ROW_ROLE} className={cx('sn-table__row', className)} {...props} />;
 }
 
 function TableHead({ className, ...props }: React.ComponentProps<'th'>) {
-    return <th className={cx('sn-table__th', className)} {...props} />;
+    return <th role="columnheader" className={cx('sn-table__th', className)} {...props} />;
 }
 
 function TableCell({ className, ...props }: React.ComponentProps<'td'>) {
-    return <td className={cx('sn-table__td', className)} {...props} />;
+    return <td role="cell" className={cx('sn-table__td', className)} {...props} />;
 }
 
 function TableCaption({ className, ...props }: React.ComponentProps<'caption'>) {
@@ -44,9 +45,21 @@ type ColumnDef<T> = {
     align?: 'left' | 'center' | 'right';
     className?: string;
     width?: string;
+    /** Mobile card behaviour. The first column is the card title by default. */
+    mobile?: 'primary' | 'hide' | 'full' | 'normal';
+    /** Override the label shown above a value in the mobile card. */
+    mobileLabel?: string;
 };
 
 const DEFAULT_ALIGN = 'left' as const;
+
+function resolveMobileRole<T>(column: ColumnDef<T>, index: number): ColumnDef<T>['mobile'] {
+    return column.mobile ?? (index === 0 ? 'primary' : undefined);
+}
+
+function resolveMobileLabel<T>(column: ColumnDef<T>): string | undefined {
+    return column.mobileLabel ?? (typeof column.header === 'string' ? column.header : undefined);
+}
 
 type TableProps<T> = {
     columns: ColumnDef<T>[];
@@ -93,11 +106,12 @@ export function Table<T>({
         <TableRoot className={className}>
             <TableHeader data-sticky={stickyHeader ? 'true' : undefined}>
                 <tr>
-                    {columns.map((column) => (
+                    {columns.map((column, index) => (
                         <TableHead
                             key={column.key}
                             style={column.width ? { width: column.width } : undefined}
                             data-align={column.align ?? DEFAULT_ALIGN}
+                            data-mobile={resolveMobileRole(column, index)}
                             className={column.className}
                             scope="col"
                         >
@@ -110,8 +124,14 @@ export function Table<T>({
                 {loading ? (
                     Array.from({ length: 5 }).map((_, index) => (
                         <TableRow key={`skeleton-${index}`}>
-                            {columns.map((column) => (
-                                <TableCell key={column.key} data-density={density} className={column.className}>
+                            {columns.map((column, columnIndex) => (
+                                <TableCell
+                                    key={column.key}
+                                    data-density={density}
+                                    data-mobile={resolveMobileRole(column, columnIndex)}
+                                    data-label={resolveMobileLabel(column)}
+                                    className={column.className}
+                                >
                                     <Skeleton />
                                 </TableCell>
                             ))}
@@ -131,11 +151,13 @@ export function Table<T>({
                             className={rowClassName?.(row)}
                             onClick={onRowClick ? () => onRowClick(row) : undefined}
                         >
-                            {columns.map((column) => (
+                            {columns.map((column, columnIndex) => (
                                 <TableCell
                                     key={column.key}
                                     data-density={density}
                                     data-align={column.align ?? DEFAULT_ALIGN}
+                                    data-mobile={resolveMobileRole(column, columnIndex)}
+                                    data-label={resolveMobileLabel(column)}
                                     className={column.className}
                                 >
                                     {column.cell ? column.cell(row) : column.accessor ? column.accessor(row) : null}

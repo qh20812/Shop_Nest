@@ -8,7 +8,9 @@
 
 @layer sn-base {
     .sn-shell {
-        min-height: 100dvh;
+        min-height: 100vh;
+        min-height: 100svh;
+        overflow-x: clip;
         background: var(--sn-color-canvas);
         color: var(--sn-color-text);
         font-family: var(--sn-font-sans);

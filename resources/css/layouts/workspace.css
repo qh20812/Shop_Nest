@@ -11,7 +11,9 @@
     .sn-workspace {
         position: relative;
         isolation: isolate;
+        overflow-x: clip;
         background: var(--sn-color-canvas-deep);
+        --sn-header-stuck: calc(var(--sn-header) + var(--sn-shell-inset) * 2);
     }
 
     /* Ambient wash: gives the glass chrome something to blur, like the storefront dock over imagery */
@@ -31,20 +33,23 @@
     }
 
     .sn-workspace__content {
-        min-height: 100dvh;
+        min-height: 100vh;
+        min-height: 100svh;
     }
 
     .sn-workspace__main {
         width: 100%;
-        min-height: calc(100dvh - var(--sn-header) - var(--sn-shell-inset) * 2);
-        padding: var(--sn-space-4) var(--sn-space-4) var(--sn-space-6);
+        min-height: calc(100svh - var(--sn-header) - var(--sn-shell-inset) * 2);
+        padding-block: var(--sn-space-4) max(var(--sn-space-6), var(--sn-safe-bottom));
+        padding-inline: max(var(--sn-space-4), var(--sn-safe-left)) max(var(--sn-space-4), var(--sn-safe-right));
     }
 
     /* Sidebar: floating glass slab, inset from every viewport edge */
     .sn-workspace__sidebar {
         position: fixed;
-        inset-block: var(--sn-shell-inset);
-        inset-inline-start: var(--sn-shell-inset);
+        inset-block-start: max(var(--sn-shell-inset), var(--sn-safe-top));
+        inset-block-end: max(var(--sn-shell-inset), var(--sn-safe-bottom));
+        inset-inline-start: max(var(--sn-shell-inset), var(--sn-safe-left));
         z-index: calc(var(--sn-z-overlay) + 1);
         width: var(--sn-sidebar);
         transform: translateX(calc(-100% - var(--sn-shell-inset) - var(--sn-shell-gap) - var(--sn-space-8)));
@@ -62,6 +67,15 @@
         gap: var(--sn-space-1);
         padding: var(--sn-space-3);
         overflow: hidden;
+    }
+
+    /* A phone drawer is read over live content; 78% glass makes it unreadable. */
+    @media (max-width: 767.98px) {
+        .sn-workspace__sidebar-card {
+            background: var(--sn-color-surface);
+            backdrop-filter: none;
+            -webkit-backdrop-filter: none;
+        }
     }
 
     .sn-workspace__sidebar-card > nav {
@@ -198,17 +212,19 @@
         position: sticky;
         top: 0;
         z-index: var(--sn-z-header);
-        padding: var(--sn-shell-inset) var(--sn-shell-inset) 0;
+        padding-block-start: max(var(--sn-shell-inset), var(--sn-safe-top));
+        padding-inline: max(var(--sn-shell-inset), var(--sn-safe-left)) max(var(--sn-shell-inset), var(--sn-safe-right));
+        padding-block-end: 0;
     }
 
-    /* Covers the 12px strip above the sticky card so scrolling content never leaks through */
+    /* Covers the strip above the sticky card so scrolling content never leaks through.
+       A solid fill is intentional: background-attachment: fixed janks badly on iOS. */
     .sn-workspace__topbar::before {
         content: '';
         position: absolute;
         inset: 0 0 auto;
-        height: var(--sn-shell-inset);
-        background: var(--sn-workspace-wash), var(--sn-color-canvas-deep);
-        background-attachment: fixed;
+        height: max(var(--sn-shell-inset), var(--sn-safe-top));
+        background: var(--sn-color-canvas-deep);
         pointer-events: none;
     }
 
@@ -342,7 +358,8 @@
         }
 
         .sn-workspace__main {
-            padding: var(--sn-space-5) var(--sn-space-6) var(--sn-space-6);
+            padding-block: var(--sn-space-5) max(var(--sn-space-6), var(--sn-safe-bottom));
+            padding-inline: max(var(--sn-space-6), var(--sn-safe-left)) max(var(--sn-space-6), var(--sn-safe-right));
         }
 
         .sn-workspace__sidebar {

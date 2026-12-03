@@ -201,6 +201,7 @@ export default function Index() {
                 key: 'products',
                 header: t('Products'),
                 className: page.hideSm,
+                mobile: 'hide',
                 cell: (order) => {
                     const items = order.items ?? [];
 

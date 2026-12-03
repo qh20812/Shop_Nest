@@ -57,19 +57,8 @@
     }
 }
 
-/* Phone and tablet tables keep usable columns and scroll, like every other
-   workspace table; the empty message stays at the scroll origin. */
-@media (max-width: 767px) {
-    .tableWrap :global(.sn-table) {
-        min-width: 32rem;
-    }
-
-    .tableWrap :global(.sn-table__td[data-empty='true']) {
-        text-align: left;
-    }
-
-    /* Line items are the least useful column on a phone and inflate row height. */
-    .hideSm {
-        display: none;
-    }
+/* Phones switch to the shared card layout in components/data.css, so the
+   dashboard no longer forces a 32rem table and clips its right edge. */
+.tableWrap :global(.sn-table__td[data-empty='true']) {
+    text-align: left;
 }

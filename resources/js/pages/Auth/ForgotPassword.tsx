@@ -52,7 +52,6 @@ export default function ForgotPassword({ status }: ForgotPasswordProps) {
                             onChange={(event) => setData('email', event.target.value)}
                             placeholder={t('you@example.com')}
                             autoComplete="email"
-                            autoFocus
                             invalid={Boolean(errors.email)}
                         />
                     </FormField>

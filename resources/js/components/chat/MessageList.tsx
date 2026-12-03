@@ -50,10 +50,18 @@ export function MessageList({
     const { t, locale } = useTranslation();
     const resolvedEmptyTitle = emptyTitle ?? t('No messages yet');
     const resolvedEmptyDescription = emptyDescription ?? t('Say hello to start the conversation.');
-    const endRef = React.useRef<HTMLDivElement | null>(null);
+    const listRef = React.useRef<HTMLDivElement | null>(null);
 
     React.useEffect(() => {
-        endRef.current?.scrollIntoView({ block: 'end' });
+        const list = listRef.current;
+
+        if (!list) {
+            return;
+        }
+
+        // Scroll the thread itself. scrollIntoView() also scrolls the page,
+        // which makes the mobile keyboard wobble when a message arrives.
+        list.scrollTop = list.scrollHeight;
     }, [messages.length, typing]);
 
     if (loading) {
@@ -79,7 +87,7 @@ export function MessageList({
     }
 
     return (
-        <div className={cx(styles.messageList, className)}>
+        <div ref={listRef} className={cx(styles.messageList, className)}>
             <div className={styles.messageListInner} role="log" aria-live="polite">
                 {messages.map((message, index) => {
                     const dayKey = showDateSeparators && message.createdAt ? chatDayKey(message.createdAt) : '';
@@ -109,7 +117,6 @@ export function MessageList({
                     );
                 })}
                 {typing ? <TypingIndicator label={typingLabel ?? t('Typing')} /> : null}
-                <div ref={endRef} />
             </div>
         </div>
     );

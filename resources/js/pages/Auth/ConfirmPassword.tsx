@@ -46,7 +46,6 @@ export default function ConfirmPassword() {
                             onChange={(event) => setData('password', event.target.value)}
                             placeholder={t('Enter password')}
                             autoComplete="current-password"
-                            autoFocus
                             invalid={Boolean(errors.password)}
                             trailing={
                                 <IconButton

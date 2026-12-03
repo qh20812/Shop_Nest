@@ -330,6 +330,16 @@
     }
 }
 
+@media (hover: none) {
+    .categoryTile:hover {
+        transform: none;
+    }
+
+    .categoryTile:hover .categoryImage {
+        transform: none;
+    }
+}
+
 @media (prefers-reduced-transparency: reduce) {
     .categoryTile {
         background: var(--sn-color-surface);

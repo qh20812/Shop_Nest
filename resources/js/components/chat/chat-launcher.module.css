@@ -6,8 +6,8 @@
 
 .launcher {
     position: fixed;
-    right: var(--sn-space-4);
-    bottom: var(--sn-space-4);
+    right: max(var(--sn-space-4), var(--sn-safe-right));
+    bottom: calc(var(--sn-space-4) + var(--sn-safe-bottom) + var(--sn-keyboard-offset));
     z-index: var(--sn-z-chat);
     display: inline-flex;
     width: var(--sn-chat-launcher);
@@ -65,7 +65,7 @@
     font-weight: var(--sn-weight-semibold);
 }
 
-@media (min-width: 768px) {
+@media (min-width: 768px) and (hover: hover) and (pointer: fine) {
     .launcher {
         right: var(--sn-space-6);
         bottom: var(--sn-space-6);
@@ -75,22 +75,26 @@
 /* Dock panel shell. Glass recipe comes from .sn-glass-surface in components/glass.css. */
 .dockContent {
     position: fixed;
-    inset-inline: 0;
-    bottom: 0;
+    right: max(0px, var(--sn-safe-right));
+    bottom: calc(max(var(--sn-space-3), var(--sn-safe-bottom)) + var(--sn-keyboard-offset));
+    left: max(0px, var(--sn-safe-left));
     z-index: var(--sn-z-chat);
     display: flex;
-    width: 100%;
+    width: auto;
     max-width: none;
-    height: var(--sn-chat-sheet-height);
+    height: min(85svh, calc(var(--sn-vv-height) - 2 * var(--sn-space-3)));
     flex-direction: column;
     overflow: hidden;
     border-radius: var(--sn-radius-3xl) var(--sn-radius-3xl) 0 0;
 }
 
-/* Mobile: phóng to = toàn màn hình. */
+/* Mobile: phóng to = toàn màn hình nhìn thấy (không bị bàn phím che). */
 .dockContent[data-expanded='true'] {
-    inset: 0;
-    height: 100dvh;
+    top: var(--sn-vv-top);
+    right: max(0px, var(--sn-safe-right));
+    bottom: auto;
+    left: max(0px, var(--sn-safe-left));
+    height: var(--sn-vv-height);
     border-radius: 0;
 }
 
@@ -98,7 +102,16 @@
     outline: none;
 }
 
-@media (min-width: 768px) {
+/* A phone dock covers the whole live page; keep it opaque for legibility. */
+@media (max-width: 767.98px) {
+    .dockContent {
+        background: var(--sn-color-surface);
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
+    }
+}
+
+@media (min-width: 768px) and (hover: hover) and (pointer: fine) {
     .dockContent {
         inset: auto var(--sn-space-6) var(--sn-space-6) auto;
         width: var(--sn-chat-dock-width);

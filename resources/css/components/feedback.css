@@ -8,8 +8,8 @@
 @layer sn-components {
     .sn-toaster {
         position: fixed;
-        top: calc(var(--sn-header-stuck) + var(--sn-space-3));
-        right: var(--sn-space-4);
+        top: max(calc(var(--sn-header-stuck) + var(--sn-space-3)), calc(var(--sn-safe-top) + var(--sn-space-3)));
+        right: max(var(--sn-space-4), var(--sn-safe-right));
         left: auto;
         z-index: var(--sn-z-toast);
         display: flex;
@@ -200,9 +200,9 @@
 
     @media (max-width: 39.9375rem) {
         .sn-toaster {
-            top: calc(var(--sn-header-stuck) + var(--sn-space-2));
-            right: var(--sn-space-4);
-            left: var(--sn-space-4);
+            top: max(calc(var(--sn-header-stuck) + var(--sn-space-2)), calc(var(--sn-safe-top) + var(--sn-space-2)));
+            right: max(var(--sn-space-4), var(--sn-safe-right));
+            left: max(var(--sn-space-4), var(--sn-safe-left));
             width: auto;
         }
     }

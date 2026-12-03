@@ -17,6 +17,10 @@ export interface DataTableColumn<T> {
     key?: string;
     width?: string;
     className?: string;
+    /** Mobile card behaviour. The first column is the card title by default. */
+    mobile?: 'primary' | 'hide' | 'full' | 'normal';
+    /** Override the label shown above a value in the mobile card. */
+    mobileLabel?: string;
 }
 
 interface DataTableProps<T> {
@@ -62,6 +66,8 @@ export default function DataTable<T>({
         align: column.align,
         width: column.width,
         className: column.className,
+        mobile: column.mobile,
+        mobileLabel: column.mobileLabel,
         cell: column.cell ?? (column.accessorKey ? (row: T) => renderAccessor(row, column.accessorKey as keyof T) : undefined),
     }));
 

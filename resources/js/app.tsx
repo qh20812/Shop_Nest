@@ -2,6 +2,7 @@ import '../css/app.css';
 
 import './bootstrap';
 
+import { ViewportSync } from '@/components/layout/ViewportSync';
 import { Toaster, ToastProvider } from '@/components/ui/toaster';
 import { createInertiaApp } from '@inertiajs/react';
 import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
@@ -24,6 +25,7 @@ createInertiaApp({
 
         root.render(
             <ToastProvider>
+                <ViewportSync />
                 <App {...props} />
                 <Toaster />
             </ToastProvider>,

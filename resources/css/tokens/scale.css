@@ -90,6 +90,22 @@
     --sn-shell-inset: 0.75rem;
     --sn-shell-gap: 0.75rem;
 
+    /* Viewport + safe area. `--sn-vv-*` is refreshed from visualViewport on the client
+       so fixed overlays stay above the virtual keyboard. */
+    --sn-safe-top: env(safe-area-inset-top, 0px);
+    --sn-safe-bottom: env(safe-area-inset-bottom, 0px);
+    --sn-safe-left: env(safe-area-inset-left, 0px);
+    --sn-safe-right: env(safe-area-inset-right, 0px);
+    --sn-vv-height: 100dvh;
+    --sn-vv-top: 0px;
+    --sn-keyboard-offset: 0px;
+
+    /* Form controls below 16px make iOS Safari zoom the page on focus. */
+    --sn-input-text: var(--sn-text-base);
+    --sn-input-text-sm: var(--sn-text-sm);
+    --sn-input-text-md: var(--sn-text-md);
+    --sn-input-text-lg: var(--sn-text-md);
+
     /* Storefront glass dock */
     --sn-header-storefront: 3.75rem;
     --sn-header-inset: 0.625rem;
@@ -164,4 +180,17 @@
 [data-theme='dark'] {
     --sn-shadow-popover: 0 10px 30px -18px rgb(0 0 0 / 0.6);
     --sn-shadow-overlay: 0 24px 64px -32px rgb(0 0 0 / 0.75);
+}
+
+@media (max-width: 767px), (pointer: coarse) {
+    :root {
+        /* max() keeps user font scaling working while guaranteeing the iOS 16px threshold. */
+        --sn-input-text: max(1rem, 16px);
+        --sn-input-text-sm: max(1rem, 16px);
+        --sn-input-text-md: max(1rem, 16px);
+        --sn-input-text-lg: max(1rem, 16px);
+
+        /* Large blurs flicker/jank on iOS when attached to sticky chrome. */
+        --sn-blur-glass: blur(12px) saturate(150%);
+    }
 }

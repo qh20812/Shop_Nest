@@ -11,6 +11,7 @@ use App\Models\ProductVariant;
 use App\Models\Role;
 use App\Models\Transaction;
 use App\Models\User;
+use App\Models\UserAddress;
 use App\Payments\Contracts\PaymentGateway;
 use App\Payments\Gateways\StripeGateway;
 use App\Services\RefundService;
@@ -180,6 +181,194 @@ class OrderLifecycleTest extends TestCase
             ->assertForbidden();
     }
 
+    public function test_seller_order_page_exposes_shipping_address(): void
+    {
+        $seller = $this->makeUser('Seller');
+        $order = $this->orderForSeller($seller, OrderStatus::PROCESSING);
+
+        $this->addressFor($order);
+
+        $this->actingAs($seller)
+            ->get(route('seller.orders.show', $order))
+            ->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->component('Seller/Orders/Show')
+                ->where('shipping_address.full_address', '123 Lê Lợi')
+                ->where('shipping_address.name', 'Nguyễn Văn A')
+                ->where('shipping_address.phone', '0901234567')
+            );
+    }
+
+    public function test_seller_still_sees_address_after_customer_deletes_it(): void
+    {
+        $seller = $this->makeUser('Seller');
+        $order = $this->orderForSeller($seller, OrderStatus::PROCESSING);
+        $address = $this->addressFor($order);
+
+        $address->delete();
+
+        $this->actingAs($seller)
+            ->get(route('seller.orders.show', $order))
+            ->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->where('shipping_address.full_address', '123 Lê Lợi')
+            );
+    }
+
+    public function test_admin_order_page_exposes_shipping_address(): void
+    {
+        $admin = $this->makeUser('Admin');
+        $order = Order::factory()->create(['status' => OrderStatus::PROCESSING->value]);
+
+        $this->addressFor($order);
+
+        $this->actingAs($admin)
+            ->get(route('admin.orders.show', $order))
+            ->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->component('Admin/Orders/Show')
+                ->where('shipping_address.full_address', '123 Lê Lợi')
+                ->where('shipping_address.name', 'Nguyễn Văn A')
+            );
+    }
+
+    public function test_seller_can_correct_tracking_number(): void
+    {
+        $seller = $this->makeUser('Seller');
+        $order = $this->orderForSeller($seller, OrderStatus::PROCESSING);
+
+        $this->actingAs($seller)
+            ->post(route('seller.orders.shipment', $order), [
+                'shipping_provider' => 'jnt',
+                'tracking_number' => 'JNT-001',
+            ])
+            ->assertSessionHasNoErrors();
+
+        $this->actingAs($seller)
+            ->patch(route('seller.orders.shipment.tracking', $order), [
+                'shipping_provider' => 'ghn',
+                'tracking_number' => 'GHN-999',
+            ])
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('shipping_details', [
+            'order_id' => $order->order_id,
+            'shipping_provider' => 'ghn',
+            'tracking_number' => 'GHN-999',
+        ]);
+
+        $history = $order->fresh()->shippingDetail->status_history;
+        $this->assertStringContainsString('Cập nhật mã vận đơn', (string) json_encode($history, JSON_UNESCAPED_UNICODE));
+    }
+
+    public function test_tracking_cannot_be_changed_after_delivery(): void
+    {
+        $seller = $this->makeUser('Seller');
+        $order = $this->orderForSeller($seller, OrderStatus::PROCESSING);
+
+        $this->actingAs($seller)->post(route('seller.orders.shipment', $order), [
+            'shipping_provider' => 'jnt',
+            'tracking_number' => 'JNT-001',
+        ])->assertSessionHasNoErrors();
+
+        $this->actingAs($seller)
+            ->patch(route('seller.orders.shipment.update', $order), ['status' => 'delivered'])
+            ->assertSessionHasNoErrors();
+
+        $this->actingAs($seller)
+            ->patch(route('seller.orders.shipment.tracking', $order), [
+                'shipping_provider' => 'ghn',
+                'tracking_number' => 'GHN-999',
+            ])
+            ->assertSessionHasErrors('tracking_number');
+
+        $this->assertDatabaseHas('shipping_details', [
+            'order_id' => $order->order_id,
+            'tracking_number' => 'JNT-001',
+        ]);
+    }
+
+    public function test_cancelling_shipment_cancels_the_order(): void
+    {
+        $seller = $this->makeUser('Seller');
+        $order = $this->orderForSeller($seller, OrderStatus::PROCESSING);
+
+        $this->actingAs($seller)->post(route('seller.orders.shipment', $order), [
+            'shipping_provider' => 'jnt',
+            'tracking_number' => 'JNT-001',
+        ])->assertSessionHasNoErrors();
+
+        $this->actingAs($seller)
+            ->patch(route('seller.orders.shipment.update', $order), ['status' => 'cancelled'])
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame(OrderStatus::CANCELLED, $order->fresh()->status);
+        $this->assertSame('cancelled', $order->fresh()->shippingDetail->status->value);
+    }
+
+    public function test_cancelling_order_cancels_the_shipment(): void
+    {
+        $seller = $this->makeUser('Seller');
+        $order = $this->orderForSeller($seller, OrderStatus::PROCESSING);
+
+        $this->actingAs($seller)->post(route('seller.orders.shipment', $order), [
+            'shipping_provider' => 'jnt',
+            'tracking_number' => 'JNT-001',
+        ])->assertSessionHasNoErrors();
+
+        $this->actingAs($seller)
+            ->put(route('seller.orders.updateStatus', $order), ['status' => 'cancelled'])
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame(OrderStatus::CANCELLED, $order->fresh()->status);
+        $this->assertSame('cancelled', $order->fresh()->shippingDetail->status->value);
+    }
+
+    public function test_seller_cannot_mark_delivered_without_shipment(): void
+    {
+        $seller = $this->makeUser('Seller');
+        $order = $this->orderForSeller($seller, OrderStatus::ASSIGNED_TO_SHIPPER);
+
+        $this->actingAs($seller)
+            ->put(route('seller.orders.updateStatus', $order), ['status' => 'delivered'])
+            ->assertSessionHasErrors('status');
+
+        $this->assertSame(OrderStatus::ASSIGNED_TO_SHIPPER, $order->fresh()->status);
+    }
+
+    public function test_delivery_options_are_hidden_after_handover(): void
+    {
+        $seller = $this->makeUser('Seller');
+        $order = $this->orderForSeller($seller, OrderStatus::PROCESSING);
+
+        $this->actingAs($seller)->post(route('seller.orders.shipment', $order), [
+            'shipping_provider' => 'jnt',
+            'tracking_number' => 'JNT-001',
+        ])->assertSessionHasNoErrors();
+
+        $this->actingAs($seller)
+            ->get(route('seller.orders.show', $order))
+            ->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->where('allowedStatuses', fn ($statuses) => collect($statuses)->pluck('value')->all() === ['cancelled'])
+            );
+    }
+
+    public function test_other_carrier_requires_a_name(): void
+    {
+        $seller = $this->makeUser('Seller');
+        $order = $this->orderForSeller($seller, OrderStatus::PROCESSING);
+
+        $this->actingAs($seller)
+            ->post(route('seller.orders.shipment', $order), [
+                'shipping_provider' => 'other',
+                'tracking_number' => 'LOCAL-1',
+            ])
+            ->assertSessionHasErrors('provider_name');
+
+        $this->assertDatabaseCount('shipping_details', 0);
+    }
+
     public function test_refund_uses_the_gateway_and_tracks_partial_amounts(): void
     {
         $admin = $this->makeUser('Admin');
@@ -262,6 +451,23 @@ class OrderLifecycleTest extends TestCase
         $service->refund($order->fresh(), 30, 'Retry', $admin);
 
         $this->assertSame(1, Transaction::where('order_id', $order->order_id)->where('type', 'refund')->count());
+    }
+
+    private function addressFor(Order $order): UserAddress
+    {
+        $address = UserAddress::factory()->create([
+            'full_name' => 'Nguyễn Văn A',
+            'phone_number' => '0901234567',
+            'street_address' => '123 Lê Lợi',
+            'province_id' => null,
+            'district_id' => null,
+            'ward_id' => null,
+            'country_id' => null,
+        ]);
+
+        $order->update(['shipping_address_id' => $address->id]);
+
+        return $address;
     }
 
     private function makeUser(string $role): User

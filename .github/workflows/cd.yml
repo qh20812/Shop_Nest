@@ -64,6 +64,10 @@ jobs:
           tags: |
             ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ github.sha }}
             ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest
+          # Vite inlines VITE_* at build time; `.env` is not in the build context.
+          build-args: |
+            VITE_APP_NAME=ShopNest
+            VITE_TINYMCE_API_KEY=${{ secrets.VITE_TINYMCE_API_KEY }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
 

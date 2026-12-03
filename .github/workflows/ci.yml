@@ -185,6 +185,10 @@ jobs:
           context: .
           push: false
           load: false
+          # Real VITE_* values are only needed for the production image (cd.yml).
+          build-args: |
+            VITE_APP_NAME=ShopNest
+            VITE_TINYMCE_API_KEY=
           cache-from: type=gha
           cache-to: type=gha,mode=max
           tags: shopnest:ci-${{ github.sha }}

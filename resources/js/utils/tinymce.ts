@@ -1,6 +1,8 @@
 // TinyMCE configuration utilities
 export const TINYMCE_CONFIG = {
-    apiKey: import.meta.env.VITE_TINYMCE_API_KEY || 'heeh2pj7evemt40df5dci2t5g8skk80ddh4a0jrlimns9tv5',
+    // Inlined by Vite at build time (Docker build arg). No hardcoded fallback:
+    // shipping someone else's cloud key silently is worse than a visible warning.
+    apiKey: import.meta.env.VITE_TINYMCE_API_KEY ?? '',
 
     // Default editor configuration
     getDefaultConfig: (height: number = 150) => ({

@@ -60,8 +60,14 @@ COPY . .
 
 # Artisan needs an APP_KEY to boot during asset generation; this value never
 # reaches runtime (the real key comes from the environment at deploy time).
+# Vite inlines VITE_* variables at build time, and `.env` is excluded from the
+# build context, so anything the client needs must arrive as a build arg.
+ARG VITE_APP_NAME=ShopNest
+ARG VITE_TINYMCE_API_KEY=""
 ENV APP_KEY=base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA= \
-    APP_ENV=production
+    APP_ENV=production \
+    VITE_APP_NAME=$VITE_APP_NAME \
+    VITE_TINYMCE_API_KEY=$VITE_TINYMCE_API_KEY
 
 # vendor/ is moved out of the app tree so the runtime image can copy it as its
 # own (rarely changing) layer and keep the per-deploy layer small.

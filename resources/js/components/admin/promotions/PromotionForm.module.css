@@ -72,7 +72,7 @@
     background: var(--sn-color-surface);
     color: var(--sn-color-text);
     font: inherit;
-    font-size: var(--sn-text-sm);
+    font-size: var(--sn-input-text-sm);
     line-height: var(--sn-leading-normal);
 }
 

@@ -2,7 +2,7 @@
 <html lang="vi">
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="robots" content="noindex">
     <title>@yield('title', 'Có lỗi xảy ra') - ShopNest</title>
     <style>
@@ -76,10 +76,11 @@
 
         .error-page {
             display: flex;
-            min-height: 100dvh;
+            min-height: 100vh;
+            min-height: 100svh;
             align-items: center;
             justify-content: center;
-            padding: 32px 20px;
+            padding: max(32px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) max(32px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
         }
 
         .error-panel {

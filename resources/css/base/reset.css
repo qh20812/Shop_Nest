@@ -15,11 +15,13 @@
         -webkit-text-size-adjust: 100%;
         text-size-adjust: 100%;
         background-color: var(--sn-color-canvas);
+        scroll-padding-block-start: calc(var(--sn-header-stuck) + var(--sn-space-3));
     }
 
     body {
         margin: 0;
-        min-height: 100dvh;
+        min-height: 100vh;
+        min-height: 100svh;
         background-color: var(--sn-color-canvas);
         color: var(--sn-color-text);
         font-family: var(--sn-font-sans);

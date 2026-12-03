@@ -50,9 +50,15 @@
     font-variant-numeric: tabular-nums;
 }
 
-/* Design spec: workspace rows are 48px tall. */
+/* Design spec: workspace rows are 48px tall. Mobile cards size to content. */
 .panel :global(.sn-table__td) {
     height: 3rem;
+}
+
+@media (max-width: 767.98px) {
+    .panel :global(.sn-table__td) {
+        height: auto;
+    }
 }
 
 .empty {

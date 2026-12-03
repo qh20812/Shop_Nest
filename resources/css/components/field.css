@@ -62,7 +62,7 @@
         background: var(--sn-color-surface);
         color: var(--sn-color-text);
         font-family: var(--sn-font-sans);
-        font-size: var(--sn-text-base);
+        font-size: var(--sn-input-text);
         line-height: var(--sn-leading-normal);
         transition:
             border-color var(--sn-dur-fast) var(--sn-ease-standard),
@@ -127,12 +127,12 @@
     .sn-input[data-size='sm'] {
         height: var(--sn-control-sm);
         padding-inline: var(--sn-space-3);
-        font-size: var(--sn-text-sm);
+        font-size: var(--sn-input-text-sm);
     }
 
     .sn-input[data-size='lg'] {
         height: var(--sn-control-lg);
-        font-size: var(--sn-text-md);
+        font-size: var(--sn-input-text-lg);
     }
 
     .sn-input-wrap {
@@ -189,7 +189,7 @@
         background: var(--sn-color-surface);
         color: var(--sn-color-text);
         font-family: var(--sn-font-sans);
-        font-size: var(--sn-text-md);
+        font-size: var(--sn-input-text-md);
         line-height: var(--sn-leading-relaxed);
         resize: vertical;
         transition:
@@ -220,7 +220,7 @@
         background: var(--sn-color-surface);
         color: var(--sn-color-text);
         font-family: var(--sn-font-sans);
-        font-size: var(--sn-text-base);
+        font-size: var(--sn-input-text);
         line-height: var(--sn-leading-normal);
         appearance: none;
         cursor: pointer;
@@ -232,12 +232,12 @@
 
     .sn-select[data-size='sm'] {
         height: var(--sn-control-sm);
-        font-size: var(--sn-text-sm);
+        font-size: var(--sn-input-text-sm);
     }
 
     .sn-select[data-size='lg'] {
         height: var(--sn-control-lg);
-        font-size: var(--sn-text-md);
+        font-size: var(--sn-input-text-lg);
     }
 
     .sn-select__icon {

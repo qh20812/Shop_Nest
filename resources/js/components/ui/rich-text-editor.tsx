@@ -28,7 +28,8 @@ export default function RichTextEditor({ label, value, onChange, error, placehol
                             editor.on('init', () => {
                                 const editorBody = editor.getBody();
                                 if (editorBody) {
-                                    editorBody.style.fontSize = '14px';
+                                    const touch = window.matchMedia('(max-width: 767px), (pointer: coarse)').matches;
+                                    editorBody.style.fontSize = touch ? '16px' : '14px';
                                     editorBody.style.lineHeight = '1.5';
                                 }
                             });

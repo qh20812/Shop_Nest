@@ -8,7 +8,11 @@
     /* Shared overlay scrim */
     .sn-scrim {
         position: fixed;
-        inset: 0;
+        top: var(--sn-vv-top);
+        right: 0;
+        bottom: auto;
+        left: 0;
+        height: var(--sn-vv-height);
         z-index: var(--sn-z-modal);
         background: var(--sn-color-overlay);
     }
@@ -24,7 +28,7 @@
         left: 50%;
         z-index: var(--sn-z-modal);
         width: calc(100% - var(--sn-space-6));
-        max-height: calc(100dvh - var(--sn-space-8));
+        max-height: calc(var(--sn-vv-height) - var(--sn-space-8));
         overflow-y: auto;
         padding: var(--sn-space-5);
         border: 1px solid var(--sn-color-border);
@@ -35,6 +39,7 @@
         transform: translate(-50%, -50%);
         transform-origin: center;
         overscroll-behavior: contain;
+        scroll-padding-block: var(--sn-space-4);
     }
 
     .sn-dialog:focus {
@@ -175,26 +180,28 @@
     }
 
     .sn-sheet[data-side='right'] {
-        inset-block: var(--sn-space-3);
-        inset-inline-end: var(--sn-space-3);
+        inset-block-start: max(var(--sn-space-3), var(--sn-safe-top));
+        inset-block-end: max(var(--sn-space-3), var(--sn-safe-bottom));
+        inset-inline-end: max(var(--sn-space-3), var(--sn-safe-right));
         width: min(28rem, calc(100vw - var(--sn-space-6)));
-        max-height: calc(100dvh - var(--sn-space-6));
+        max-height: calc(var(--sn-vv-height) - var(--sn-space-6));
         animation: sn-slide-in-right var(--sn-dur-base) var(--sn-ease-out);
     }
 
     .sn-sheet[data-side='left'] {
-        inset-block: var(--sn-space-3);
-        inset-inline-start: var(--sn-space-3);
+        inset-block-start: max(var(--sn-space-3), var(--sn-safe-top));
+        inset-block-end: max(var(--sn-space-3), var(--sn-safe-bottom));
+        inset-inline-start: max(var(--sn-space-3), var(--sn-safe-left));
         width: min(28rem, calc(100vw - var(--sn-space-6)));
-        max-height: calc(100dvh - var(--sn-space-6));
+        max-height: calc(var(--sn-vv-height) - var(--sn-space-6));
         animation: sn-slide-in-left var(--sn-dur-base) var(--sn-ease-out);
     }
 
     .sn-sheet[data-side='bottom'] {
-        inset-inline: var(--sn-space-3);
-        bottom: var(--sn-space-3);
+        inset-inline: max(var(--sn-space-3), var(--sn-safe-left)) max(var(--sn-space-3), var(--sn-safe-right));
+        bottom: calc(max(var(--sn-space-3), var(--sn-safe-bottom)) + var(--sn-keyboard-offset));
         width: auto;
-        max-height: min(85dvh, calc(100dvh - var(--sn-space-6)));
+        max-height: min(85svh, calc(var(--sn-vv-height) - var(--sn-space-6)));
         animation: sn-slide-in-up var(--sn-dur-base) var(--sn-ease-out);
     }
 
@@ -210,6 +217,7 @@
         overflow-y: auto;
         overscroll-behavior: contain;
         padding: var(--sn-space-4) var(--sn-space-5) var(--sn-space-5);
+        scroll-padding-block: var(--sn-space-4);
         scrollbar-gutter: stable;
     }
 
@@ -220,7 +228,7 @@
     .sn-sheet__footer {
         flex: none;
         margin-top: 0;
-        padding: var(--sn-space-3) var(--sn-space-5) max(var(--sn-space-5), env(safe-area-inset-bottom));
+        padding: var(--sn-space-3) var(--sn-space-5) max(var(--sn-space-5), var(--sn-safe-bottom));
         border-top: 1px solid var(--sn-glass-hairline);
     }
 
@@ -458,6 +466,24 @@
         .sn-sheet__footer {
             flex-direction: row;
             justify-content: flex-end;
+        }
+    }
+
+    /* Touch layouts anchor dialogs to the top of the visual viewport so the
+       virtual keyboard never pushes the focused field below the fold. */
+    @media (max-width: 63.99rem), (pointer: coarse) {
+        .sn-dialog {
+            top: calc(var(--sn-vv-top) + var(--sn-space-3));
+            max-height: calc(var(--sn-vv-height) - var(--sn-space-6));
+            transform: translateX(-50%);
+        }
+
+        .sn-sheet[data-side='right'],
+        .sn-sheet[data-side='left'] {
+            top: calc(var(--sn-vv-top) + max(var(--sn-space-3), var(--sn-safe-top)));
+            bottom: auto;
+            height: calc(var(--sn-vv-height) - 2 * max(var(--sn-space-3), var(--sn-safe-top)));
+            max-height: none;
         }
     }
 

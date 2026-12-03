@@ -82,3 +82,6 @@ jobs:
 
       - name: Design token / CSS guard
         run: npm run check:css
+
+      - name: Responsive guard
+        run: npm run check:responsive

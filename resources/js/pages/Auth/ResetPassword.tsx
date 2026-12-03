@@ -68,7 +68,6 @@ export default function ResetPassword({ email, token }: ResetPasswordProps) {
                                 onChange={(event) => setData('password', event.target.value)}
                                 placeholder={t('Enter a new password')}
                                 autoComplete="new-password"
-                                autoFocus
                                 invalid={Boolean(errors.password)}
                                 trailing={
                                     <IconButton

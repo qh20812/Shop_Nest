@@ -246,6 +246,16 @@
     }
 }
 
+@media (hover: none) {
+    .productCard:hover {
+        transform: none;
+    }
+
+    .productCard:hover .productImage {
+        transform: none;
+    }
+}
+
 .productOutOverlay {
     position: absolute;
     top: 50%;
@@ -782,7 +792,7 @@
     background: transparent;
     color: var(--sn-color-text);
     font-family: var(--sn-font-numeric);
-    font-size: var(--sn-text-sm);
+    font-size: var(--sn-input-text-sm);
     text-align: center;
     outline: none;
 }
@@ -1829,15 +1839,16 @@ a.cartLineTitle:hover {
 
     .summaryMobileBar {
         position: fixed;
-        right: 0;
-        bottom: 0;
-        left: 0;
+        right: max(0px, var(--sn-safe-right));
+        bottom: var(--sn-keyboard-offset);
+        left: max(0px, var(--sn-safe-left));
         z-index: var(--sn-z-sticky);
         display: flex;
         align-items: center;
         justify-content: space-between;
         gap: var(--sn-space-3);
-        padding: var(--sn-space-3) var(--sn-space-4) calc(var(--sn-space-3) + env(safe-area-inset-bottom));
+        padding-block: var(--sn-space-3) calc(var(--sn-space-3) + var(--sn-safe-bottom));
+        padding-inline: max(var(--sn-space-4), var(--sn-safe-left)) max(var(--sn-space-4), var(--sn-safe-right));
         border-top: 1px solid var(--sn-color-border);
         background: var(--sn-color-surface);
     }

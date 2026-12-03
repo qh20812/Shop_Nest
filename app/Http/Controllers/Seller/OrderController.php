@@ -74,20 +74,55 @@ class OrderController extends Controller
     {
         $this->authorizeSellerAccess($order);
 
-        $order->load(['customer', 'shippingAddress', 'items.variant.product', 'shippingDetail', 'statusEvents']);
+        $order->load([
+            'customer',
+            'shippingAddress.ward',
+            'shippingAddress.district',
+            'shippingAddress.province',
+            'shippingAddress.country',
+            'items.variant.product',
+            'shippingDetail',
+            'statusEvents',
+        ]);
 
         return Inertia::render('Seller/Orders/Show', [
             'order' => $order,
-            'allowedStatuses' => array_map(
-                fn (OrderStatus $status) => ['value' => $status->value, 'label' => $this->statusService->label($status)],
-                $this->statusService->allowedTransitions($order->status),
-            ),
+            'shipping_address' => $order->shippingAddress ? [
+                'name' => $order->shippingAddress->full_name,
+                'phone' => $order->shippingAddress->phone_number,
+                'full_address' => $order->shippingAddress->full_address,
+                'postal_code' => $order->shippingAddress->postal_code,
+            ] : null,
+            'allowedStatuses' => $this->allowedStatuses($order),
             'shipping' => $this->shipmentService->tracking($order),
             'providers' => collect($this->shipmentService->providers())
                 ->map(fn (array $provider) => $provider['label'])
                 ->all(),
             'canHandover' => $this->shipmentService->canHandover($order),
         ]);
+    }
+
+    /**
+     * Delivery states follow the shipment record, so hide them from the manual
+     * order-status dropdown once the order has been handed to a carrier.
+     *
+     * @return list<array{value: string, label: string}>
+     */
+    private function allowedStatuses(Order $order): array
+    {
+        $statuses = $this->statusService->allowedTransitions($order->status);
+
+        if ($order->shippingDetail) {
+            $statuses = array_values(array_filter(
+                $statuses,
+                static fn (OrderStatus $status) => ! in_array($status, [OrderStatus::DELIVERING, OrderStatus::DELIVERED], true),
+            ));
+        }
+
+        return array_map(
+            fn (OrderStatus $status) => ['value' => $status->value, 'label' => $this->statusService->label($status)],
+            $statuses,
+        );
     }
 
     public function updateStatus(Request $request, Order $order): RedirectResponse
@@ -99,8 +134,18 @@ class OrderController extends Controller
             'note' => ['nullable', 'string', 'max:500'],
         ]);
 
+        $target = OrderStatus::from($data['status']);
+
+        if (in_array($target, [OrderStatus::DELIVERING, OrderStatus::DELIVERED], true)) {
+            if (! $order->shippingDetail()->exists()) {
+                return back()->withErrors(['status' => 'Vui lòng bàn giao đơn cho đơn vị vận chuyển trước khi cập nhật trạng thái giao hàng.']);
+            }
+
+            return back()->withErrors(['status' => 'Trạng thái giao hàng được cập nhật trong mục Vận chuyển.']);
+        }
+
         try {
-            $this->statusService->transition($order, OrderStatus::from($data['status']), $request->user(), $data['note'] ?? null);
+            $this->statusService->transition($order, $target, $request->user(), $data['note'] ?? null);
         } catch (InvalidArgumentException $exception) {
             return back()->withErrors(['status' => $exception->getMessage()]);
         }
@@ -114,7 +159,7 @@ class OrderController extends Controller
 
         $data = $request->validate([
             'shipping_provider' => ['required', 'string', Rule::in(array_keys($this->shipmentService->providers()))],
-            'provider_name' => ['nullable', 'string', 'max:100'],
+            'provider_name' => ['nullable', 'required_if:shipping_provider,other', 'string', 'max:100'],
             'tracking_number' => ['required', 'string', 'max:100'],
         ]);
 
@@ -127,10 +172,47 @@ class OrderController extends Controller
                 $request->user(),
             );
         } catch (InvalidArgumentException $exception) {
-            return back()->withErrors(['tracking_number' => $exception->getMessage()]);
+            return back()->withErrors([$this->shipmentErrorField($data) => $exception->getMessage()]);
         }
 
         return back()->with('success', 'Đã bàn giao đơn hàng cho đơn vị vận chuyển.');
+    }
+
+    public function updateTracking(Request $request, Order $order): RedirectResponse
+    {
+        $this->authorizeSellerAccess($order);
+
+        $data = $request->validate([
+            'shipping_provider' => ['required', 'string', Rule::in(array_keys($this->shipmentService->providers()))],
+            'provider_name' => ['nullable', 'required_if:shipping_provider,other', 'string', 'max:100'],
+            'tracking_number' => ['required', 'string', 'max:100'],
+        ]);
+
+        try {
+            $this->shipmentService->updateTracking(
+                $order,
+                $data['shipping_provider'],
+                $data['provider_name'] ?? null,
+                $data['tracking_number'],
+                $request->user(),
+            );
+        } catch (InvalidArgumentException $exception) {
+            return back()->withErrors([$this->shipmentErrorField($data) => $exception->getMessage()]);
+        }
+
+        return back()->with('success', 'Đã cập nhật mã vận đơn.');
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    private function shipmentErrorField(array $data): string
+    {
+        if (($data['shipping_provider'] ?? null) === 'other' && trim((string) ($data['provider_name'] ?? '')) === '') {
+            return 'provider_name';
+        }
+
+        return 'tracking_number';
     }
 
     public function updateShipment(Request $request, Order $order): RedirectResponse

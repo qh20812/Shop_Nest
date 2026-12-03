@@ -179,6 +179,12 @@ class OrderController extends Controller
 
         return Inertia::render('Admin/Orders/Show', [
             'order' => $order,
+            'shipping_address' => $order->shippingAddress ? [
+                'name' => $order->shippingAddress->full_name,
+                'phone' => $order->shippingAddress->phone_number,
+                'full_address' => $order->shippingAddress->full_address,
+                'postal_code' => $order->shippingAddress->postal_code,
+            ] : null,
             'orderSummary' => $orderSummary,
             'shipping' => $this->shipmentService->tracking($order),
             'providers' => collect($this->shipmentService->providers())
@@ -199,7 +205,7 @@ class OrderController extends Controller
     {
         $data = $request->validate([
             'shipping_provider' => ['required', 'string', Rule::in(array_keys($this->shipmentService->providers()))],
-            'provider_name' => ['nullable', 'string', 'max:100'],
+            'provider_name' => ['nullable', 'required_if:shipping_provider,other', 'string', 'max:100'],
             'tracking_number' => ['required', 'string', 'max:100'],
         ]);
 
@@ -212,10 +218,45 @@ class OrderController extends Controller
                 $request->user(),
             );
         } catch (InvalidArgumentException $exception) {
-            return back()->withErrors(['tracking_number' => $exception->getMessage()]);
+            return back()->withErrors([$this->shipmentErrorField($data) => $exception->getMessage()]);
         }
 
         return back()->with('success', 'Đã bàn giao đơn hàng cho đơn vị vận chuyển.');
+    }
+
+    public function updateTracking(Request $request, Order $order): RedirectResponse
+    {
+        $data = $request->validate([
+            'shipping_provider' => ['required', 'string', Rule::in(array_keys($this->shipmentService->providers()))],
+            'provider_name' => ['nullable', 'required_if:shipping_provider,other', 'string', 'max:100'],
+            'tracking_number' => ['required', 'string', 'max:100'],
+        ]);
+
+        try {
+            $this->shipmentService->updateTracking(
+                $order,
+                $data['shipping_provider'],
+                $data['provider_name'] ?? null,
+                $data['tracking_number'],
+                $request->user(),
+            );
+        } catch (InvalidArgumentException $exception) {
+            return back()->withErrors([$this->shipmentErrorField($data) => $exception->getMessage()]);
+        }
+
+        return back()->with('success', 'Đã cập nhật mã vận đơn.');
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    private function shipmentErrorField(array $data): string
+    {
+        if (($data['shipping_provider'] ?? null) === 'other' && trim((string) ($data['provider_name'] ?? '')) === '') {
+            return 'provider_name';
+        }
+
+        return 'tracking_number';
     }
 
     public function updateShipment(Request $request, Order $order): RedirectResponse

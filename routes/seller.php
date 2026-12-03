@@ -23,6 +23,7 @@ Route::prefix('seller')->name('seller.')->middleware(['auth', 'isSeller'])->grou
     Route::put('/orders/{order}/status', [OrderController::class, 'updateStatus'])->name('orders.updateStatus');
     Route::post('/orders/{order}/shipment', [OrderController::class, 'handover'])->name('orders.shipment');
     Route::patch('/orders/{order}/shipment', [OrderController::class, 'updateShipment'])->name('orders.shipment.update');
+    Route::patch('/orders/{order}/shipment/tracking', [OrderController::class, 'updateTracking'])->name('orders.shipment.tracking');
 
     // Seller Promotions
     Route::resource('promotions', PromotionController::class);

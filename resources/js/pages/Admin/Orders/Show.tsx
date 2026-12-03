@@ -62,12 +62,10 @@ interface Customer {
 }
 
 interface Address {
-    id: number;
-    full_name?: string | null;
-    phone_number?: string | null;
-    street_address?: string | null;
-    full_address?: string | null;
-    postal_code?: string | null;
+    name: string;
+    phone: string | null;
+    full_address: string;
+    postal_code: string | null;
 }
 
 interface ShippingHistory {
@@ -78,6 +76,8 @@ interface ShippingHistory {
 }
 
 interface Shipping {
+    provider: string;
+    provider_name?: string | null;
     provider_label: string;
     tracking_number: string;
     tracking_url: string | null;
@@ -99,7 +99,6 @@ interface Order {
     total_amount: number | string;
     currency?: string | null;
     customer?: Customer | null;
-    shippingAddress?: Address | null;
     items?: OrderItem[];
 }
 
@@ -115,6 +114,7 @@ interface OrderSummary {
 interface PageProps {
     order: Order;
     orderSummary: OrderSummary;
+    shipping_address: Address | null;
     shipping: Shipping | null;
     providers: Record<string, string>;
     canHandover: boolean;
@@ -173,7 +173,7 @@ const SHIPPING_LABELS: Record<string, string> = {
 
 export default function Show() {
     const { t, locale } = useTranslation();
-    const { order, orderSummary, shipping, providers, canHandover, canConfirmCod } = usePage<PageProps>().props;
+    const { order, orderSummary, shipping_address, shipping, providers, canHandover, canConfirmCod } = usePage<PageProps>().props;
 
     const shipForm = useForm({
         shipping_provider: Object.keys(providers)[0] ?? '',
@@ -181,6 +181,12 @@ export default function Show() {
         tracking_number: '',
     });
     const shippingStatusForm = useForm({ status: '' });
+    const trackingForm = useForm({
+        shipping_provider: Object.keys(providers)[0] ?? '',
+        provider_name: '',
+        tracking_number: '',
+    });
+    const [editingTracking, setEditingTracking] = React.useState(false);
     const refundForm = useForm({
         amount: '',
         reason: '',
@@ -212,6 +218,7 @@ export default function Show() {
     const availableForRefund = Math.max(0, toNumber(orderSummary.paid_amount) - toNumber(orderSummary.refunded_amount));
     const canRefund = availableForRefund > 0;
     const nextShippingStatuses = shipping ? (SHIPPING_NEXT[shipping.status] ?? []) : [];
+    const canEditTracking = shipping !== null && ['in_transit', 'out_for_delivery'].includes(shipping.status);
 
     const itemColumns = [
         {
@@ -283,6 +290,29 @@ export default function Show() {
         }
 
         shippingStatusForm.patch(`/admin/orders/${order.order_id}/shipment`, { preserveScroll: true });
+    };
+
+    const openTrackingEditor = () => {
+        if (!shipping) {
+            return;
+        }
+
+        trackingForm.setData({
+            shipping_provider: shipping.provider,
+            provider_name: shipping.provider_name ?? '',
+            tracking_number: shipping.tracking_number,
+        });
+        trackingForm.clearErrors();
+        setEditingTracking(true);
+    };
+
+    const handleTracking = (event: React.FormEvent) => {
+        event.preventDefault();
+
+        trackingForm.patch(`/admin/orders/${order.order_id}/shipment/tracking`, {
+            preserveScroll: true,
+            onSuccess: () => setEditingTracking(false),
+        });
     };
 
     const handleConfirmCod = () => {
@@ -368,11 +398,12 @@ export default function Show() {
 
                         <section className={styles.railSection}>
                             <h2 className={styles.sectionTitle}>{t('Shipping Address')}</h2>
-                            {order.shippingAddress ? (
+                            {shipping_address ? (
                                 <address className={styles.address}>
-                                    {order.shippingAddress.full_name && <span>{order.shippingAddress.full_name}</span>}
-                                    {order.shippingAddress.full_address && <span>{order.shippingAddress.full_address}</span>}
-                                    {order.shippingAddress.phone_number && <span>{order.shippingAddress.phone_number}</span>}
+                                    {shipping_address.name && <span>{shipping_address.name}</span>}
+                                    {shipping_address.full_address && <span>{shipping_address.full_address}</span>}
+                                    {shipping_address.phone && <span>{shipping_address.phone}</span>}
+                                    {shipping_address.postal_code && <span>{shipping_address.postal_code}</span>}
                                 </address>
                             ) : (
                                 <p className={styles.meta}>{t('No shipping address')}</p>
@@ -430,6 +461,75 @@ export default function Show() {
                                         </div>
                                     </dl>
 
+                                    <div className={styles.actionForm}>
+                                        {shipping.tracking_url && (
+                                            <Button asChild variant="secondary" size="sm">
+                                                <a href={shipping.tracking_url} target="_blank" rel="noreferrer">
+                                                    {t('Track shipment')}
+                                                </a>
+                                            </Button>
+                                        )}
+                                        {canEditTracking && !editingTracking && (
+                                            <Button type="button" variant="secondary" size="sm" onClick={openTrackingEditor}>
+                                                {t('Edit tracking number')}
+                                            </Button>
+                                        )}
+                                    </div>
+
+                                    {editingTracking && (
+                                        <form className={styles.actionForm} onSubmit={handleTracking}>
+                                            <FormField
+                                                label={t('Carrier')}
+                                                htmlFor="admin-tracking-carrier"
+                                                error={trackingForm.errors.shipping_provider}
+                                            >
+                                                <Select
+                                                    id="admin-tracking-carrier"
+                                                    value={trackingForm.data.shipping_provider}
+                                                    onChange={(event) => trackingForm.setData('shipping_provider', event.target.value)}
+                                                >
+                                                    {Object.entries(providers).map(([value, label]) => (
+                                                        <option key={value} value={value}>
+                                                            {label}
+                                                        </option>
+                                                    ))}
+                                                </Select>
+                                            </FormField>
+                                            {trackingForm.data.shipping_provider === 'other' && (
+                                                <FormField
+                                                    label={t('Carrier name')}
+                                                    htmlFor="admin-tracking-carrier-name"
+                                                    error={trackingForm.errors.provider_name}
+                                                >
+                                                    <Input
+                                                        id="admin-tracking-carrier-name"
+                                                        value={trackingForm.data.provider_name}
+                                                        onChange={(event) => trackingForm.setData('provider_name', event.target.value)}
+                                                    />
+                                                </FormField>
+                                            )}
+                                            <FormField
+                                                label={t('Tracking number')}
+                                                htmlFor="admin-tracking-number"
+                                                error={trackingForm.errors.tracking_number}
+                                            >
+                                                <Input
+                                                    id="admin-tracking-number"
+                                                    value={trackingForm.data.tracking_number}
+                                                    onChange={(event) => trackingForm.setData('tracking_number', event.target.value)}
+                                                />
+                                            </FormField>
+                                            <div className={styles.actionForm}>
+                                                <Button type="submit" variant="primary" loading={trackingForm.processing}>
+                                                    {t('Update')}
+                                                </Button>
+                                                <Button type="button" variant="secondary" onClick={() => setEditingTracking(false)}>
+                                                    {t('Cancel')}
+                                                </Button>
+                                            </div>
+                                        </form>
+                                    )}
+
                                     {nextShippingStatuses.length > 0 && (
                                         <form className={styles.actionForm} onSubmit={handleShippingStatus}>
                                             <FormField label={t('Shipping status')} htmlFor="admin-shipping-status">
@@ -479,7 +579,7 @@ export default function Show() {
                                         </Select>
                                     </FormField>
                                     {shipForm.data.shipping_provider === 'other' && (
-                                        <FormField label={t('Carrier name')} htmlFor="admin-carrier-name">
+                                        <FormField label={t('Carrier name')} htmlFor="admin-carrier-name" error={shipForm.errors.provider_name}>
                                             <Input
                                                 id="admin-carrier-name"
                                                 value={shipForm.data.provider_name}

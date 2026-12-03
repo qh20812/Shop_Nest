@@ -11,6 +11,7 @@ use App\Services\InventoryService;
 use App\Services\NotificationService;
 use App\Services\PromotionUsageService;
 use App\Services\SellerEarningService;
+use App\Services\ShipmentService;
 use Illuminate\Support\Traits\Localizable;
 
 /**
@@ -27,6 +28,7 @@ class OrderObserver
         private PromotionUsageService $promotionUsageService,
         private InventoryService $inventoryService,
         private SellerEarningService $sellerEarningService,
+        private ShipmentService $shipmentService,
     ) {}
 
     /**
@@ -59,6 +61,10 @@ class OrderObserver
         if ($releasesPromotion) {
             $this->promotionUsageService->releaseForOrder($order);
             $this->inventoryService->handleOrderRelease($order);
+        }
+
+        if ($order->wasChanged('status') && $order->status === OrderStatus::CANCELLED) {
+            $this->shipmentService->markCancelledForOrder($order);
         }
 
         if ($order->wasChanged('payment_status') && $order->payment_status === PaymentStatus::REFUNDED) {

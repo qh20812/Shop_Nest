@@ -71,7 +71,8 @@ class Order extends Model
 
     public function shippingAddress(): BelongsTo
     {
-        return $this->belongsTo(UserAddress::class, 'shipping_address_id');
+        // Shipping history must survive the customer deleting the address row.
+        return $this->belongsTo(UserAddress::class, 'shipping_address_id')->withTrashed();
     }
 
     public function shipper(): BelongsTo

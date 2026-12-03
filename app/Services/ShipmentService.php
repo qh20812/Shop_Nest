@@ -88,6 +88,68 @@ class ShipmentService
         return $detail->fresh();
     }
 
+    public function updateTracking(Order $order, string $provider, ?string $providerName, string $trackingNumber, ?User $actor = null): ShippingDetail
+    {
+        $providers = $this->providers();
+
+        if (! array_key_exists($provider, $providers)) {
+            throw new InvalidArgumentException('Đơn vị vận chuyển không hợp lệ.');
+        }
+
+        if (($providers[$provider]['requires_name'] ?? false) && trim((string) $providerName) === '') {
+            throw new InvalidArgumentException('Vui lòng nhập tên đơn vị vận chuyển.');
+        }
+
+        $trackingNumber = trim($trackingNumber);
+
+        if ($trackingNumber === '') {
+            throw new InvalidArgumentException('Vui lòng nhập mã vận đơn.');
+        }
+
+        $detail = $order->shippingDetail;
+
+        if (! $detail) {
+            throw new InvalidArgumentException('Đơn hàng chưa có thông tin vận chuyển.');
+        }
+
+        if (! in_array($detail->status, [ShippingStatus::IN_TRANSIT, ShippingStatus::OUT_FOR_DELIVERY], true)) {
+            throw new InvalidArgumentException('Không thể sửa mã vận đơn ở trạng thái hiện tại.');
+        }
+
+        $history = $detail->status_history ?? [];
+        $history[] = $this->historyEntry($detail->status, $actor, 'Cập nhật mã vận đơn: '.$trackingNumber);
+
+        $detail->update([
+            'shipping_provider' => $provider,
+            'provider_name' => $provider === 'other' ? trim((string) $providerName) : null,
+            'tracking_number' => $trackingNumber,
+            'status_history' => $history,
+        ]);
+
+        return $detail->fresh();
+    }
+
+    /**
+     * Keep the shipment record in sync when the order is cancelled.
+     * This intentionally does not touch the order status to avoid observer recursion.
+     */
+    public function markCancelledForOrder(Order $order, ?string $note = null): void
+    {
+        $detail = $order->shippingDetail()->first();
+
+        if (! $detail || $detail->status === ShippingStatus::CANCELLED) {
+            return;
+        }
+
+        $history = $detail->status_history ?? [];
+        $history[] = $this->historyEntry(ShippingStatus::CANCELLED, null, $note ?? 'Đơn hàng đã huỷ.');
+
+        $detail->update([
+            'status' => ShippingStatus::CANCELLED,
+            'status_history' => $history,
+        ]);
+    }
+
     public function updateStatus(Order $order, ShippingStatus $status, ?User $actor = null, ?string $note = null): ShippingDetail
     {
         $detail = $order->shippingDetail;
@@ -118,6 +180,7 @@ class ShipmentService
             ShippingStatus::IN_TRANSIT => OrderStatus::ASSIGNED_TO_SHIPPER,
             ShippingStatus::OUT_FOR_DELIVERY => OrderStatus::DELIVERING,
             ShippingStatus::DELIVERED => OrderStatus::DELIVERED,
+            ShippingStatus::CANCELLED => OrderStatus::CANCELLED,
             default => null,
         };
 
@@ -183,6 +246,7 @@ class ShipmentService
 
         return [
             'provider' => $detail->shipping_provider,
+            'provider_name' => $detail->shipping_provider === 'other' ? $detail->provider_name : null,
             'provider_label' => $this->providerLabel($detail),
             'tracking_number' => $detail->tracking_number,
             'tracking_url' => $url ? str_replace('{tracking}', (string) $detail->tracking_number, $url) : null,

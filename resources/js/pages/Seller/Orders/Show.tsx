@@ -1,6 +1,6 @@
-import { Head, router, usePage } from '@inertiajs/react';
+import { Head, router, useForm, usePage } from '@inertiajs/react';
 import { CreditCard, MapPin, Package, Receipt, Truck, User } from 'lucide-react';
-import { useState } from 'react';
+import { useState, type FormEvent } from 'react';
 
 import WorkspaceLayout from '@/components/layout/WorkspaceLayout';
 import { Button } from '@/components/ui/button';
@@ -25,6 +25,8 @@ interface ShippingHistory {
 }
 
 interface Shipping {
+    provider: string;
+    provider_name?: string | null;
     provider_label: string;
     tracking_number: string;
     tracking_url: string | null;
@@ -45,6 +47,13 @@ interface OrderItem {
     } | null;
 }
 
+interface ShippingAddress {
+    name: string;
+    phone: string | null;
+    full_address: string;
+    postal_code: string | null;
+}
+
 interface PageProps extends Record<string, unknown> {
     order: {
         order_id: number;
@@ -56,10 +65,10 @@ interface PageProps extends Record<string, unknown> {
         total_amount: number | string;
         created_at: string;
         customer?: { first_name?: string; last_name?: string; email?: string; phone_number?: string | null } | null;
-        shippingAddress?: { full_address?: string | null; phone_number?: string | null } | null;
         items?: OrderItem[];
         statusEvents?: { id: number; to_status: string; note?: string | null; created_at: string }[];
     };
+    shipping_address: ShippingAddress | null;
     allowedStatuses: { value: string; label: string }[];
     shipping: Shipping | null;
     providers: Record<string, string>;
@@ -93,13 +102,24 @@ const productName = (item: OrderItem): string => {
 
 export default function Show() {
     const { t } = useTranslation();
-    const { order, allowedStatuses, shipping, providers, canHandover, errors } = usePage<PageProps>().props;
+    const { order, allowedStatuses, shipping_address, shipping, providers, canHandover, errors } = usePage<PageProps>().props;
 
-    const [status, setStatus] = useState(allowedStatuses[0]?.value ?? '');
+    const [statusOverride, setStatusOverride] = useState<string | null>(null);
     const [provider, setProvider] = useState(Object.keys(providers)[0] ?? '');
     const [providerName, setProviderName] = useState('');
     const [tracking, setTracking] = useState('');
     const [shippingStatus, setShippingStatus] = useState('');
+    const [editingTracking, setEditingTracking] = useState(false);
+
+    const trackingForm = useForm({
+        shipping_provider: Object.keys(providers)[0] ?? '',
+        provider_name: '',
+        tracking_number: '',
+    });
+
+    const status =
+        statusOverride && allowedStatuses.some((option) => option.value === statusOverride) ? statusOverride : (allowedStatuses[0]?.value ?? '');
+    const canEditTracking = shipping !== null && ['in_transit', 'out_for_delivery'].includes(shipping.status);
 
     const customerName = order.customer ? `${order.customer.first_name ?? ''} ${order.customer.last_name ?? ''}`.trim() : '-';
     const itemRows = order.items ?? [];
@@ -149,6 +169,29 @@ export default function Show() {
         }
 
         router.patch(`/seller/orders/${order.order_id}/shipment`, { status: shippingStatus }, { preserveScroll: true });
+    };
+
+    const openTrackingEditor = () => {
+        if (!shipping) {
+            return;
+        }
+
+        trackingForm.setData({
+            shipping_provider: shipping.provider,
+            provider_name: shipping.provider_name ?? '',
+            tracking_number: shipping.tracking_number,
+        });
+        trackingForm.clearErrors();
+        setEditingTracking(true);
+    };
+
+    const submitTracking = (event: FormEvent) => {
+        event.preventDefault();
+
+        trackingForm.patch(`/seller/orders/${order.order_id}/shipment/tracking`, {
+            preserveScroll: true,
+            onSuccess: () => setEditingTracking(false),
+        });
     };
 
     return (
@@ -204,18 +247,32 @@ export default function Show() {
                                     {t('Shipping Address')}
                                 </h2>
                             </div>
-                            <dl className={styles.detailList}>
-                                <div className={styles.detailLine}>
-                                    <dt>{t('Address')}</dt>
-                                    <dd className={styles.detailValue}>{order.shippingAddress?.full_address || '-'}</dd>
-                                </div>
-                                {order.shippingAddress?.phone_number && (
+                            {shipping_address ? (
+                                <dl className={styles.detailList}>
                                     <div className={styles.detailLine}>
-                                        <dt>{t('Phone number')}</dt>
-                                        <dd className={styles.detailValue}>{order.shippingAddress.phone_number}</dd>
+                                        <dt>{t('Recipient')}</dt>
+                                        <dd className={styles.detailValue}>{shipping_address.name || '-'}</dd>
                                     </div>
-                                )}
-                            </dl>
+                                    <div className={styles.detailLine}>
+                                        <dt>{t('Address')}</dt>
+                                        <dd className={styles.detailValue}>{shipping_address.full_address || '-'}</dd>
+                                    </div>
+                                    {shipping_address.phone && (
+                                        <div className={styles.detailLine}>
+                                            <dt>{t('Phone number')}</dt>
+                                            <dd className={styles.detailValue}>{shipping_address.phone}</dd>
+                                        </div>
+                                    )}
+                                    {shipping_address.postal_code && (
+                                        <div className={styles.detailLine}>
+                                            <dt>{t('Postal code')}</dt>
+                                            <dd className={styles.detailValue}>{shipping_address.postal_code}</dd>
+                                        </div>
+                                    )}
+                                </dl>
+                            ) : (
+                                <p className={styles.cellMeta}>{t('No shipping address')}</p>
+                            )}
                         </div>
                     </Card>
 
@@ -287,7 +344,7 @@ export default function Show() {
                             ) : (
                                 <div className={styles.statusForm}>
                                     <div className={styles.statusField}>
-                                        <Select value={status} onChange={(event) => setStatus(event.target.value)} aria-label={t('Status')}>
+                                        <Select value={status} onChange={(event) => setStatusOverride(event.target.value)} aria-label={t('Status')}>
                                             {allowedStatuses.map((option) => (
                                                 <option key={option.value} value={option.value}>
                                                     {t(backendOrderStatusLabel(option.value, t))}
@@ -329,6 +386,75 @@ export default function Show() {
                                             <dd className={styles.detailValue}>{shipping.status_label}</dd>
                                         </div>
                                     </dl>
+
+                                    <div className={styles.statusForm}>
+                                        {shipping.tracking_url && (
+                                            <Button variant="secondary" size="sm" asChild>
+                                                <a href={shipping.tracking_url} target="_blank" rel="noreferrer">
+                                                    {t('Track shipment')}
+                                                </a>
+                                            </Button>
+                                        )}
+                                        {canEditTracking && !editingTracking && (
+                                            <Button type="button" variant="secondary" size="sm" onClick={openTrackingEditor}>
+                                                {t('Edit tracking number')}
+                                            </Button>
+                                        )}
+                                    </div>
+
+                                    {editingTracking && (
+                                        <form className={styles.stack} onSubmit={submitTracking}>
+                                            <FormField
+                                                label={t('Carrier')}
+                                                htmlFor="seller-tracking-carrier"
+                                                error={trackingForm.errors.shipping_provider}
+                                            >
+                                                <Select
+                                                    id="seller-tracking-carrier"
+                                                    value={trackingForm.data.shipping_provider}
+                                                    onChange={(event) => trackingForm.setData('shipping_provider', event.target.value)}
+                                                >
+                                                    {Object.entries(providers).map(([value, label]) => (
+                                                        <option key={value} value={value}>
+                                                            {label}
+                                                        </option>
+                                                    ))}
+                                                </Select>
+                                            </FormField>
+                                            {trackingForm.data.shipping_provider === 'other' && (
+                                                <FormField
+                                                    label={t('Carrier name')}
+                                                    htmlFor="seller-tracking-carrier-name"
+                                                    error={trackingForm.errors.provider_name}
+                                                >
+                                                    <Input
+                                                        id="seller-tracking-carrier-name"
+                                                        value={trackingForm.data.provider_name}
+                                                        onChange={(event) => trackingForm.setData('provider_name', event.target.value)}
+                                                    />
+                                                </FormField>
+                                            )}
+                                            <FormField
+                                                label={t('Tracking number')}
+                                                htmlFor="seller-tracking-number"
+                                                error={trackingForm.errors.tracking_number}
+                                            >
+                                                <Input
+                                                    id="seller-tracking-number"
+                                                    value={trackingForm.data.tracking_number}
+                                                    onChange={(event) => trackingForm.setData('tracking_number', event.target.value)}
+                                                />
+                                            </FormField>
+                                            <div className={styles.statusForm}>
+                                                <Button type="submit" variant="primary" loading={trackingForm.processing}>
+                                                    {t('Update')}
+                                                </Button>
+                                                <Button type="button" variant="secondary" onClick={() => setEditingTracking(false)}>
+                                                    {t('Cancel')}
+                                                </Button>
+                                            </div>
+                                        </form>
+                                    )}
 
                                     {nextShippingStatuses.length > 0 && (
                                         <div className={styles.statusForm}>
@@ -375,7 +501,7 @@ export default function Show() {
                                         </Select>
                                     </FormField>
                                     {provider === 'other' && (
-                                        <FormField label={t('Carrier name')} htmlFor="seller-carrier-name">
+                                        <FormField label={t('Carrier name')} htmlFor="seller-carrier-name" error={errors.provider_name}>
                                             <Input
                                                 id="seller-carrier-name"
                                                 value={providerName}

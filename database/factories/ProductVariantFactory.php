@@ -29,10 +29,11 @@ class ProductVariantFactory extends Factory
             'price' => $price,
             // 5-30% off, never a token 1.000đ discount on a 38M item.
             'discount_price' => max(1000, (int) round($price * rand(70, 95) / 100)),
-            // Never 0: a zero-stock default made order/checkout tests fail
-            // randomly. Tests that need an out-of-stock variant set it
-            // explicitly (`['stock_quantity' => 0]`).
-            'stock_quantity' => fake()->numberBetween(1, 100),
+            // Never 0 and never 1: checkout tests put up to 5 units in the cart
+            // and a stock of 1 made the order flow fail randomly. Tests that
+            // need low or zero stock set it explicitly (`['stock_quantity' => 0]`).
+            'stock_quantity' => fake()->numberBetween(10, 100),
+            'reserved_quantity' => 0,
         ];
     }
 }

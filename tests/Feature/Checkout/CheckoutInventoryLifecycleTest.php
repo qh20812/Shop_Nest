@@ -202,6 +202,32 @@ class CheckoutInventoryLifecycleTest extends TestCase
         $this->assertSame(20000.0, (float) $order->discount_amount);
     }
 
+    public function test_checkout_rejects_when_stock_is_insufficient(): void
+    {
+        $scarceVariant = ProductVariant::factory()->create([
+            'product_id' => $this->product->product_id,
+            'stock_quantity' => 2,
+            'reserved_quantity' => 0,
+            'track_inventory' => true,
+            'price' => 100000,
+            'discount_price' => null,
+        ]);
+
+        CartItem::factory()->for($this->user)->for($scarceVariant, 'variant')->create(['quantity' => 3]);
+
+        $this->actingAs($this->user)
+            ->postJson(route('checkout.store'), [
+                'provider' => 'cod',
+                'address_id' => $this->address->id,
+            ])
+            ->assertStatus(422)
+            ->assertJson(['success' => false]);
+
+        $this->assertSame(0, Order::where('customer_id', $this->user->id)->count());
+        $this->assertSame(2, (int) $scarceVariant->fresh()->stock_quantity);
+        $this->assertSame(0, (int) $scarceVariant->fresh()->reserved_quantity);
+    }
+
     public function test_buy_now_uses_discount_price_and_commits_cod_stock(): void
     {
         $this->variant->update(['discount_price' => 80000]);

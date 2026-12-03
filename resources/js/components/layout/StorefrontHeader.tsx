@@ -16,6 +16,7 @@ import {
     Store,
     Tag,
     User,
+    Wallet,
 } from 'lucide-react';
 import * as React from 'react';
 
@@ -30,6 +31,8 @@ import { useTranslation } from '@/lib/i18n';
 import { BrandMark } from './BrandMark';
 import { MobileNav, type MobileNavItem } from './MobileNav';
 
+type RoleName = string | Record<string, string> | null | undefined;
+
 type StorefrontUser = {
     id?: number;
     first_name?: string | null;
@@ -38,6 +41,7 @@ type StorefrontUser = {
     username?: string | null;
     avatar?: string | null;
     avatar_url?: string | null;
+    roles?: Array<{ name?: RoleName }>;
 };
 
 type PageProps = {
@@ -63,7 +67,20 @@ const navItems = [
     { labelKey: 'Promotions', href: '/promotion', icon: Tag },
 ];
 
-const accountItems = (t: (key: string) => string, unreadCount: number, chatUnreadCount: number): DropdownMenuItemConfig[] => [
+/**
+ * /wallet is guarded by the `wallet.access` middleware (Customer + Seller only);
+ * admins and shippers are redirected to their dashboards, so the entry point is
+ * hidden for them. Role names are translatable, so match both locales.
+ */
+function hasWalletAccess(user: StorefrontUser | null): boolean {
+    return (user?.roles ?? []).some((role) => {
+        const name = typeof role.name === 'string' ? role.name : (role.name?.vi ?? role.name?.en ?? '');
+
+        return /customer|khách hàng|seller|người bán/i.test(name);
+    });
+}
+
+const accountItems = (t: (key: string) => string, unreadCount: number, chatUnreadCount: number, showWallet: boolean): DropdownMenuItemConfig[] => [
     {
         label: t('My profile'),
         href: '/user/profile',
@@ -74,6 +91,15 @@ const accountItems = (t: (key: string) => string, unreadCount: number, chatUnrea
         href: '/user/orders',
         icon: Package,
     },
+    ...(showWallet
+        ? [
+              {
+                  label: t('Wallet'),
+                  href: '/wallet',
+                  icon: Wallet,
+              },
+          ]
+        : []),
     {
         label: t('Shipping addresses'),
         href: '/user/addresses',
@@ -139,6 +165,8 @@ export function StorefrontHeader({ cartCount, unreadCount, className }: Storefro
         ...(user
             ? [
                   { label: t('My profile'), href: '/user/profile', icon: User },
+                  { label: t('My orders'), href: '/user/orders', icon: Package },
+                  ...(hasWalletAccess(user) ? [{ label: t('Wallet'), href: '/wallet', icon: Wallet }] : []),
                   { label: t('Shipping addresses'), href: '/user/addresses', icon: MapPin },
                   {
                       label: t('Notifications'),
@@ -277,7 +305,7 @@ export function StorefrontHeader({ cartCount, unreadCount, className }: Storefro
                                                 <ChevronDown aria-hidden="true" className="sn-storefront__chevron" />
                                             </Button>
                                         }
-                                        items={accountItems(t, resolvedUnreadCount, resolvedChatUnread)}
+                                        items={accountItems(t, resolvedUnreadCount, resolvedChatUnread, hasWalletAccess(user))}
                                     />
                                 </div>
                             ) : (

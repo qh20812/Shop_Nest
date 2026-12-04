@@ -17,9 +17,15 @@ class EnsureWalletAccess
     {
         $user = $request->user();
 
+        // The pivot constraint and the role filter must stay in one group:
+        // an ungrouped `orWhere` turns the relation constraint into
+        // `(user_id = ? and role = 'Customer') or (role = 'Seller')`, which
+        // matches any account as soon as one seller exists in the database.
         $allowed = $user !== null && $user->role()
-            ->where('name->en', 'Customer')
-            ->orWhere('name->en', 'Seller')
+            ->where(function ($query) {
+                $query->where('name->en', 'Customer')
+                    ->orWhere('name->en', 'Seller');
+            })
             ->exists();
 
         if ($allowed) {

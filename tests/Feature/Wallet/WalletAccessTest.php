@@ -18,6 +18,12 @@ class WalletAccessTest extends TestCase
 
         $this->seed(RoleSeeder::class);
 
+        // Real databases always hold other customers and sellers. Without them
+        // the role query can look correct even when its OR is ungrouped, because
+        // the pivot join has no matching row for another user's role.
+        $this->makeUser('Customer');
+        $this->makeUser('Seller');
+
         config([
             'wallet.vietqr.bank_bin' => '970407',
             'wallet.vietqr.bank_name' => 'Techcombank',
@@ -53,6 +59,13 @@ class WalletAccessTest extends TestCase
         $this->actingAs($this->makeUser('Shipper'))
             ->get(route('wallet.index'))
             ->assertRedirect('/shipper/dashboard');
+    }
+
+    public function test_a_user_without_a_wallet_role_is_redirected_home(): void
+    {
+        $this->actingAs(User::factory()->create())
+            ->get(route('wallet.index'))
+            ->assertRedirect('/');
     }
 
     public function test_admin_cannot_read_the_wallet_state_json(): void

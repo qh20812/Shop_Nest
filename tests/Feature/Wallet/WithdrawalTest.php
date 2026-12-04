@@ -139,6 +139,7 @@ class WithdrawalTest extends TestCase
     public function test_withdrawal_endpoint_rejects_customers(): void
     {
         $customer = User::factory()->create();
+        $customer->roles()->attach(Role::where('name->en', 'Customer')->firstOrFail());
 
         $response = $this->actingAs($customer)->postJson(route('wallet.withdrawals.store'), [
             'amount' => 100_000,

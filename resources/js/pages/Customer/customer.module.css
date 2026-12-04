@@ -828,6 +828,12 @@
     text-align: right;
 }
 
+.valueWithAction {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--sn-space-2);
+}
+
 .shippingTimeline {
     display: flex;
     flex-direction: column;

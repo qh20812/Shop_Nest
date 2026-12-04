@@ -5,6 +5,7 @@ import React from 'react';
 import { PageHeader } from '@/components/layout/PageHeader';
 import WorkspaceLayout from '@/components/layout/WorkspaceLayout';
 import { Button } from '@/components/ui/button';
+import { CopyButton } from '@/components/ui/copy-button';
 import FormField from '@/components/ui/form-field';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
@@ -402,7 +403,12 @@ export default function Show() {
                                 <address className={styles.address}>
                                     {shipping_address.name && <span>{shipping_address.name}</span>}
                                     {shipping_address.full_address && <span>{shipping_address.full_address}</span>}
-                                    {shipping_address.phone && <span>{shipping_address.phone}</span>}
+                                    {shipping_address.phone && (
+                                        <span className={styles.valueWithAction}>
+                                            {shipping_address.phone}
+                                            <CopyButton value={shipping_address.phone} label={t('Copy phone number')} />
+                                        </span>
+                                    )}
                                     {shipping_address.postal_code && <span>{shipping_address.postal_code}</span>}
                                 </address>
                             ) : (
@@ -453,7 +459,12 @@ export default function Show() {
                                         </div>
                                         <div className={styles.fact}>
                                             <dt className={styles.factLabel}>{t('Tracking number')}</dt>
-                                            <dd className={styles.factValue}>{shipping.tracking_number}</dd>
+                                            <dd className={styles.factValue}>
+                                                <span className={styles.valueWithAction}>
+                                                    <span>{shipping.tracking_number}</span>
+                                                    <CopyButton value={shipping.tracking_number} label={t('Copy tracking number')} />
+                                                </span>
+                                            </dd>
                                         </div>
                                         <div className={styles.fact}>
                                             <dt className={styles.factLabel}>{t('Status')}</dt>

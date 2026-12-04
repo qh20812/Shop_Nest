@@ -239,6 +239,13 @@
     text-align: right;
 }
 
+.valueWithAction {
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--sn-space-2);
+}
+
 .totalRow {
     display: flex;
     align-items: baseline;

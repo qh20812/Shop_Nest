@@ -1932,6 +1932,8 @@
     "Cancelled orders cannot be restored.": "Đơn đã huỷ không thể khôi phục.",
     "e.g. The item is out of stock.": "VD: Hàng đã hết.",
     "e.g. JNT123456789": "VD: JNT123456789",
+    "Copy tracking number": "Sao chép mã vận đơn",
+    "Copy phone number": "Sao chép số điện thoại",
     "Mark as paid after the carrier collects cash.": "Ghi nhận thanh toán sau khi đơn vị vận chuyển thu tiền.",
     "No status change is available for this order.": "Không có trạng thái tiếp theo cho đơn này.",
     "Confirm received": "Đã nhận hàng",

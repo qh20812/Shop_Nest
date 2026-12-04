@@ -243,13 +243,15 @@ class ShipmentService
 
         $provider = $this->providers()[$detail->shipping_provider] ?? null;
         $url = $provider['tracking_url'] ?? null;
+        $trackingNumber = (string) $detail->tracking_number;
+        $isDemoCode = str_starts_with(strtoupper($trackingNumber), 'DEMO-');
 
         return [
             'provider' => $detail->shipping_provider,
             'provider_name' => $detail->shipping_provider === 'other' ? $detail->provider_name : null,
             'provider_label' => $this->providerLabel($detail),
-            'tracking_number' => $detail->tracking_number,
-            'tracking_url' => $url ? str_replace('{tracking}', (string) $detail->tracking_number, $url) : null,
+            'tracking_number' => $trackingNumber,
+            'tracking_url' => $url && ! $isDemoCode ? str_replace('{tracking}', $trackingNumber, $url) : null,
             'status' => $detail->status->value,
             'status_label' => $detail->status->label(),
             'history' => array_values($detail->status_history ?? []),

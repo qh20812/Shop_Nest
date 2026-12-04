@@ -10,7 +10,7 @@ import { Input } from '@/components/ui/input';
 import { formatDate, formatNumber, formatTime, formatVnd } from '@/lib/format';
 import { useTranslation } from '@/lib/i18n';
 
-import { CopyButton } from './CopyButton';
+import { CopyButton } from '@/components/ui/copy-button';
 import type { WalletLimits, WalletTopup } from './types';
 import { topupStatusKeys, topupStatusTones } from './wallet-status';
 

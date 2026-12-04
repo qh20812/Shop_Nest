@@ -15,6 +15,7 @@ use App\Models\UserAddress;
 use App\Payments\Contracts\PaymentGateway;
 use App\Payments\Gateways\StripeGateway;
 use App\Services\RefundService;
+use App\Services\ShipmentService;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia;
@@ -413,6 +414,35 @@ class OrderLifecycleTest extends TestCase
             ->assertInertia(fn (AssertableInertia $page) => $page
                 ->where('allowedStatuses', [])
             );
+    }
+
+    public function test_demo_tracking_numbers_do_not_get_a_tracking_url(): void
+    {
+        config(['shipping.providers.jnt.tracking_url' => 'https://carrier.test/{tracking}']);
+
+        $seller = $this->makeUser('Seller');
+        $order = $this->orderForSeller($seller, OrderStatus::PROCESSING);
+
+        app(ShipmentService::class)->handover($order, 'jnt', null, 'DEMO-0001', $seller);
+
+        $tracking = app(ShipmentService::class)->tracking($order->fresh());
+
+        $this->assertSame('DEMO-0001', $tracking['tracking_number']);
+        $this->assertNull($tracking['tracking_url']);
+    }
+
+    public function test_real_tracking_numbers_get_a_tracking_url(): void
+    {
+        config(['shipping.providers.jnt.tracking_url' => 'https://carrier.test/{tracking}']);
+
+        $seller = $this->makeUser('Seller');
+        $order = $this->orderForSeller($seller, OrderStatus::PROCESSING);
+
+        app(ShipmentService::class)->handover($order, 'jnt', null, 'JNT-001', $seller);
+
+        $tracking = app(ShipmentService::class)->tracking($order->fresh());
+
+        $this->assertSame('https://carrier.test/JNT-001', $tracking['tracking_url']);
     }
 
     public function test_other_carrier_requires_a_name(): void

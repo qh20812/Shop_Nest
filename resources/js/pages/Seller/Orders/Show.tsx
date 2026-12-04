@@ -5,6 +5,7 @@ import { useState, type FormEvent } from 'react';
 import WorkspaceLayout from '@/components/layout/WorkspaceLayout';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { CopyButton } from '@/components/ui/copy-button';
 import { Dialog } from '@/components/ui/dialog';
 import FormField from '@/components/ui/form-field';
 import Header from '@/components/ui/header';
@@ -309,7 +310,12 @@ export default function Show() {
                                     {shipping_address.phone && (
                                         <div className={styles.detailLine}>
                                             <dt>{t('Phone number')}</dt>
-                                            <dd className={styles.detailValue}>{shipping_address.phone}</dd>
+                                            <dd className={styles.detailValue}>
+                                                <span className={styles.valueWithAction}>
+                                                    <span>{shipping_address.phone}</span>
+                                                    <CopyButton value={shipping_address.phone} label={t('Copy phone number')} />
+                                                </span>
+                                            </dd>
                                         </div>
                                     )}
                                     {shipping_address.postal_code && (
@@ -443,7 +449,12 @@ export default function Show() {
                                         </div>
                                         <div className={styles.detailLine}>
                                             <dt>{t('Tracking number')}</dt>
-                                            <dd className={styles.detailValue}>{shipping.tracking_number}</dd>
+                                            <dd className={styles.detailValue}>
+                                                <span className={styles.valueWithAction}>
+                                                    <span>{shipping.tracking_number}</span>
+                                                    <CopyButton value={shipping.tracking_number} label={t('Copy tracking number')} />
+                                                </span>
+                                            </dd>
                                         </div>
                                         <div className={styles.detailLine}>
                                             <dt>{t('Status')}</dt>

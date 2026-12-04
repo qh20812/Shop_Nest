@@ -272,6 +272,12 @@
     text-align: right;
 }
 
+.valueWithAction {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--sn-space-2);
+}
+
 .actionForm {
     display: flex;
     flex-direction: column;

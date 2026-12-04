@@ -11,6 +11,7 @@ import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { CopyButton } from '@/components/ui/copy-button';
 import { Dialog } from '@/components/ui/dialog';
 import { FormField } from '@/components/ui/form-field';
 import Textarea from '@/components/ui/textarea';
@@ -276,7 +277,12 @@ export default function OrderShow({ order }: ShowProps) {
                                 </div>
                                 <div className={styles.shippingRow}>
                                     <dt>{t('Tracking number')}</dt>
-                                    <dd>{order.shipping.tracking_number}</dd>
+                                    <dd>
+                                        <span className={styles.valueWithAction}>
+                                            <span>{order.shipping.tracking_number}</span>
+                                            <CopyButton value={order.shipping.tracking_number} label={t('Copy tracking number')} />
+                                        </span>
+                                    </dd>
                                 </div>
                                 {order.shipped_at ? (
                                     <div className={styles.shippingRow}>

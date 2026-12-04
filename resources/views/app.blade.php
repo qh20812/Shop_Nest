@@ -23,6 +23,15 @@
 
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
+    {{--
+        The Reverb app key is public (it ships in the client bundle), but it is
+        read from the runtime environment instead of being inlined at build
+        time, so rotating it needs no image rebuild and no CI secret.
+    --}}
+    @if (config('reverb.apps.apps.0.key'))
+        <meta name="reverb-key" content="{{ config('reverb.apps.apps.0.key') }}">
+    @endif
+
     <title data-inertia>{{ config('app.name', 'Laravel') }}</title>
 
     <link rel="icon" href="/favicon.ico?v=3">

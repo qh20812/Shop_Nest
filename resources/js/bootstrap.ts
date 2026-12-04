@@ -46,23 +46,30 @@ axios.interceptors.request.use((config) => {
     return config;
 });
 
-const resolvePort = () => {
-    const envPort = import.meta.env.VITE_REVERB_PORT;
-    const parsed = Number(envPort);
-    return Number.isFinite(parsed) ? parsed : 8081;
+const metaContent = (name: string): string | null => {
+    const value = document.querySelector(`meta[name="${name}"]`)?.getAttribute('content')?.trim();
+
+    return value ? value : null;
 };
 
-const host = import.meta.env.VITE_REVERB_HOST ?? window.location.hostname ?? '127.0.0.1';
-const port = resolvePort();
-const key = import.meta.env.VITE_REVERB_APP_KEY ?? '';
+// Production is served over HTTPS by the same host that terminates TLS, so the
+// socket is wss://<host>:443 and the edge nginx proxies /app and /apps to
+// Reverb. Local development keeps VITE_REVERB_PORT (8080) over plain ws.
+const isSecure = window.location.protocol === 'https:';
+const envPort = Number(import.meta.env.VITE_REVERB_PORT);
+const port = Number.isFinite(envPort) && envPort > 0 ? envPort : isSecure ? 443 : 8080;
+const host = import.meta.env.VITE_REVERB_HOST ?? window.location.hostname;
+const key = metaContent('reverb-key') ?? import.meta.env.VITE_REVERB_APP_KEY ?? '';
 
-configureEcho({
-    broadcaster: 'reverb',
-    key,
-    host,
-    wsHost: host,
-    wsPort: port,
-    wssPort: port,
-    forceTLS: false,
-    enabledTransports: ['ws', 'wss'],
-});
+if (key !== '') {
+    configureEcho({
+        broadcaster: 'reverb',
+        key,
+        host,
+        wsHost: host,
+        wsPort: port,
+        wssPort: port,
+        forceTLS: isSecure,
+        enabledTransports: ['ws', 'wss'],
+    });
+}

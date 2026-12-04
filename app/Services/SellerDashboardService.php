@@ -125,11 +125,12 @@ class SellerDashboardService
     }
 
     /**
-     * Get recent completed orders for a seller with full relationship data.
+     * Get recent orders for a seller with full relationship data.
      *
-     * Retrieves the most recent completed orders for dashboard display,
-     * including customer information and order items with product variants.
-     * Uses optimized queries with eager loading to minimize database calls.
+     * Retrieves the most recent orders across every status for dashboard
+     * display, including customer information and order items with product
+     * variants. Uses optimized queries with eager loading to minimize
+     * database calls.
      *
      * @param  int  $sellerId  The seller's unique identifier
      * @return Collection Collection of Order models with relationships loaded
@@ -143,7 +144,6 @@ class SellerDashboardService
 
         return Order::query()
             ->select(['order_id', 'order_number', 'total_amount', 'status', 'customer_id', 'created_at'])
-            ->where('status', OrderStatus::COMPLETED->value)
             ->whereExists(function ($query) use ($sellerProductIds) {
                 $query->selectRaw('1')
                     ->from('order_items')

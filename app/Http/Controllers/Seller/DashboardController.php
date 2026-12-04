@@ -95,11 +95,15 @@ class DashboardController extends Controller
                     $stockAlerts,
                     $topSellingProducts,
                 ),
-                'recentOrders' => $this->getRecentShopOrders($seller->id),
                 'topSellingProducts' => $topSellingProducts,
                 'stockAlerts' => $stockAlerts,
             ];
         });
+
+        // Orders change far more often than the 15 minute cache window, so the
+        // table and the pending counter are refreshed on every dashboard load.
+        $dashboardData['recentOrders'] = $this->getRecentShopOrders($seller->id);
+        $dashboardData['shopStats']['pending_orders_count'] = $this->dashboardService->getPendingOrdersCount($seller->id);
 
         return Inertia::render('Seller/Dashboard/Index', $dashboardData);
     }
@@ -147,10 +151,10 @@ class DashboardController extends Controller
     }
 
     /**
-     * Retrieve recent completed orders for the seller's dashboard.
+     * Retrieve recent orders for the seller's dashboard.
      *
-     * Fetches the most recent completed orders with full customer and product details.
-     * Includes comprehensive error handling with logging.
+     * Fetches the most recent orders regardless of status with full customer
+     * and product details. Includes comprehensive error handling with logging.
      *
      * @param  int  $sellerId  The authenticated seller's ID
      * @param  int  $sellerId  ID của người bán đã xác thực

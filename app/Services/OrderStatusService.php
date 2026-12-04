@@ -48,7 +48,7 @@ class OrderStatusService
     {
         return match ($status) {
             OrderStatus::PENDING_CONFIRMATION => 'Chờ người bán xác nhận',
-            OrderStatus::PROCESSING => 'Đang chuẩn bị hàng',
+            OrderStatus::PROCESSING => 'Đang xử lý',
             OrderStatus::PENDING_ASSIGNMENT => 'Chờ bàn giao vận chuyển',
             OrderStatus::ASSIGNED_TO_SHIPPER => 'Đã giao vận chuyển',
             OrderStatus::DELIVERING => 'Đang giao',

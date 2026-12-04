@@ -1,19 +1,20 @@
 import { Head, router, useForm, usePage } from '@inertiajs/react';
-import { CreditCard, MapPin, Package, Receipt, Truck, User } from 'lucide-react';
+import { CheckCircle2, CreditCard, MapPin, Package, Receipt, Truck, User } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 
 import WorkspaceLayout from '@/components/layout/WorkspaceLayout';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { Dialog } from '@/components/ui/dialog';
 import FormField from '@/components/ui/form-field';
 import Header from '@/components/ui/header';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 import StatusBadge from '@/components/ui/status-badge';
 import { Table, type ColumnDef } from '@/components/ui/table';
+import { Textarea } from '@/components/ui/textarea';
 import { formatDateTime, formatVnd } from '@/lib/format';
 import { useTranslation } from '@/lib/i18n';
-import { backendOrderStatusLabel } from '@/lib/status';
 
 import styles from '../seller.module.css';
 
@@ -104,7 +105,9 @@ export default function Show() {
     const { t } = useTranslation();
     const { order, allowedStatuses, shipping_address, shipping, providers, canHandover, errors } = usePage<PageProps>().props;
 
-    const [statusOverride, setStatusOverride] = useState<string | null>(null);
+    const [cancelOpen, setCancelOpen] = useState(false);
+    const [cancelReason, setCancelReason] = useState('');
+    const [cancelProcessing, setCancelProcessing] = useState(false);
     const [provider, setProvider] = useState(Object.keys(providers)[0] ?? '');
     const [providerName, setProviderName] = useState('');
     const [tracking, setTracking] = useState('');
@@ -117,13 +120,42 @@ export default function Show() {
         tracking_number: '',
     });
 
-    const status =
-        statusOverride && allowedStatuses.some((option) => option.value === statusOverride) ? statusOverride : (allowedStatuses[0]?.value ?? '');
+    const canConfirm = order.status === 'pending_confirmation';
+    const canCancel = allowedStatuses.some((option) => option.value === 'cancelled');
     const canEditTracking = shipping !== null && ['in_transit', 'out_for_delivery'].includes(shipping.status);
 
     const customerName = order.customer ? `${order.customer.first_name ?? ''} ${order.customer.last_name ?? ''}`.trim() : '-';
     const itemRows = order.items ?? [];
     const nextShippingStatuses = shipping ? (SHIPPING_NEXT[shipping.status] ?? []) : [];
+
+    const nextStep = (() => {
+        switch (order.status) {
+            case 'pending_confirmation':
+                return { title: t('Confirm order'), description: t('Confirm this order so you can prepare it for delivery.') };
+            case 'processing':
+            case 'pending_assignment':
+                return {
+                    title: t('Hand over to the carrier'),
+                    description: t('Create the shipment with the carrier yourself, then paste the tracking number below.'),
+                };
+            case 'assigned_to_shipper':
+            case 'delivering':
+                return {
+                    title: t('Update shipping status'),
+                    description: t('The customer is notified every time you update the shipment.'),
+                };
+            case 'delivered':
+                return { title: t('Delivered'), description: t('Waiting for the customer to confirm delivery.') };
+            case 'completed':
+                return { title: t('Completed'), description: t('This order is complete.') };
+            case 'cancelled':
+                return { title: t('Cancelled'), description: t('This order was cancelled.') };
+            case 'returned':
+                return { title: t('Returned'), description: t('This order was returned.') };
+            default:
+                return { title: t('Order progress'), description: '' };
+        }
+    })();
 
     const columns: ColumnDef<OrderItem>[] = [
         { key: 'product', header: t('Product'), cell: (item) => <span className={styles.cellTitle}>{productName(item)}</span> },
@@ -147,12 +179,29 @@ export default function Show() {
         },
     ];
 
-    const submitStatus = () => {
-        if (!status) {
-            return;
-        }
+    const confirmOrder = () => {
+        router.put(`/seller/orders/${order.order_id}/status`, { status: 'processing' }, { preserveScroll: true });
+    };
 
-        router.put(`/seller/orders/${order.order_id}/status`, { status }, { preserveScroll: true });
+    const cancelOrder = () => {
+        setCancelProcessing(true);
+
+        router.put(
+            `/seller/orders/${order.order_id}/status`,
+            { status: 'cancelled', note: cancelReason.trim() || undefined },
+            {
+                preserveScroll: true,
+                onSuccess: () => {
+                    setCancelOpen(false);
+                    setCancelReason('');
+                },
+                onFinish: () => setCancelProcessing(false),
+            },
+        );
+    };
+
+    const scrollToShipment = () => {
+        document.getElementById('seller-shipment')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     };
 
     const submitHandover = () => {
@@ -316,6 +365,43 @@ export default function Show() {
                         <div className={styles.panelBody}>
                             <div className={styles.sectionHead}>
                                 <h2 className={styles.sectionTitle}>
+                                    <CheckCircle2 aria-hidden="true" className={styles.sectionIcon} />
+                                    {t('What to do next')}
+                                </h2>
+                                <StatusBadge status={order.status} type="order" />
+                            </div>
+                            <p className={styles.cellTitle}>{nextStep.title}</p>
+                            <p className={styles.cellMeta}>{nextStep.description}</p>
+                            <div className={styles.statusForm}>
+                                {canConfirm && (
+                                    <Button type="button" variant="primary" onClick={confirmOrder}>
+                                        {t('Confirm order')}
+                                    </Button>
+                                )}
+                                {['processing', 'pending_assignment'].includes(order.status) && canHandover && (
+                                    <Button type="button" variant="primary" onClick={scrollToShipment}>
+                                        {t('Go to handover')}
+                                    </Button>
+                                )}
+                                {['assigned_to_shipper', 'delivering'].includes(order.status) && (
+                                    <Button type="button" variant="primary" onClick={scrollToShipment}>
+                                        {t('Go to shipment')}
+                                    </Button>
+                                )}
+                                {canCancel && (
+                                    <Button type="button" variant="destructive" onClick={() => setCancelOpen(true)}>
+                                        {t('Cancel order')}
+                                    </Button>
+                                )}
+                            </div>
+                            {errors.status && <p className={styles.cellMeta}>{errors.status}</p>}
+                        </div>
+                    </Card>
+
+                    <Card variant="flat" padding="md">
+                        <div className={styles.panelBody}>
+                            <div className={styles.sectionHead}>
+                                <h2 className={styles.sectionTitle}>
                                     <CreditCard aria-hidden="true" className={styles.sectionIcon} />
                                     {t('Payment Summary')}
                                 </h2>
@@ -333,35 +419,7 @@ export default function Show() {
                         </div>
                     </Card>
 
-                    <Card variant="flat" padding="md">
-                        <div className={styles.panelBody}>
-                            <div className={styles.sectionHead}>
-                                <h2 className={styles.sectionTitle}>{t('Update Order Status')}</h2>
-                            </div>
-
-                            {allowedStatuses.length === 0 ? (
-                                <p className={styles.cellMeta}>{t('No status change is available for this order.')}</p>
-                            ) : (
-                                <div className={styles.statusForm}>
-                                    <div className={styles.statusField}>
-                                        <Select value={status} onChange={(event) => setStatusOverride(event.target.value)} aria-label={t('Status')}>
-                                            {allowedStatuses.map((option) => (
-                                                <option key={option.value} value={option.value}>
-                                                    {t(backendOrderStatusLabel(option.value, t))}
-                                                </option>
-                                            ))}
-                                        </Select>
-                                    </div>
-                                    <Button type="button" variant="primary" onClick={submitStatus}>
-                                        {t('Update')}
-                                    </Button>
-                                </div>
-                            )}
-                            {errors.status && <p className={styles.cellMeta}>{errors.status}</p>}
-                        </div>
-                    </Card>
-
-                    <Card variant="flat" padding="md">
+                    <Card variant="flat" padding="md" id="seller-shipment">
                         <div className={styles.panelBody}>
                             <div className={styles.sectionHead}>
                                 <h2 className={styles.sectionTitle}>
@@ -369,6 +427,12 @@ export default function Show() {
                                     {t('Shipment')}
                                 </h2>
                             </div>
+
+                            {!shipping && canHandover && (
+                                <p className={styles.cellMeta}>
+                                    {t('Create the shipment with the carrier yourself, then paste the tracking number below.')}
+                                </p>
+                            )}
 
                             {shipping ? (
                                 <div className={styles.stack}>
@@ -443,6 +507,7 @@ export default function Show() {
                                                     id="seller-tracking-number"
                                                     value={trackingForm.data.tracking_number}
                                                     onChange={(event) => trackingForm.setData('tracking_number', event.target.value)}
+                                                    placeholder={t('e.g. JNT123456789')}
                                                 />
                                             </FormField>
                                             <div className={styles.statusForm}>
@@ -510,7 +575,12 @@ export default function Show() {
                                         </FormField>
                                     )}
                                     <FormField label={t('Tracking number')} htmlFor="seller-tracking" error={errors.tracking_number}>
-                                        <Input id="seller-tracking" value={tracking} onChange={(event) => setTracking(event.target.value)} />
+                                        <Input
+                                            id="seller-tracking"
+                                            value={tracking}
+                                            onChange={(event) => setTracking(event.target.value)}
+                                            placeholder={t('e.g. JNT123456789')}
+                                        />
                                     </FormField>
                                     <Button type="button" variant="primary" onClick={submitHandover}>
                                         {t('Hand over to carrier')}
@@ -523,6 +593,35 @@ export default function Show() {
                     </Card>
                 </div>
             </div>
+
+            <Dialog
+                open={cancelOpen}
+                onOpenChange={setCancelOpen}
+                title={t('Cancel this order?')}
+                description={t('Cancelled orders cannot be restored.')}
+                size="md"
+                footer={
+                    <div className={styles.statusForm}>
+                        <Button variant="secondary" onClick={() => setCancelOpen(false)} disabled={cancelProcessing}>
+                            {t('Keep order')}
+                        </Button>
+                        <Button variant="destructive" loading={cancelProcessing} onClick={cancelOrder}>
+                            {t('Cancel order')}
+                        </Button>
+                    </div>
+                }
+            >
+                <FormField label={t('Reason (optional)')} htmlFor="seller-cancel-reason">
+                    <Textarea
+                        id="seller-cancel-reason"
+                        value={cancelReason}
+                        onChange={(event) => setCancelReason(event.target.value)}
+                        rows={3}
+                        maxLength={500}
+                        placeholder={t('e.g. The item is out of stock.')}
+                    />
+                </FormField>
+            </Dialog>
         </WorkspaceLayout>
     );
 }

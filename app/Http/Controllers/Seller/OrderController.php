@@ -103,21 +103,19 @@ class OrderController extends Controller
     }
 
     /**
-     * Delivery states follow the shipment record, so hide them from the manual
-     * order-status dropdown once the order has been handed to a carrier.
+     * Only the seller's own actions are exposed. Shipping states are driven by
+     * the shipment card, completion is driven by the customer and returns by
+     * the returns flow.
      *
      * @return list<array{value: string, label: string}>
      */
     private function allowedStatuses(Order $order): array
     {
-        $statuses = $this->statusService->allowedTransitions($order->status);
-
-        if ($order->shippingDetail) {
-            $statuses = array_values(array_filter(
-                $statuses,
-                static fn (OrderStatus $status) => ! in_array($status, [OrderStatus::DELIVERING, OrderStatus::DELIVERED], true),
-            ));
-        }
+        $statuses = match ($order->status) {
+            OrderStatus::PENDING_CONFIRMATION => [OrderStatus::PROCESSING, OrderStatus::CANCELLED],
+            OrderStatus::PROCESSING, OrderStatus::PENDING_ASSIGNMENT => $order->shippingDetail ? [] : [OrderStatus::CANCELLED],
+            default => [],
+        };
 
         return array_map(
             fn (OrderStatus $status) => ['value' => $status->value, 'label' => $this->statusService->label($status)],
@@ -136,12 +134,24 @@ class OrderController extends Controller
 
         $target = OrderStatus::from($data['status']);
 
+        if (in_array($target, [OrderStatus::PENDING_ASSIGNMENT, OrderStatus::ASSIGNED_TO_SHIPPER], true)) {
+            return back()->withErrors(['status' => 'Trạng thái này được cập nhật tự động khi bàn giao vận chuyển.']);
+        }
+
         if (in_array($target, [OrderStatus::DELIVERING, OrderStatus::DELIVERED], true)) {
             if (! $order->shippingDetail()->exists()) {
                 return back()->withErrors(['status' => 'Vui lòng bàn giao đơn cho đơn vị vận chuyển trước khi cập nhật trạng thái giao hàng.']);
             }
 
             return back()->withErrors(['status' => 'Trạng thái giao hàng được cập nhật trong mục Vận chuyển.']);
+        }
+
+        if ($target === OrderStatus::CANCELLED && $order->shippingDetail()->exists()) {
+            return back()->withErrors(['status' => 'Đơn đã bàn giao vận chuyển, không thể huỷ. Vui lòng liên hệ quản trị viên.']);
+        }
+
+        if (in_array($target, [OrderStatus::COMPLETED, OrderStatus::RETURNED], true)) {
+            return back()->withErrors(['status' => 'Trạng thái này không thể cập nhật từ trang người bán.']);
         }
 
         try {

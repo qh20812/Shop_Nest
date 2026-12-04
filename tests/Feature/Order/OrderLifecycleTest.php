@@ -72,10 +72,37 @@ class OrderLifecycleTest extends TestCase
             ->assertInertia(fn (AssertableInertia $page) => $page
                 ->component('Seller/Orders/Show')
                 ->where('order.status', 'processing')
-                ->where('allowedStatuses.0.value', 'pending_assignment')
+                ->where('allowedStatuses.0.value', 'cancelled')
                 ->where('canHandover', true)
                 ->where('shipping', null)
             );
+    }
+
+    public function test_pending_order_only_offers_confirm_and_cancel(): void
+    {
+        $seller = $this->makeUser('Seller');
+        $order = $this->orderForSeller($seller, OrderStatus::PENDING_CONFIRMATION);
+
+        $this->actingAs($seller)
+            ->get(route('seller.orders.show', $order))
+            ->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->where('allowedStatuses', fn ($statuses) => collect($statuses)->pluck('value')->all() === ['processing', 'cancelled'])
+            );
+    }
+
+    public function test_seller_cannot_set_internal_shipping_states(): void
+    {
+        $seller = $this->makeUser('Seller');
+        $order = $this->orderForSeller($seller, OrderStatus::PENDING_CONFIRMATION);
+
+        foreach (['pending_assignment', 'assigned_to_shipper', 'delivering', 'delivered'] as $status) {
+            $this->actingAs($seller)
+                ->put(route('seller.orders.updateStatus', $order), ['status' => $status])
+                ->assertSessionHasErrors('status');
+
+            $this->assertSame(OrderStatus::PENDING_CONFIRMATION, $order->fresh()->status);
+        }
     }
 
     public function test_admin_handover_creates_shipment_and_shipping_status_advances_the_order(): void
@@ -306,7 +333,24 @@ class OrderLifecycleTest extends TestCase
         $this->assertSame('cancelled', $order->fresh()->shippingDetail->status->value);
     }
 
-    public function test_cancelling_order_cancels_the_shipment(): void
+    public function test_cancelling_the_order_cancels_the_shipment(): void
+    {
+        $seller = $this->makeUser('Seller');
+        $order = $this->orderForSeller($seller, OrderStatus::PROCESSING);
+
+        $this->actingAs($seller)->post(route('seller.orders.shipment', $order), [
+            'shipping_provider' => 'jnt',
+            'tracking_number' => 'JNT-001',
+        ])->assertSessionHasNoErrors();
+
+        // Admin/automated cancellations no longer go through the seller page.
+        $order->update(['status' => OrderStatus::CANCELLED->value]);
+
+        $this->assertSame(OrderStatus::CANCELLED, $order->fresh()->status);
+        $this->assertSame('cancelled', $order->fresh()->shippingDetail->status->value);
+    }
+
+    public function test_seller_cannot_cancel_after_handover(): void
     {
         $seller = $this->makeUser('Seller');
         $order = $this->orderForSeller($seller, OrderStatus::PROCESSING);
@@ -318,10 +362,27 @@ class OrderLifecycleTest extends TestCase
 
         $this->actingAs($seller)
             ->put(route('seller.orders.updateStatus', $order), ['status' => 'cancelled'])
+            ->assertSessionHasErrors('status');
+
+        $this->assertSame(OrderStatus::ASSIGNED_TO_SHIPPER, $order->fresh()->status);
+        $this->assertSame('in_transit', $order->fresh()->shippingDetail->status->value);
+    }
+
+    public function test_cancel_reason_is_stored(): void
+    {
+        $seller = $this->makeUser('Seller');
+        $order = $this->orderForSeller($seller, OrderStatus::PROCESSING);
+
+        $this->actingAs($seller)
+            ->put(route('seller.orders.updateStatus', $order), ['status' => 'cancelled', 'note' => 'Hết hàng'])
             ->assertSessionHasNoErrors();
 
         $this->assertSame(OrderStatus::CANCELLED, $order->fresh()->status);
-        $this->assertSame('cancelled', $order->fresh()->shippingDetail->status->value);
+        $this->assertDatabaseHas('order_status_events', [
+            'order_id' => $order->order_id,
+            'to_status' => 'cancelled',
+            'note' => 'Hết hàng',
+        ]);
     }
 
     public function test_seller_cannot_mark_delivered_without_shipment(): void
@@ -336,7 +397,7 @@ class OrderLifecycleTest extends TestCase
         $this->assertSame(OrderStatus::ASSIGNED_TO_SHIPPER, $order->fresh()->status);
     }
 
-    public function test_delivery_options_are_hidden_after_handover(): void
+    public function test_no_manual_status_actions_after_handover(): void
     {
         $seller = $this->makeUser('Seller');
         $order = $this->orderForSeller($seller, OrderStatus::PROCESSING);
@@ -350,7 +411,7 @@ class OrderLifecycleTest extends TestCase
             ->get(route('seller.orders.show', $order))
             ->assertOk()
             ->assertInertia(fn (AssertableInertia $page) => $page
-                ->where('allowedStatuses', fn ($statuses) => collect($statuses)->pluck('value')->all() === ['cancelled'])
+                ->where('allowedStatuses', [])
             );
     }
 

@@ -278,7 +278,7 @@ class OrderController extends Controller
             return back()->withErrors(['status' => $exception->getMessage()]);
         }
 
-        return back()->with('success', 'Cảm ơn bạn đã xác nhận đơn hàng.');
+        return back();
     }
 
     public function tracking(Request $request, Order $order): JsonResponse

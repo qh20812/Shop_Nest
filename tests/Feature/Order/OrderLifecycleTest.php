@@ -158,7 +158,8 @@ class OrderLifecycleTest extends TestCase
         $this->actingAs($customer)
             ->post(route('user.orders.confirm-delivery', $order))
             ->assertRedirect()
-            ->assertSessionHasNoErrors();
+            ->assertSessionHasNoErrors()
+            ->assertSessionMissing('success');
 
         $this->assertSame(OrderStatus::COMPLETED, $order->fresh()->status);
     }

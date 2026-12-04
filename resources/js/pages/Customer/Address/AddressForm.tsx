@@ -34,6 +34,7 @@ type AddressFormProps = {
     errors?: Record<string, string>;
     processing?: boolean;
     submitLabel?: string;
+    phoneHint?: React.ReactNode;
     onSubmit: (event: React.FormEvent) => void;
     onCancel: () => void;
 };
@@ -47,6 +48,7 @@ export function AddressForm({
     errors = {},
     processing = false,
     submitLabel,
+    phoneHint,
     onSubmit,
     onCancel,
 }: AddressFormProps) {
@@ -111,7 +113,7 @@ export function AddressForm({
                     />
                 </FormField>
 
-                <FormField label={t('Phone number')} required error={errors.phone}>
+                <FormField label={t('Phone number')} required error={errors.phone} hint={phoneHint}>
                     <Input
                         type="tel"
                         value={value.phone}

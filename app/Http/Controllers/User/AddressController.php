@@ -61,6 +61,10 @@ class AddressController extends Controller
 
         return Inertia::render('Customer/Address/Create', [
             'provinces' => $provinces,
+            'defaults' => [
+                'name' => Auth::user()->full_name,
+                'phone' => Auth::user()->phone_number,
+            ],
         ]);
     }
 

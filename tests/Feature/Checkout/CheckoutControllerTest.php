@@ -32,7 +32,11 @@ class CheckoutControllerTest extends TestCase
     public function test_index_renders_checkout_summary_with_vnd_amounts(): void
     {
         /** @var User $user */
-        $user = User::factory()->create();
+        $user = User::factory()->create([
+            'first_name' => 'Hà',
+            'last_name' => 'Nguyễn Thu',
+            'phone_number' => '0912345678',
+        ]);
         $address = UserAddress::factory()->create([
             'user_id' => $user->id,
             'is_default' => true,
@@ -61,6 +65,8 @@ class CheckoutControllerTest extends TestCase
                 ->where('discount', fn ($value) => (float) $value === 0.0)
                 ->where('total', fn ($value) => (float) $value === 530_000.0)
                 ->where('paymentMethods', PaymentService::list())
+                ->where('customer.phone', '+84912345678')
+                ->where('customer.name', 'Nguyễn Thu Hà')
                 ->where('addresses', function ($addresses) use ($address) {
                     return count($addresses) === 1
                         && $addresses[0]['id'] === $address->id

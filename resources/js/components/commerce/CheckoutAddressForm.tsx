@@ -26,15 +26,18 @@ export interface NewAddress {
 }
 
 interface CheckoutAddressFormProps {
+    defaultName?: string;
+    defaultPhone?: string;
+    phoneHint?: React.ReactNode;
     onSubmit: (address: NewAddress) => Promise<void>;
     onCancel: () => void;
 }
 
-export default function CheckoutAddressForm({ onSubmit, onCancel }: CheckoutAddressFormProps) {
+export default function CheckoutAddressForm({ defaultName = '', defaultPhone = '', phoneHint, onSubmit, onCancel }: CheckoutAddressFormProps) {
     const { t } = useTranslation();
     const [formData, setFormData] = React.useState<NewAddress>({
-        name: '',
-        phone: '',
+        name: defaultName,
+        phone: defaultPhone,
         address: '',
         province_id: '',
         ward_id: '',
@@ -102,7 +105,7 @@ export default function CheckoutAddressForm({ onSubmit, onCancel }: CheckoutAddr
                         required
                     />
                 </FormField>
-                <FormField label={t('Phone number')} required>
+                <FormField label={t('Phone number')} required hint={phoneHint}>
                     <Input
                         type="tel"
                         value={formData.phone}

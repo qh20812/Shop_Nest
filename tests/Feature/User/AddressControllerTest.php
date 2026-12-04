@@ -7,6 +7,7 @@ use App\Models\AdministrativeDivision;
 use App\Models\Country;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
 class AddressControllerTest extends TestCase
@@ -176,5 +177,41 @@ class AddressControllerTest extends TestCase
                 'name' => 'Phường Hàng Trống',
                 'code' => '00001',
             ]);
+    }
+
+    public function test_create_prefills_name_and_phone_from_profile(): void
+    {
+        /** @var User $user */
+        $user = User::factory()->create([
+            'first_name' => 'Hà',
+            'last_name' => 'Nguyễn Thu',
+            'phone_number' => '0912345678',
+            'email_verified_at' => now(),
+        ]);
+
+        $this->actingAs($user)
+            ->get(route('user.addresses.create'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Customer/Address/Create')
+                ->where('defaults.name', 'Nguyễn Thu Hà')
+                ->where('defaults.phone', '+84912345678')
+            );
+    }
+
+    public function test_create_leaves_phone_empty_without_a_profile_number(): void
+    {
+        /** @var User $user */
+        $user = User::factory()->create([
+            'phone_number' => null,
+            'email_verified_at' => now(),
+        ]);
+
+        $this->actingAs($user)
+            ->get(route('user.addresses.create'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('defaults.phone', null)
+            );
     }
 }

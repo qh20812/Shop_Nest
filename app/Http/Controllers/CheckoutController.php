@@ -200,6 +200,10 @@ class CheckoutController extends Controller
             'promotionIneligible' => $options['ineligible'],
             'paymentMethods' => PaymentService::list(),
             'wallet' => $this->walletPayload($user),
+            'customer' => [
+                'name' => $user->full_name,
+                'phone' => $user->phone_number,
+            ],
         ]);
     }
 

@@ -117,6 +117,7 @@ interface PageProps {
     addresses?: Address[];
     paymentMethods?: PaymentMethod[];
     wallet?: { balance: number; status: string; currency?: string };
+    customer?: { name?: string | null; phone?: string | null };
     promotion?: AppliedPromotion | null;
     promotionOptions?: PromotionOption[];
     promotionIneligible?: PromotionOption[];
@@ -669,7 +670,13 @@ export default function Checkout() {
                 description={t('An accurate address helps your order arrive safely.')}
                 size="lg"
             >
-                <CheckoutAddressForm onSubmit={handleAddAddress} onCancel={() => setShowAddressModal(false)} />
+                <CheckoutAddressForm
+                    defaultName={pageProps.customer?.name ?? ''}
+                    defaultPhone={pageProps.customer?.phone ?? ''}
+                    phoneHint={pageProps.customer?.phone ? undefined : t('Update your profile phone number to fill this in next time.')}
+                    onSubmit={handleAddAddress}
+                    onCancel={() => setShowAddressModal(false)}
+                />
             </Dialog>
 
             <CheckoutExitConfirmation hasUnsavedChanges={hasUnsavedChanges} />

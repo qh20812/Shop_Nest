@@ -3,6 +3,7 @@ import * as React from 'react';
 
 import { AccountLayout } from '@/components/layout/AccountLayout';
 import { Card } from '@/components/ui/card';
+import TextLink from '@/components/ui/text-link';
 import { useTranslation } from '@/lib/i18n';
 
 import styles from '../customer.module.css';
@@ -11,6 +12,7 @@ import { AddressForm, type AddressFormValue, type Division } from './AddressForm
 interface PageProps extends Record<string, unknown> {
     provinces?: Division[];
     errors?: Record<string, string>;
+    defaults?: { name?: string | null; phone?: string | null };
 }
 
 const emptyAddress: AddressFormValue = {
@@ -24,8 +26,12 @@ const emptyAddress: AddressFormValue = {
 
 export default function AddressCreate() {
     const { t } = useTranslation();
-    const { provinces = [], errors = {} } = usePage<PageProps>().props;
-    const [value, setValue] = React.useState<AddressFormValue>(emptyAddress);
+    const { provinces = [], errors = {}, defaults } = usePage<PageProps>().props;
+    const [value, setValue] = React.useState<AddressFormValue>({
+        ...emptyAddress,
+        name: defaults?.name ?? '',
+        phone: defaults?.phone ?? '',
+    });
     const [processing, setProcessing] = React.useState(false);
 
     const handleSubmit = (event: React.FormEvent) => {
@@ -67,6 +73,16 @@ export default function AddressCreate() {
                     errors={errors}
                     processing={processing}
                     submitLabel={t('Save address')}
+                    phoneHint={
+                        defaults?.phone ? undefined : (
+                            <>
+                                {t('Update your profile phone number to fill this in next time.')}{' '}
+                                <TextLink href="/user/profile" tone="ink" underline={false}>
+                                    {t('Update profile')}
+                                </TextLink>
+                            </>
+                        )
+                    }
                     onSubmit={handleSubmit}
                     onCancel={() => router.visit('/user/addresses')}
                 />

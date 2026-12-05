@@ -3,6 +3,7 @@ import { Image, Settings, Tags } from 'lucide-react';
 import React, { useEffect, useState } from 'react';
 
 import { Button } from '@/components/ui/button';
+import Combobox from '@/components/ui/combobox';
 import FormField from '@/components/ui/form-field';
 import { Input } from '@/components/ui/input';
 import RichTextEditor from '@/components/ui/rich-text-editor';
@@ -141,29 +142,31 @@ export default function CategoryForm({
 
                         <div className={styles.fieldGrid}>
                             <FormField label={t('Parent Category')} htmlFor="category-parent" error={errors.parent_category_id}>
-                                <Select
+                                <Combobox
                                     id="category-parent"
                                     name="parent_category_id"
                                     value={String(data.parent_category_id ?? '')}
-                                    onChange={(event) => setData('parent_category_id', event.target.value || null)}
-                                >
-                                    <option value="">{t('No Parent Category')}</option>
-                                    {parentCategories.map((category) => {
-                                        const isCurrent = String(category.category_id) === String(data.parent_category_id ?? '');
-                                        const prefix = '\u00A0\u00A0'.repeat(category.depth);
-                                        const suffix = category.is_active ? '' : ` (${t('Inactive')})`;
+                                    onChange={(value) => setData('parent_category_id', value || null)}
+                                    placeholder={t('No Parent Category')}
+                                    searchPlaceholder={t('Search category')}
+                                    emptyMessage={t('No results')}
+                                    invalid={Boolean(errors.parent_category_id)}
+                                    options={[
+                                        { value: '', label: t('No Parent Category') },
+                                        ...parentCategories.map((category) => {
+                                            const isCurrent = String(category.category_id) === String(data.parent_category_id ?? '');
 
-                                        return (
-                                            <option
-                                                key={category.category_id}
-                                                value={category.category_id}
-                                                disabled={!category.is_active && !isCurrent}
-                                            >
-                                                {`${prefix}${category.name}${suffix}`}
-                                            </option>
-                                        );
-                                    })}
-                                </Select>
+                                            return {
+                                                value: String(category.category_id),
+                                                label: `${'\u00A0\u00A0'.repeat(category.depth)}${category.name}${
+                                                    category.is_active ? '' : ` (${t('Inactive')})`
+                                                }`,
+                                                keywords: category.name,
+                                                disabled: !category.is_active && !isCurrent,
+                                            };
+                                        }),
+                                    ]}
+                                />
                             </FormField>
 
                             <FormField label={t('Status')} htmlFor="category-status" required error={errors.is_active}>

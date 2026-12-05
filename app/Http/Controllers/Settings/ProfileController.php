@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Settings;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Settings\ProfileUpdateRequest;
+use App\Support\PhoneNumber;
 use App\Support\SettingsScope;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Http\RedirectResponse;
@@ -26,6 +27,8 @@ class ProfileController extends Controller
         return Inertia::render('Settings/Profile', [
             'user' => array_merge($user->toArray(), [
                 'avatar_url' => $user->avatar_url,
+                'phone_country' => $user->phone_country ?: PhoneNumber::split($user->phone_number)['country'],
+                'phone_local' => PhoneNumber::split($user->phone_number)['local'],
             ]),
             'mustVerifyEmail' => $user instanceof MustVerifyEmail,
             'status' => $request->session()->get('status'),

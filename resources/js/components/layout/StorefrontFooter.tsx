@@ -39,9 +39,9 @@ const supportLinks = [
 export function StorefrontFooter({ compact = false, onNewsletterSubmit, className }: StorefrontFooterProps) {
     const { success } = useToast();
     const { t } = useTranslation();
-    const siteContact = usePage<{ siteContact?: { email: string; phone: string; address: string } }>().props.siteContact;
+    const siteContact = usePage<{ siteContact?: { email: string; phone: string; phone_display?: string; address: string } }>().props.siteContact;
     const contactEmail = siteContact?.email || 'support@shopnest.id.vn';
-    const contactPhone = siteContact?.phone || '1900 6886';
+    const contactPhone = siteContact?.phone_display || siteContact?.phone || '1900 6886';
     const contactAddress = siteContact?.address || 'Tầng 5 Tòa nhà Emporium, 184 Lê Đại Hành, Phường 15, Quận 11, TP. Hồ Chí Minh';
     const contactPhoneHref = `tel:${contactPhone.replace(/[^0-9+]/g, '')}`;
 

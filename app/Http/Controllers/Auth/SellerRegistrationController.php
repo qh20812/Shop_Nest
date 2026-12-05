@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Models\Role;
 use App\Models\Shop;
 use App\Models\User;
+use App\Rules\ValidPhoneNumber;
+use App\Support\PhoneNumber;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -39,12 +41,25 @@ class SellerRegistrationController extends Controller
         // Chuẩn hoá email để không tạo tài khoản trùng chỉ khác hoa/thường.
         $request->merge(['email' => strtolower(trim((string) $request->input('email')))]);
 
+        if (filled($request->input('phone_number'))) {
+            $country = (string) ($request->input('phone_country') ?: PhoneNumber::DEFAULT_REGION);
+            $e164 = PhoneNumber::combine($country, (string) $request->input('phone_number'));
+
+            if ($e164 !== null) {
+                $request->merge([
+                    'phone_number' => $e164,
+                    'phone_country' => $country,
+                ]);
+            }
+        }
+
         $request->validate([
             'first_name' => 'required|string|max:255',
             'last_name' => 'required|string|max:255',
             'username' => 'required|string|max:255|unique:users',
             'email' => 'required|string|email|max:255|unique:users',
-            'phone_number' => 'required|string|max:20|unique:users',
+            'phone_country' => 'nullable|string|size:2',
+            'phone_number' => ['required', 'string', new ValidPhoneNumber, 'unique:users'],
             'password' => ['required', 'confirmed', Rules\Password::defaults()],
             'shop_name' => ['nullable', 'string', 'max:255'],
         ]);
@@ -61,6 +76,7 @@ class SellerRegistrationController extends Controller
                 'email' => $request->email,
                 'locale' => app()->getLocale(),
                 'phone_number' => $request->phone_number,
+                'phone_country' => $request->phone_country ?? PhoneNumber::DEFAULT_REGION,
                 'password' => Hash::make($request->password),
             ]);
 

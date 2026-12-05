@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Settings\UpdateSystemSettingsRequest;
 use App\Models\Shop;
 use App\Services\SettingsService;
+use App\Support\BankDirectory;
+use App\Support\PhoneNumber;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Log;
 use Inertia\Inertia;
@@ -28,8 +30,7 @@ class SystemSettingsController extends Controller
                     'bank_name' => (string) SettingsService::get('wallet.vietqr.bank_name', config('wallet.vietqr.bank_name')),
                     'account_no' => (string) SettingsService::get('wallet.vietqr.account_no', config('wallet.vietqr.account_no')),
                     'account_name' => (string) SettingsService::get('wallet.vietqr.account_name', config('wallet.vietqr.account_name')),
-                ],
-                'topup' => [
+                ],                'topup' => [
                     'min_amount' => (float) SettingsService::get('wallet.topup.min_amount', config('wallet.topup.min_amount')),
                     'max_amount' => (float) SettingsService::get('wallet.topup.max_amount', config('wallet.topup.max_amount')),
                 ],
@@ -40,10 +41,13 @@ class SystemSettingsController extends Controller
                 'contact' => [
                     'email' => (string) SettingsService::get('contact.email', config('contact.email')),
                     'phone' => (string) SettingsService::get('contact.phone', config('contact.phone')),
+                    'phone_country' => PhoneNumber::split((string) SettingsService::get('contact.phone', config('contact.phone')))['country'],
+                    'phone_local' => PhoneNumber::split((string) SettingsService::get('contact.phone', config('contact.phone')))['local'],
                     'address' => (string) SettingsService::get('contact.address', config('contact.address')),
                 ],
             ],
             'providers' => $this->providers(),
+            'bankOptions' => BankDirectory::options(),
             'shopsCount' => Shop::query()->count(),
             'settingsScope' => 'admin',
             'settingsBaseUrl' => '/admin/settings',
@@ -62,8 +66,8 @@ class SystemSettingsController extends Controller
         $entries = [
             ['key' => self::COMMISSION_KEY, 'value' => $commission, 'type' => 'float', 'group' => 'commission'],
 
-            ['key' => 'wallet.vietqr.bank_bin', 'value' => $data['vietqr']['bank_bin'] ?? '', 'group' => 'wallet'],
-            ['key' => 'wallet.vietqr.bank_name', 'value' => $data['vietqr']['bank_name'] ?? '', 'group' => 'wallet'],
+            ['key' => 'wallet.vietqr.bank_bin', 'value' => $data['vietqr']['bank_bin'], 'group' => 'wallet'],
+            ['key' => 'wallet.vietqr.bank_name', 'value' => BankDirectory::name($data['vietqr']['bank_bin']) ?? '', 'group' => 'wallet'],
             ['key' => 'wallet.vietqr.account_no', 'value' => $data['vietqr']['account_no'] ?? '', 'group' => 'wallet'],
             ['key' => 'wallet.vietqr.account_name', 'value' => $data['vietqr']['account_name'] ?? '', 'group' => 'wallet'],
             ['key' => 'wallet.topup.min_amount', 'value' => (float) $data['topup']['min_amount'], 'type' => 'float', 'group' => 'wallet'],

@@ -4,9 +4,11 @@ namespace App\Http\Controllers;
 
 use App\Models\WalletWithdrawal;
 use App\Services\WalletWithdrawalService;
+use App\Support\BankDirectory;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\Rule;
 use InvalidArgumentException;
 
 class WalletWithdrawalController extends Controller
@@ -45,10 +47,17 @@ class WalletWithdrawalController extends Controller
     {
         $data = $request->validate([
             'amount' => ['required', 'numeric', 'min:1'],
-            'bank_name' => ['required', 'string', 'max:120'],
+            'bank_bin' => ['nullable', 'string', Rule::in(array_keys(BankDirectory::all()))],
+            'bank_name' => ['nullable', 'required_without:bank_bin', 'string', 'max:120'],
             'account_number' => ['required', 'string', 'max:40'],
             'account_name' => ['required', 'string', 'max:120'],
         ]);
+
+        $bin = $data['bank_bin'] ?? BankDirectory::binByName($data['bank_name'] ?? null);
+        $bankName = $bin ? BankDirectory::name($bin) : ($data['bank_name'] ?? null);
+
+        $data['bank_bin'] = $bin;
+        $data['bank_name'] = $bankName;
 
         try {
             $withdrawal = $this->withdrawalService->create($request->user(), (float) $data['amount'], $data);
@@ -61,6 +70,7 @@ class WalletWithdrawalController extends Controller
         // Keep the payout account on the profile so the seller settings page
         // and the next withdrawal request start from the same details.
         $request->user()->update([
+            'bank_bin' => $data['bank_bin'],
             'bank_name' => $data['bank_name'],
             'bank_account_number' => $data['account_number'],
             'bank_account_name' => $data['account_name'],

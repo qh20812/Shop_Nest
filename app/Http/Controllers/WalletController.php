@@ -11,6 +11,7 @@ use App\Services\VietQrService;
 use App\Services\WalletService;
 use App\Services\WalletTopupService;
 use App\Services\WalletWithdrawalService;
+use App\Support\BankDirectory;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -125,10 +126,12 @@ class WalletController extends Controller
                 'max' => (float) config('wallet.withdrawal.max_amount', 100000000),
             ],
             'defaultBank' => [
+                'bank_bin' => $user->bank_bin ?: BankDirectory::binByName($user->bank_name),
                 'bank_name' => $user->bank_name,
                 'account_number' => $user->bank_account_number,
                 'account_name' => $user->bank_account_name,
             ],
+            'bankOptions' => BankDirectory::options(),
             'transactions' => $transactions,
             'filters' => [
                 'type' => $filters['type'] ?? '',

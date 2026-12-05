@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Support\BankDirectory;
 use RuntimeException;
 
 class VietQrService
@@ -45,10 +46,11 @@ class VietQrService
         $accountNo = (string) config('wallet.vietqr.account_no');
         $accountName = (string) config('wallet.vietqr.account_name');
         $bankName = config('wallet.vietqr.bank_name');
+        $resolvedName = $bankName !== null && $bankName !== '' ? (string) $bankName : BankDirectory::name($bankBin);
 
         return [
             'bank_bin' => $bankBin,
-            'bank_name' => $bankName !== null && $bankName !== '' ? (string) $bankName : null,
+            'bank_name' => $resolvedName,
             'account_no' => $accountNo,
             'account_name' => $accountName,
             'template' => (string) config('wallet.vietqr.template', 'compact2'),

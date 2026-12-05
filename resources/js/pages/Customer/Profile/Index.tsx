@@ -9,6 +9,7 @@ import { Card } from '@/components/ui/card';
 import { FormField } from '@/components/ui/form-field';
 import { IconButton } from '@/components/ui/icon-button';
 import Input from '@/components/ui/input';
+import PhoneField from '@/components/ui/phone-field';
 import Select from '@/components/ui/select';
 import { useTranslation } from '@/lib/i18n';
 
@@ -21,6 +22,8 @@ interface UserProfile {
     last_name: string | null;
     email: string;
     phone_number: string | null;
+    phone_country?: string | null;
+    phone_local?: string | null;
     gender: string | null;
     date_of_birth: string | null;
     avatar: string | null;
@@ -36,19 +39,21 @@ interface FormState {
     first_name: string;
     last_name: string;
     email: string;
+    phone_country: string;
     phone_number: string;
     gender: string;
     date_of_birth: string;
 }
 
-const profileFields: Array<keyof FormState> = ['first_name', 'last_name', 'email', 'phone_number', 'gender', 'date_of_birth'];
+const profileFields: Array<keyof FormState> = ['first_name', 'last_name', 'email', 'phone_country', 'phone_number', 'gender', 'date_of_birth'];
 
 function toFormState(user: UserProfile): FormState {
     return {
         first_name: user.first_name ?? '',
         last_name: user.last_name ?? '',
         email: user.email ?? '',
-        phone_number: user.phone_number ?? '',
+        phone_country: user.phone_country ?? 'VN',
+        phone_number: user.phone_local ?? user.phone_number ?? '',
         gender: user.gender ?? '',
         date_of_birth: user.date_of_birth ?? '',
     };
@@ -213,12 +218,10 @@ export default function ProfileIndex() {
                         </FormField>
 
                         <FormField label={t('Phone number')} error={errors.phone_number} hint={t('Used by the courier to contact you on delivery.')}>
-                            <Input
-                                type="tel"
-                                value={form.phone_number}
-                                onChange={updateField('phone_number')}
-                                autoComplete="tel"
-                                placeholder="0912 345 678"
+                            <PhoneField
+                                country={form.phone_country}
+                                local={form.phone_number}
+                                onChange={(value) => setForm((current) => ({ ...current, phone_country: value.country, phone_number: value.local }))}
                                 invalid={Boolean(errors.phone_number)}
                             />
                         </FormField>

@@ -7,6 +7,7 @@ use App\Models\WalletTopup;
 use App\Models\WalletWithdrawal;
 use App\Services\ExchangeRateService;
 use App\Services\SettingsService;
+use App\Support\PhoneNumber;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\App;
@@ -84,6 +85,7 @@ class HandleInertiaRequests extends Middleware
             'siteContact' => [
                 'email' => (string) SettingsService::get('contact.email', config('contact.email')),
                 'phone' => (string) SettingsService::get('contact.phone', config('contact.phone')),
+                'phone_display' => PhoneNumber::formatDisplay((string) SettingsService::get('contact.phone', config('contact.phone'))),
                 'address' => (string) SettingsService::get('contact.address', config('contact.address')),
             ],
             'flash' => [

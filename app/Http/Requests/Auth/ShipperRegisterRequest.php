@@ -2,6 +2,8 @@
 
 namespace App\Http\Requests\Auth;
 
+use App\Rules\ValidPhoneNumber;
+use App\Support\PhoneNumber;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rules;
@@ -24,6 +26,18 @@ class ShipperRegisterRequest extends FormRequest
         $this->merge([
             'email' => strtolower(trim((string) $this->input('email'))),
         ]);
+
+        if (filled($this->input('phone_number'))) {
+            $country = (string) ($this->input('phone_country') ?: PhoneNumber::DEFAULT_REGION);
+            $e164 = PhoneNumber::combine($country, (string) $this->input('phone_number'));
+
+            if ($e164 !== null) {
+                $this->merge([
+                    'phone_number' => $e164,
+                    'phone_country' => $country,
+                ]);
+            }
+        }
     }
 
     /**
@@ -39,10 +53,11 @@ class ShipperRegisterRequest extends FormRequest
             'last_name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users'],
             'password' => ['required', 'confirmed', Rules\Password::defaults()],
+            'phone_country' => ['nullable', 'string', 'size:2'],
             'phone_number' => [
                 'required',
                 'string',
-                'regex:/^(\+84|0)(3[2-9]|5[6|8|9]|7[0|6-9]|8[1-6|8|9]|9[0-4|6-9])[0-9]{7}$/', // Vietnamese phone format
+                new ValidPhoneNumber,
                 'unique:users',
             ],
 
@@ -65,7 +80,7 @@ class ShipperRegisterRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'phone_number.regex' => 'The phone number must be a valid Vietnamese phone number.',
+            'phone_number.regex' => 'The phone number is not valid.',
             'id_card_front.required' => 'Please upload a photo of the front of your ID card.',
             'id_card_back.required' => 'Please upload a photo of the back of your ID card.',
             'driver_license_front.required' => 'Please upload a photo of your driver\'s license.',

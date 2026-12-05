@@ -14,6 +14,7 @@ use App\Models\ProductVariant;
 use App\Models\User;
 use App\Services\InventoryReportService;
 use App\Services\InventoryService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
@@ -31,6 +32,92 @@ class InventoryController extends Controller
         private readonly InventoryService $inventoryService,
         private readonly InventoryReportService $reportService
     ) {}
+
+    /**
+     * Search sellers for the inventory filter combobox.
+     */
+    public function sellers(Request $request): JsonResponse
+    {
+        $this->authorize('viewAny', ProductVariant::class);
+
+        $search = trim((string) $request->input('search'));
+        $search = mb_substr($search, 0, 100);
+
+        $sellers = User::query()
+            ->whereHas('roles', fn ($query) => $query->where('name->en', 'Seller'))
+            ->when($search !== '', function ($query) use ($search) {
+                $like = "%{$search}%";
+
+                $query->where(function ($query) use ($like) {
+                    $query->where('first_name', 'like', $like)
+                        ->orWhere('last_name', 'like', $like)
+                        ->orWhere('username', 'like', $like)
+                        ->orWhereRaw("CONCAT_WS(' ', first_name, last_name) LIKE ?", [$like]);
+                });
+            })
+            ->orderBy('first_name')
+            ->orderBy('last_name')
+            ->limit(20)
+            ->get(['id', 'first_name', 'last_name', 'username']);
+
+        return response()->json([
+            'data' => $sellers->map(function (User $seller) {
+                $name = trim(($seller->first_name ?? '').' '.($seller->last_name ?? ''));
+
+                return [
+                    'value' => (string) $seller->id,
+                    'label' => $name !== '' ? $name : ($seller->username ?? '#'.$seller->id),
+                    'keywords' => $seller->username,
+                ];
+            })->values(),
+        ]);
+    }
+
+    /**
+     * Search variants of one product for the history filter combobox.
+     */
+    public function variants(Request $request, int $productId): JsonResponse
+    {
+        $this->authorize('viewAny', ProductVariant::class);
+
+        Product::query()->findOrFail($productId);
+
+        $search = trim((string) $request->input('search'));
+        $search = mb_substr($search, 0, 100);
+
+        $variants = ProductVariant::query()
+            ->where('product_id', $productId)
+            ->when($search !== '', function ($query) use ($search) {
+                $like = "%{$search}%";
+
+                $query->where(function ($query) use ($like) {
+                    $query->where('variant_name', 'like', $like)
+                        ->orWhere('sku', 'like', $like);
+                });
+            })
+            ->with(['attributeValues.attribute'])
+            ->orderBy('variant_id')
+            ->limit(20)
+            ->get(['variant_id', 'product_id', 'variant_name', 'sku']);
+
+        return response()->json([
+            'data' => $variants->map(function (ProductVariant $variant) {
+                $label = $variant->variant_name ?: ($variant->sku ?: '#'.$variant->variant_id);
+
+                $attributes = $variant->attributeValues
+                    ->map(fn ($value) => trim(($value->attribute?->name ?? '').' '.($value->value ?? '')))
+                    ->filter()
+                    ->join(', ');
+
+                return [
+                    'value' => (string) $variant->variant_id,
+                    'label' => $label,
+                    'description' => $attributes !== '' ? $attributes : null,
+                    'keywords' => trim(($variant->sku ?? '').' '.$attributes),
+                ];
+            })->values(),
+        ]);
+    }
 
     /**
      * Hiển thị danh sách tồn kho sản phẩm (theo biến thể).

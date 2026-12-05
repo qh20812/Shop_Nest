@@ -63,6 +63,7 @@
         "he": "^1.2.0",
         "i18next": "^27.0.0",
         "laravel-vite-plugin": "^3.0.0",
+        "libphonenumber-js": "^1.13.18",
         "lucide-react": "^1.0.0",
         "react": "^19.0.0",
         "react-dom": "^19.0.0",

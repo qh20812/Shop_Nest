@@ -40,6 +40,7 @@ class WalletWithdrawal extends Model
         'code',
         'amount',
         'bank_name',
+        'bank_bin',
         'account_number',
         'account_name',
         'status',

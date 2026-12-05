@@ -4,6 +4,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import Combobox from '@/components/ui/combobox';
 import FormField from '@/components/ui/form-field';
 import { Input } from '@/components/ui/input';
 import { formatDate, formatNumber, formatTime, formatVnd } from '@/lib/format';
@@ -23,6 +24,7 @@ interface EarningsPanelProps {
     activeWithdrawal: WalletWithdrawal | null;
     limits: WithdrawalLimits;
     defaultBank?: DefaultBankAccount | null;
+    bankOptions: Array<{ value: string; label: string; keywords?: string }>;
     onChanged: () => void;
 }
 
@@ -52,11 +54,12 @@ export function EarningsPanel({
     activeWithdrawal,
     limits,
     defaultBank,
+    bankOptions,
     onChanged,
 }: EarningsPanelProps) {
     const { t } = useTranslation();
     const [amountDigits, setAmountDigits] = useState('');
-    const [bankName, setBankName] = useState('');
+    const [bankBin, setBankBin] = useState('');
     const [accountNumber, setAccountNumber] = useState('');
     const [accountName, setAccountName] = useState('');
     const [error, setError] = useState<string | null>(null);
@@ -65,10 +68,12 @@ export function EarningsPanel({
     const lastWithdrawal = withdrawals.find((withdrawal) => withdrawal.status !== 'cancelled');
 
     useEffect(() => {
-        setBankName((current) => current || defaultBank?.bank_name || lastWithdrawal?.bank_name || '');
+        setBankBin((current) => current || defaultBank?.bank_bin || lastWithdrawal?.bank_bin || '');
         setAccountNumber((current) => current || defaultBank?.account_number || lastWithdrawal?.account_number || '');
         setAccountName((current) => current || defaultBank?.account_name || lastWithdrawal?.account_name || '');
     }, [lastWithdrawal, defaultBank]);
+
+    const selectedBank = bankOptions.find((option) => option.value === bankBin);
 
     const parsedAmount = amountDigits === '' ? 0 : Number(amountDigits);
 
@@ -97,7 +102,7 @@ export function EarningsPanel({
             return;
         }
 
-        if (bankName.trim() === '' || accountNumber.trim() === '' || accountName.trim() === '') {
+        if (bankBin.trim() === '' || accountNumber.trim() === '' || accountName.trim() === '') {
             setError(t('Enter the bank account details.'));
 
             return;
@@ -109,7 +114,8 @@ export function EarningsPanel({
         try {
             await axios.post('/wallet/withdrawals', {
                 amount: parsedAmount,
-                bank_name: bankName.trim(),
+                bank_bin: bankBin,
+                bank_name: selectedBank?.label,
                 account_number: accountNumber.trim(),
                 account_name: accountName.trim(),
             });
@@ -221,12 +227,18 @@ export function EarningsPanel({
                     </FormField>
 
                     <FormField label={t('Bank')} htmlFor="wallet-withdrawal-bank">
-                        <Input
+                        <Combobox
                             id="wallet-withdrawal-bank"
-                            type="text"
-                            autoComplete="organization"
-                            value={bankName}
-                            onChange={(event) => setBankName(event.target.value)}
+                            value={bankBin}
+                            onChange={(value) => {
+                                setBankBin(value);
+                                setError(null);
+                            }}
+                            options={bankOptions}
+                            placeholder={t('Select bank')}
+                            searchPlaceholder={t('Search bank')}
+                            emptyMessage={t('No results')}
+                            required
                         />
                     </FormField>
 

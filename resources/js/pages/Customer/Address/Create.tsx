@@ -12,12 +12,13 @@ import { AddressForm, type AddressFormValue, type Division } from './AddressForm
 interface PageProps extends Record<string, unknown> {
     provinces?: Division[];
     errors?: Record<string, string>;
-    defaults?: { name?: string | null; phone?: string | null };
+    defaults?: { name?: string | null; phone?: string | null; phone_country?: string | null };
 }
 
 const emptyAddress: AddressFormValue = {
     name: '',
     phone: '',
+    phone_country: 'VN',
     address: '',
     province_id: '',
     ward_id: '',
@@ -31,6 +32,7 @@ export default function AddressCreate() {
         ...emptyAddress,
         name: defaults?.name ?? '',
         phone: defaults?.phone ?? '',
+        phone_country: defaults?.phone_country ?? 'VN',
     });
     const [processing, setProcessing] = React.useState(false);
 
@@ -43,6 +45,7 @@ export default function AddressCreate() {
             {
                 name: value.name,
                 phone: value.phone,
+                phone_country: value.phone_country,
                 address: value.address,
                 province_id: value.province_id,
                 ward_id: value.ward_id,

@@ -37,6 +37,7 @@ export default function Index() {
             earningsTotals: props.earningsTotals,
             withdrawalLimits: props.withdrawalLimits,
             defaultBank: props.defaultBank,
+            bankOptions: props.bankOptions,
             transactions: props.transactions,
             filters: props.filters,
             typeOptions: props.typeOptions,
@@ -56,6 +57,7 @@ export default function Index() {
             props.earningsTotals,
             props.withdrawalLimits,
             props.defaultBank,
+            props.bankOptions,
             props.transactions,
             props.filters,
             props.typeOptions,
@@ -103,6 +105,7 @@ export default function Index() {
                         activeWithdrawal={state.activeWithdrawal}
                         limits={state.withdrawalLimits}
                         defaultBank={state.defaultBank}
+                        bankOptions={state.bankOptions}
                         onChanged={() => void walletLive.refresh()}
                     />
                 )}

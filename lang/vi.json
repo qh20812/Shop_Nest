@@ -2165,5 +2165,20 @@
     "Support phone": "Điện thoại hỗ trợ",
     "Apply the new commission rate?": "Áp dụng tỷ lệ hoa hồng mới?",
     "This rewrites the commission rate of all :count shops, including shops with their own rate. Delivered orders keep their recorded rate.": "Thao tác này ghi đè tỷ lệ hoa hồng của toàn bộ :count shop, kể cả shop đang có tỷ lệ riêng. Đơn đã giao vẫn giữ tỷ lệ đã ghi.",
-    "Apply to all shops": "Áp dụng cho tất cả shop"
+    "Apply to all shops": "Áp dụng cho tất cả shop",
+    "Country code": "Mã quốc gia",
+    "Current bank: :bank. Select it again from the list.": "Ngân hàng hiện tại: :bank. Hãy chọn lại từ danh sách.",
+    "No results": "Không có kết quả",
+    "Search bank": "Tìm ngân hàng",
+    "Search brand": "Tìm thương hiệu",
+    "Search category": "Tìm danh mục",
+    "Search country": "Tìm quốc gia",
+    "Search province/city": "Tìm tỉnh/thành",
+    "Search seller": "Tìm người bán",
+    "Search variant": "Tìm biến thể",
+    "Search ward": "Tìm xã/phường",
+    "Select bank": "Chọn ngân hàng",
+    "Select brand": "Chọn thương hiệu",
+    "Select category": "Chọn danh mục",
+    "Open options": "Mở lựa chọn"
 }

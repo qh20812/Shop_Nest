@@ -5,6 +5,7 @@ import { useMemo, useState } from 'react';
 import { PageHeader } from '@/components/layout/PageHeader';
 import WorkspaceLayout from '@/components/layout/WorkspaceLayout';
 import { Button } from '@/components/ui/button';
+import Combobox from '@/components/ui/combobox';
 import DataTable from '@/components/ui/data-table';
 import FormField from '@/components/ui/form-field';
 import Pagination from '@/components/ui/pagination';
@@ -350,14 +351,26 @@ export default function History() {
                     }}
                 >
                     <FormField label={t('Variant')} htmlFor="history-variant">
-                        <Select id="history-variant" value={variant} onChange={(event) => setVariant(event.target.value)} surface="glass">
-                            <option value="">{t('All variants')}</option>
-                            {variantOptions.map((option) => (
-                                <option key={option.variant_id} value={option.variant_id}>
-                                    {getVariantLabel(option, locale, t('Variant'))}
-                                </option>
-                            ))}
-                        </Select>
+                        <Combobox
+                            id="history-variant"
+                            value={variant}
+                            onChange={setVariant}
+                            surface="glass"
+                            aria-label={t('Variant')}
+                            options={[
+                                { value: '', label: t('All variants') },
+                                ...variantOptions.map((option) => ({
+                                    value: String(option.variant_id),
+                                    label: getVariantLabel(option, locale, t('Variant')),
+                                    keywords: option.sku ?? undefined,
+                                })),
+                            ]}
+                            placeholder={t('All variants')}
+                            searchPlaceholder={t('Search variant')}
+                            emptyMessage={t('No results')}
+                            searchUrl={`/admin/inventory/${product.product_id}/variants`}
+                            minChars={1}
+                        />
                     </FormField>
 
                     <FormField label={t('Movement type')} htmlFor="history-type">

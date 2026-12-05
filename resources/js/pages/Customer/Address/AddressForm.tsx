@@ -3,9 +3,10 @@ import * as React from 'react';
 
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
+import Combobox from '@/components/ui/combobox';
 import { FormField } from '@/components/ui/form-field';
 import Input from '@/components/ui/input';
-import Select from '@/components/ui/select';
+import PhoneField from '@/components/ui/phone-field';
 import { useTranslation } from '@/lib/i18n';
 
 import styles from '../customer.module.css';
@@ -19,6 +20,7 @@ export interface Division {
 export interface AddressFormValue {
     name: string;
     phone: string;
+    phone_country: string;
     address: string;
     province_id: string;
     ward_id: string;
@@ -114,12 +116,10 @@ export function AddressForm({
                 </FormField>
 
                 <FormField label={t('Phone number')} required error={errors.phone} hint={phoneHint}>
-                    <Input
-                        type="tel"
-                        value={value.phone}
-                        onChange={(event) => update({ phone: event.target.value })}
-                        placeholder="0912 345 678"
-                        autoComplete="tel"
+                    <PhoneField
+                        country={value.phone_country || 'VN'}
+                        local={value.phone}
+                        onChange={(next) => update({ phone_country: next.country, phone: next.local })}
                         invalid={Boolean(errors.phone)}
                         required
                     />
@@ -139,23 +139,29 @@ export function AddressForm({
 
             <div className={styles.addressFormGrid}>
                 <FormField label={t('Province/City')} required error={errors.province_id}>
-                    <Select
+                    <Combobox
                         value={value.province_id}
-                        onChange={(event) => update({ province_id: event.target.value, ward_id: '' })}
-                        placeholder={t('Select province/city')}
+                        onChange={(provinceId) => update({ province_id: provinceId, ward_id: '' })}
                         options={provinces.map((province) => ({ value: String(province.id), label: province.name }))}
+                        placeholder={t('Select province/city')}
+                        searchPlaceholder={t('Search province/city')}
+                        emptyMessage={t('No results')}
                         invalid={Boolean(errors.province_id)}
                         required
                     />
                 </FormField>
 
                 <FormField label={t('Ward')} required error={errors.ward_id}>
-                    <Select
+                    <Combobox
+                        key={value.province_id || 'ward'}
                         value={value.ward_id}
-                        onChange={(event) => update({ ward_id: event.target.value })}
-                        placeholder={loadingWards ? t('Loading...') : t('Select ward')}
+                        onChange={(wardId) => update({ ward_id: wardId })}
                         options={wards.map((ward) => ({ value: String(ward.id), label: ward.name }))}
+                        placeholder={t('Select ward')}
+                        searchPlaceholder={t('Search ward')}
+                        emptyMessage={t('No results')}
                         disabled={!value.province_id || loadingWards}
+                        loading={loadingWards}
                         invalid={Boolean(errors.ward_id)}
                         required
                     />

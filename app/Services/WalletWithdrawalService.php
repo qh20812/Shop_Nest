@@ -24,7 +24,7 @@ class WalletWithdrawalService
     public function __construct(private WalletService $walletService) {}
 
     /**
-     * @param  array{bank_name?: string|null, account_number?: string|null, account_name?: string|null}  $bank
+     * @param  array{bank_name?: string|null, bank_bin?: string|null, account_number?: string|null, account_name?: string|null}  $bank
      */
     public function create(User $user, float $amount, array $bank = []): WalletWithdrawal
     {
@@ -60,6 +60,7 @@ class WalletWithdrawalService
                         'code' => $this->generateCode(),
                         'amount' => $amount,
                         'bank_name' => $bank['bank_name'] ?? null,
+                        'bank_bin' => $bank['bank_bin'] ?? null,
                         'account_number' => $bank['account_number'] ?? null,
                         'account_name' => $bank['account_name'] ?? null,
                         'status' => WalletWithdrawal::STATUS_PENDING,
@@ -176,6 +177,7 @@ class WalletWithdrawalService
             'status' => $withdrawal->status,
             'amount' => (float) $withdrawal->amount,
             'bank_name' => $withdrawal->bank_name,
+            'bank_bin' => $withdrawal->bank_bin,
             'account_number' => $withdrawal->account_number,
             'account_name' => $withdrawal->account_name,
             'requested_at' => $withdrawal->requested_at,

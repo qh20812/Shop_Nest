@@ -5,6 +5,7 @@ namespace App\Http\Controllers\User;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\UpdateProfileRequest;
 use App\Models\User;
+use App\Support\PhoneNumber;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
@@ -72,6 +73,8 @@ class ProfileController extends Controller
             'last_name' => $user->last_name,
             'email' => $user->email,
             'phone_number' => $user->phone_number,
+            'phone_country' => $user->phone_country ?: PhoneNumber::split($user->phone_number)['country'],
+            'phone_local' => PhoneNumber::split($user->phone_number)['local'],
             'gender' => $user->gender,
             'date_of_birth' => $user->date_of_birth?->toDateString(),
             'avatar' => $user->avatar,

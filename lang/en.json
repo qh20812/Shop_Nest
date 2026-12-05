@@ -2165,5 +2165,20 @@
     "Support phone": "Support phone",
     "Apply the new commission rate?": "Apply the new commission rate?",
     "This rewrites the commission rate of all :count shops, including shops with their own rate. Delivered orders keep their recorded rate.": "This rewrites the commission rate of all :count shops, including shops with their own rate. Delivered orders keep their recorded rate.",
-    "Apply to all shops": "Apply to all shops"
+    "Apply to all shops": "Apply to all shops",
+    "Country code": "Country code",
+    "Current bank: :bank. Select it again from the list.": "Current bank: :bank. Select it again from the list.",
+    "No results": "No results",
+    "Search bank": "Search bank",
+    "Search brand": "Search brand",
+    "Search category": "Search category",
+    "Search country": "Search country",
+    "Search province/city": "Search province/city",
+    "Search seller": "Search seller",
+    "Search variant": "Search variant",
+    "Search ward": "Search ward",
+    "Select bank": "Select bank",
+    "Select brand": "Select brand",
+    "Select category": "Select category",
+    "Open options": "Open options"
 }

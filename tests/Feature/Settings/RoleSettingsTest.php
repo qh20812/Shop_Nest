@@ -3,6 +3,7 @@
 namespace Tests\Feature\Settings;
 
 use App\Enums\NotificationType;
+use App\Models\Product;
 use App\Models\ProductVariant;
 use App\Models\Role;
 use App\Models\Shop;
@@ -136,7 +137,7 @@ class RoleSettingsTest extends TestCase
 
         $this->actingAs($seller)
             ->put('/seller/settings/payments', [
-                'bank_name' => 'Vietcombank',
+                'bank_bin' => '970436',
                 'account_number' => '0123456789',
                 'account_name' => 'NGUYEN VAN A',
             ])
@@ -144,6 +145,7 @@ class RoleSettingsTest extends TestCase
 
         $seller->refresh();
 
+        $this->assertSame('970436', $seller->bank_bin);
         $this->assertSame('Vietcombank', $seller->bank_name);
         $this->assertSame('0123456789', $seller->bank_account_number);
         $this->assertSame('NGUYEN VAN A', $seller->bank_account_name);
@@ -261,6 +263,65 @@ class RoleSettingsTest extends TestCase
             ->get('/settings/profile')
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page->where('siteContact.email', 'boot@example.com'));
+    }
+
+    public function test_seller_settings_accept_international_phone_numbers(): void
+    {
+        $seller = $this->userWithRole('Seller');
+
+        $this->actingAs($seller)
+            ->patch('/seller/settings/profile', [
+                'username' => 'seller_phone',
+                'first_name' => 'Sell',
+                'last_name' => 'Er',
+                'email' => 'seller-phone@example.com',
+                'phone_country' => 'US',
+                'phone_number' => '4155552671',
+            ])
+            ->assertSessionHasNoErrors()
+            ->assertRedirect('/seller/settings/profile');
+
+        $seller->refresh();
+
+        $this->assertSame('+14155552671', $seller->phone_number);
+        $this->assertSame('US', $seller->phone_country);
+
+        $this->actingAs($seller)
+            ->get('/seller/settings/profile')
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('user.phone_country', 'US')
+                ->where('user.phone_local', '4155552671'));
+    }
+
+    public function test_admin_can_search_sellers_for_the_inventory_filter(): void
+    {
+        $admin = $this->userWithRole('Admin');
+        $seller = $this->userWithRole('Seller');
+        $seller->update(['first_name' => 'Nguyen', 'last_name' => 'Searchable']);
+
+        $this->actingAs($admin)
+            ->getJson('/admin/inventory/sellers?search=Searchable')
+            ->assertOk()
+            ->assertJsonPath('data.0.value', (string) $seller->id)
+            ->assertJsonPath('data.0.label', 'Nguyen Searchable');
+    }
+
+    public function test_admin_can_search_variants_of_a_product(): void
+    {
+        $admin = $this->userWithRole('Admin');
+        $seller = $this->userWithRole('Seller');
+        $product = Product::factory()->create(['seller_id' => $seller->id]);
+        $variant = ProductVariant::factory()->create([
+            'product_id' => $product->product_id,
+            'variant_name' => 'Ocean Blue',
+            'sku' => 'OCEAN-1',
+        ]);
+
+        $this->actingAs($admin)
+            ->getJson("/admin/inventory/{$product->product_id}/variants?search=Ocean")
+            ->assertOk()
+            ->assertJsonPath('data.0.value', (string) $variant->variant_id)
+            ->assertJsonPath('data.0.label', 'Ocean Blue');
     }
 
     /**

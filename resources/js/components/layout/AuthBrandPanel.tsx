@@ -40,9 +40,9 @@ const trustPointKeys = ['Verified shops', 'Returns per policy', 'Hotline support
 
 export function AuthBrandPanel({ role = 'customer', eyebrow, headline, description, className }: AuthBrandPanelProps) {
     const { t } = useTranslation();
-    const siteContact = usePage<{ siteContact?: { email: string; phone: string } }>().props.siteContact;
+    const siteContact = usePage<{ siteContact?: { email: string; phone: string; phone_display?: string } }>().props.siteContact;
     const contactEmail = siteContact?.email || 'support@shopnest.id.vn';
-    const contactPhone = siteContact?.phone || '1900 6886';
+    const contactPhone = siteContact?.phone_display || siteContact?.phone || '1900 6886';
     const content = roleContentKeys[role];
 
     return (

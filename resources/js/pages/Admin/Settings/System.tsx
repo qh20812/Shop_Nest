@@ -6,8 +6,10 @@ import { ConfirmDialog } from '@/components/feedback/ConfirmDialog';
 import { SettingsShell } from '@/components/layout/SettingsShell';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import Combobox from '@/components/ui/combobox';
 import { FormField } from '@/components/ui/form-field';
 import Input from '@/components/ui/input';
+import PhoneField from '@/components/ui/phone-field';
 import { Switch } from '@/components/ui/switch';
 import { useTranslation } from '@/lib/i18n';
 
@@ -31,8 +33,9 @@ interface PageProps extends Record<string, unknown> {
         };
         topup: { min_amount: number; max_amount: number };
         withdrawal: { min_amount: number; max_amount: number };
-        contact: { email: string; phone: string; address: string };
+        contact: { email: string; phone: string; phone_country: string; phone_local: string; address: string };
     };
+    bankOptions: Array<{ value: string; label: string; keywords?: string }>;
     providers: ProviderRow[];
     shopsCount: number;
     settingsBaseUrl?: string;
@@ -42,19 +45,18 @@ type SystemForm = {
     commission_rate: string;
     vietqr: {
         bank_bin: string;
-        bank_name: string;
         account_no: string;
         account_name: string;
     };
     topup: { min_amount: string; max_amount: string };
     withdrawal: { min_amount: string; max_amount: string };
-    contact: { email: string; phone: string; address: string };
+    contact: { email: string; phone_country: string; phone: string; address: string };
     providers: Record<string, { enabled: boolean; tracking_url: string }>;
 };
 
 export default function AdminSystemSettings() {
     const { t } = useTranslation();
-    const { values, providers, shopsCount, settingsBaseUrl = '/admin/settings' } = usePage<PageProps>().props;
+    const { values, providers, shopsCount, bankOptions, settingsBaseUrl = '/admin/settings' } = usePage<PageProps>().props;
     const [confirmOpen, setConfirmOpen] = React.useState(false);
 
     const providerValues = Object.fromEntries(
@@ -63,7 +65,11 @@ export default function AdminSystemSettings() {
 
     const form = useForm<SystemForm>({
         commission_rate: String(values.commission_rate),
-        vietqr: { ...values.vietqr },
+        vietqr: {
+            bank_bin: values.vietqr.bank_bin,
+            account_no: values.vietqr.account_no,
+            account_name: values.vietqr.account_name,
+        },
         topup: {
             min_amount: String(values.topup.min_amount),
             max_amount: String(values.topup.max_amount),
@@ -72,7 +78,12 @@ export default function AdminSystemSettings() {
             min_amount: String(values.withdrawal.min_amount),
             max_amount: String(values.withdrawal.max_amount),
         },
-        contact: { ...values.contact },
+        contact: {
+            email: values.contact.email,
+            phone_country: values.contact.phone_country || 'VN',
+            phone: values.contact.phone_local || values.contact.phone,
+            address: values.contact.address,
+        },
         providers: providerValues,
     });
 
@@ -156,17 +167,20 @@ export default function AdminSystemSettings() {
                             </div>
 
                             <div className={styles.formGrid}>
-                                <FormField label={t('Bank BIN')} error={form.errors['vietqr.bank_bin']}>
-                                    <Input
+                                <FormField label={t('Bank')} required error={form.errors['vietqr.bank_bin']}>
+                                    <Combobox
                                         value={form.data.vietqr.bank_bin}
-                                        onChange={(event) => form.setData('vietqr', { ...form.data.vietqr, bank_bin: event.target.value })}
+                                        onChange={(value) => form.setData('vietqr', { ...form.data.vietqr, bank_bin: value })}
+                                        options={bankOptions}
+                                        placeholder={t('Select bank')}
+                                        searchPlaceholder={t('Search bank')}
+                                        emptyMessage={t('No results')}
+                                        invalid={Boolean(form.errors['vietqr.bank_bin'])}
+                                        required
                                     />
                                 </FormField>
-                                <FormField label={t('Bank name')} error={form.errors['vietqr.bank_name']}>
-                                    <Input
-                                        value={form.data.vietqr.bank_name}
-                                        onChange={(event) => form.setData('vietqr', { ...form.data.vietqr, bank_name: event.target.value })}
-                                    />
+                                <FormField label={t('Bank BIN')}>
+                                    <Input value={form.data.vietqr.bank_bin} readOnly aria-readonly="true" />
                                 </FormField>
                                 <FormField label={t('Account number')} error={form.errors['vietqr.account_no']}>
                                     <Input
@@ -272,9 +286,13 @@ export default function AdminSystemSettings() {
                                     />
                                 </FormField>
                                 <FormField label={t('Support phone')} error={form.errors['contact.phone']}>
-                                    <Input
-                                        value={form.data.contact.phone}
-                                        onChange={(event) => form.setData('contact', { ...form.data.contact, phone: event.target.value })}
+                                    <PhoneField
+                                        country={form.data.contact.phone_country}
+                                        local={form.data.contact.phone}
+                                        onChange={(value) =>
+                                            form.setData('contact', { ...form.data.contact, phone_country: value.country, phone: value.local })
+                                        }
+                                        invalid={Boolean(form.errors['contact.phone'])}
                                     />
                                 </FormField>
                                 <FormField label={t('Address')} error={form.errors['contact.address']} className={styles.formGridFull}>

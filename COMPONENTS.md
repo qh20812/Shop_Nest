@@ -28,6 +28,8 @@ Quy tắc:
 | `input.tsx` | `Input` | `size`, `surface`, `shape`, `invalid`, icon slot |
 | `textarea.tsx` | `Textarea` | resize dọc, `surface`; error qua `FormField` |
 | `select.tsx` | `Select` | `options`, `size`, `surface`, `shape`, `invalid` |
+| `combobox.tsx` | `Combobox` | searchable single-select; panel nền đặc, radius 16/10; `searchUrl` cho remote search; `surface` chỉ đổi nền input |
+| `phone-field.tsx` | `PhoneField` | combobox mã quốc gia + số nội địa; dùng `libphonenumber-js` (lazy theo page) |
 | `checkbox.tsx` | `Checkbox` | label + description |
 | `radio-card.tsx` | `RadioCard` | chọn một trong danh sách card |
 | `switch.tsx` | `Switch` | bật/tắt; hiện chỉ dùng qua `commerce/PreferenceRow` |

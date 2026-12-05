@@ -7,6 +7,8 @@ use App\Http\Controllers\Controller;
 use App\Models\AdministrativeDivision;
 use App\Models\Country;
 use App\Models\UserAddress;
+use App\Rules\ValidPhoneNumber;
+use App\Support\PhoneNumber;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Inertia\Inertia;
@@ -25,7 +27,8 @@ class AddressController extends Controller
                 return [
                     'id' => $address->id,
                     'name' => $address->full_name,
-                    'phone' => $address->phone_number,
+                    'phone' => PhoneNumber::split($address->phone_number)['local'],
+                    'phone_country' => PhoneNumber::split($address->phone_number)['country'],
                     'address' => $address->street_address,
                     'ward' => $address->ward->name['vi'] ?? '',
                     'district' => '', // Không còn quận/huyện
@@ -63,7 +66,8 @@ class AddressController extends Controller
             'provinces' => $provinces,
             'defaults' => [
                 'name' => Auth::user()->full_name,
-                'phone' => Auth::user()->phone_number,
+                'phone' => PhoneNumber::split(Auth::user()->phone_number)['local'],
+                'phone_country' => Auth::user()->phone_country ?: PhoneNumber::split(Auth::user()->phone_number)['country'],
             ],
         ]);
     }
@@ -73,9 +77,12 @@ class AddressController extends Controller
     {
         $vietnam = Country::where('iso_code_2', 'VN')->first();
 
+        $this->normalizePhone($request);
+
         $validated = $request->validate([
             'name' => 'required|string|max:100',
-            'phone' => 'required|string|regex:/^([0-9\s\-\+\(\)]*)$/|min:10|max:15',
+            'phone_country' => 'nullable|string|size:2',
+            'phone' => ['required', 'string', new ValidPhoneNumber],
             'address' => 'required|string|max:255',
             'province_id' => 'required|exists:administrative_divisions,id',
             'ward_id' => 'required|exists:administrative_divisions,id',
@@ -119,7 +126,8 @@ class AddressController extends Controller
         $addressData = [
             'id' => $address->id,
             'name' => $address->full_name,
-            'phone' => $address->phone_number,
+            'phone' => PhoneNumber::split($address->phone_number)['local'],
+            'phone_country' => PhoneNumber::split($address->phone_number)['country'],
             'address' => $address->street_address,
             'ward' => $address->ward->name['vi'] ?? '',
             'district' => '', // Không còn quận/huyện
@@ -174,7 +182,8 @@ class AddressController extends Controller
         $addressData = [
             'id' => $address->id,
             'name' => $address->full_name,
-            'phone' => $address->phone_number,
+            'phone' => PhoneNumber::split($address->phone_number)['local'],
+            'phone_country' => PhoneNumber::split($address->phone_number)['country'],
             'address' => $address->street_address,
             'province_id' => $address->province_id,
             'ward_id' => $address->ward_id,
@@ -199,9 +208,12 @@ class AddressController extends Controller
 
         $vietnam = Country::where('iso_code_2', 'VN')->first();
 
+        $this->normalizePhone($request);
+
         $validated = $request->validate([
             'name' => 'required|string|max:100',
-            'phone' => 'required|string|regex:/^([0-9\s\-\+\(\)]*)$/|min:10|max:15',
+            'phone_country' => 'nullable|string|size:2',
+            'phone' => ['required', 'string', new ValidPhoneNumber],
             'address' => 'required|string|max:255',
             'province_id' => 'required|exists:administrative_divisions,id',
             'ward_id' => 'required|exists:administrative_divisions,id',
@@ -230,6 +242,23 @@ class AddressController extends Controller
 
         return redirect()->route('user.addresses.index')
             ->with('success', 'Cập nhật địa chỉ thành công.');
+    }
+
+    private function normalizePhone(Request $request): void
+    {
+        if (! filled($request->input('phone'))) {
+            return;
+        }
+
+        $country = (string) ($request->input('phone_country') ?: PhoneNumber::DEFAULT_REGION);
+        $e164 = PhoneNumber::combine($country, (string) $request->input('phone'));
+
+        if ($e164 !== null) {
+            $request->merge([
+                'phone' => $e164,
+                'phone_country' => $country,
+            ]);
+        }
     }
 
     // 7. Xóa địa chỉ

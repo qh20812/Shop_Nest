@@ -29,8 +29,8 @@ const insetCardVariant = 'inset' as const;
 export default function Contact() {
     const { success } = useToast();
     const { t } = useTranslation();
-    const siteContact = usePage<{ siteContact?: { email: string; phone: string; address: string } }>().props.siteContact;
-    const contactPhone = siteContact?.phone || '1900 6886';
+    const siteContact = usePage<{ siteContact?: { email: string; phone: string; phone_display?: string; address: string } }>().props.siteContact;
+    const contactPhone = siteContact?.phone_display || siteContact?.phone || '1900 6886';
     const contactEmail = siteContact?.email || 'support@shopnest.id.vn';
     const [submitting, setSubmitting] = React.useState(false);
 

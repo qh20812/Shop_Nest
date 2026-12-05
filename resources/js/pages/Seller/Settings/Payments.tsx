@@ -5,6 +5,7 @@ import * as React from 'react';
 import { SettingsShell } from '@/components/layout/SettingsShell';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import Combobox from '@/components/ui/combobox';
 import { FormField } from '@/components/ui/form-field';
 import Input from '@/components/ui/input';
 import { useTranslation } from '@/lib/i18n';
@@ -15,26 +16,29 @@ const INSET_VARIANT = 'inset' as const;
 
 interface PageProps extends Record<string, unknown> {
     bank: {
+        bank_bin: string | null;
         bank_name: string | null;
         account_number: string | null;
         account_name: string | null;
     };
+    bankOptions: Array<{ value: string; label: string; keywords?: string }>;
+    legacyBankName?: string | null;
     settingsScope?: 'seller';
     settingsBaseUrl?: string;
 }
 
 interface PaymentForm {
-    bank_name: string;
+    bank_bin: string;
     account_number: string;
     account_name: string;
 }
 
 export default function SellerPaymentSettings() {
     const { t } = useTranslation();
-    const { bank, settingsBaseUrl = '/seller/settings' } = usePage<PageProps>().props;
+    const { bank, bankOptions, legacyBankName, settingsBaseUrl = '/seller/settings' } = usePage<PageProps>().props;
 
     const { data, setData, put, processing, errors, recentlySuccessful } = useForm<PaymentForm>({
-        bank_name: bank.bank_name ?? '',
+        bank_bin: bank.bank_bin ?? '',
         account_number: bank.account_number ?? '',
         account_name: bank.account_name ?? '',
     });
@@ -63,12 +67,15 @@ export default function SellerPaymentSettings() {
                             </p>
 
                             <div className={styles.formGrid}>
-                                <FormField label={t('Bank')} required error={errors.bank_name}>
-                                    <Input
-                                        value={data.bank_name}
-                                        onChange={(event) => setData('bank_name', event.target.value)}
-                                        autoComplete="organization"
-                                        invalid={Boolean(errors.bank_name)}
+                                <FormField label={t('Bank')} required error={errors.bank_bin}>
+                                    <Combobox
+                                        value={data.bank_bin}
+                                        onChange={(value) => setData('bank_bin', value)}
+                                        options={bankOptions}
+                                        placeholder={t('Select bank')}
+                                        searchPlaceholder={t('Search bank')}
+                                        emptyMessage={t('No results')}
+                                        invalid={Boolean(errors.bank_bin)}
                                         required
                                     />
                                 </FormField>
@@ -107,6 +114,7 @@ export default function SellerPaymentSettings() {
                     <Card padding="lg" variant={INSET_VARIANT} className={styles.sideCard}>
                         <h3 className={styles.cardTitle}>{t('Before you save')}</h3>
                         <ul className={styles.tipsList}>
+                            {legacyBankName ? <li>{t('Current bank: :bank. Select it again from the list.', { bank: legacyBankName })}</li> : null}
                             <li>{t('Use the account holder name as printed on the bank book.')}</li>
                             <li>{t('Double-check the account number before the first withdrawal.')}</li>
                             <li>{t('Admins transfer manually and confirm each request.')}</li>

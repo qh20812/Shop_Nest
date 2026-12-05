@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\RegisterRequest;
 use App\Models\Role;
 use App\Models\User;
+use App\Support\PhoneNumber;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
@@ -50,7 +51,7 @@ class RegisteredUserController extends Controller
             $username = $this->generateUniqueUsername();
         } elseif ($isPhone) {
             // Input is phone number - set phone and generate username
-            $phoneNumber = $identifier;
+            $phoneNumber = PhoneNumber::normalize($identifier) ?? $identifier;
             $username = $this->generateUniqueUsername();
         } else {
             // Input is username - use it directly and email will be null
@@ -77,6 +78,7 @@ class RegisteredUserController extends Controller
             'first_name' => null, // Will be null initially
             'last_name' => null,  // Will be null initially
             'phone_number' => $phoneNumber,
+            'phone_country' => $phoneNumber ? PhoneNumber::split($phoneNumber)['country'] : null,
             'provider' => 'manual',
             'avatar' => null, // Manual users start with null avatar (will show initials)
             // Note: first_name, last_name, phone_number will be null initially

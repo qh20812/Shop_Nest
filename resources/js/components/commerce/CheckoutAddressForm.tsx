@@ -4,9 +4,10 @@ import * as React from 'react';
 
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
+import Combobox from '@/components/ui/combobox';
 import { FormField } from '@/components/ui/form-field';
 import Input from '@/components/ui/input';
-import Select from '@/components/ui/select';
+import PhoneField from '@/components/ui/phone-field';
 
 import styles from './commerce.module.css';
 
@@ -19,6 +20,7 @@ interface AddressOption {
 export interface NewAddress {
     name: string;
     phone: string;
+    phone_country: string;
     address: string;
     province_id: string;
     ward_id: string;
@@ -38,6 +40,7 @@ export default function CheckoutAddressForm({ defaultName = '', defaultPhone = '
     const [formData, setFormData] = React.useState<NewAddress>({
         name: defaultName,
         phone: defaultPhone,
+        phone_country: 'VN',
         address: '',
         province_id: '',
         ward_id: '',
@@ -106,12 +109,10 @@ export default function CheckoutAddressForm({ defaultName = '', defaultPhone = '
                     />
                 </FormField>
                 <FormField label={t('Phone number')} required hint={phoneHint}>
-                    <Input
-                        type="tel"
-                        value={formData.phone}
-                        onChange={(event) => setFormData((current) => ({ ...current, phone: event.target.value }))}
-                        placeholder="0912 345 678"
-                        autoComplete="tel"
+                    <PhoneField
+                        country={formData.phone_country}
+                        local={formData.phone}
+                        onChange={(value) => setFormData((current) => ({ ...current, phone_country: value.country, phone: value.local }))}
                         required
                     />
                 </FormField>
@@ -129,27 +130,33 @@ export default function CheckoutAddressForm({ defaultName = '', defaultPhone = '
 
             <div className={styles.addressFormGrid}>
                 <FormField label={t('Province/City')} required>
-                    <Select
+                    <Combobox
                         value={formData.province_id}
-                        onChange={(event) => {
-                            const provinceId = event.target.value;
+                        onChange={(provinceId) => {
                             setFormData((current) => ({ ...current, province_id: provinceId, ward_id: '' }));
                             setWards([]);
                             loadWards(provinceId);
                         }}
-                        placeholder={loadingProvinces ? t('Loading...') : t('Select province/city')}
                         options={provinces.map((province) => ({ value: String(province.id), label: province.name }))}
+                        placeholder={t('Select province/city')}
+                        searchPlaceholder={t('Search province/city')}
+                        emptyMessage={t('No results')}
                         disabled={loadingProvinces}
+                        loading={loadingProvinces}
                         required
                     />
                 </FormField>
                 <FormField label={t('Ward')} required>
-                    <Select
+                    <Combobox
+                        key={formData.province_id || 'ward'}
                         value={formData.ward_id}
-                        onChange={(event) => setFormData((current) => ({ ...current, ward_id: event.target.value }))}
-                        placeholder={loadingWards ? t('Loading...') : t('Select ward')}
+                        onChange={(wardId) => setFormData((current) => ({ ...current, ward_id: wardId }))}
                         options={wards.map((ward) => ({ value: String(ward.id), label: ward.name }))}
+                        placeholder={t('Select ward')}
+                        searchPlaceholder={t('Search ward')}
+                        emptyMessage={t('No results')}
                         disabled={!formData.province_id || loadingWards}
+                        loading={loadingWards}
                         required
                     />
                 </FormField>

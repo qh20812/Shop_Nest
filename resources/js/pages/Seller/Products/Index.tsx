@@ -3,6 +3,7 @@ import { ConfirmDialog } from '@/components/feedback/ConfirmDialog';
 import { PageHeader } from '@/components/layout/PageHeader';
 import WorkspaceLayout from '@/components/layout/WorkspaceLayout';
 import { Button } from '@/components/ui/button';
+import Combobox from '@/components/ui/combobox';
 import { DropdownMenu } from '@/components/ui/dropdown-menu';
 import { IconButton } from '@/components/ui/icon-button';
 import { Input } from '@/components/ui/input';
@@ -316,30 +317,41 @@ export default function Index() {
                         </div>
 
                         <div className="sn-filter-panel__field">
-                            <Select
+                            <Combobox
                                 value={categoryId}
-                                onChange={(event) => setCategoryId(event.target.value)}
+                                onChange={setCategoryId}
                                 aria-label={t('Category')}
                                 surface="glass"
-                            >
-                                <option value="">{t('All Categories')}</option>
-                                {(categories ?? []).map((category) => (
-                                    <option key={category.category_id} value={category.category_id}>
-                                        {getStringValue(category.name)}
-                                    </option>
-                                ))}
-                            </Select>
+                                options={[
+                                    { value: '', label: t('All Categories') },
+                                    ...(categories ?? []).map((category) => ({
+                                        value: String(category.category_id),
+                                        label: getStringValue(category.name),
+                                    })),
+                                ]}
+                                placeholder={t('All Categories')}
+                                searchPlaceholder={t('Search category')}
+                                emptyMessage={t('No results')}
+                            />
                         </div>
 
                         <div className="sn-filter-panel__field">
-                            <Select value={brandId} onChange={(event) => setBrandId(event.target.value)} aria-label={t('Brand')} surface="glass">
-                                <option value="">{t('All Brands')}</option>
-                                {(brands ?? []).map((brand) => (
-                                    <option key={brand.brand_id} value={brand.brand_id}>
-                                        {getStringValue(brand.name)}
-                                    </option>
-                                ))}
-                            </Select>
+                            <Combobox
+                                value={brandId}
+                                onChange={setBrandId}
+                                aria-label={t('Brand')}
+                                surface="glass"
+                                options={[
+                                    { value: '', label: t('All Brands') },
+                                    ...(brands ?? []).map((brand) => ({
+                                        value: String(brand.brand_id),
+                                        label: getStringValue(brand.name),
+                                    })),
+                                ]}
+                                placeholder={t('All Brands')}
+                                searchPlaceholder={t('Search brand')}
+                                emptyMessage={t('No results')}
+                            />
                         </div>
 
                         <div className="sn-filter-panel__field">

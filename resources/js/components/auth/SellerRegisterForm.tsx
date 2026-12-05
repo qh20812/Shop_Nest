@@ -6,6 +6,7 @@ import authPage from '@/components/auth/auth-page.module.css';
 import { Button } from '@/components/ui/button';
 import { FormField } from '@/components/ui/form-field';
 import Input from '@/components/ui/input';
+import PhoneField from '@/components/ui/phone-field';
 import { TextLink } from '@/components/ui/text-link';
 import { Heading, Text } from '@/components/ui/typography';
 import { cx } from '@/lib/cx';
@@ -18,6 +19,7 @@ export default function SellerRegisterForm() {
         last_name: '',
         username: '',
         email: '',
+        phone_country: 'VN',
         phone_number: '',
         shop_name: '',
         shop_address: '',
@@ -89,12 +91,15 @@ export default function SellerRegisterForm() {
                         />
                     </FormField>
                     <FormField label={t('Phone number')} required error={errors.phone_number}>
-                        <Input
-                            value={data.phone_number}
-                            onChange={(event) => setData('phone_number', event.target.value)}
-                            placeholder="0912 345 678"
-                            autoComplete="tel"
+                        <PhoneField
+                            country={data.phone_country}
+                            local={data.phone_number}
+                            onChange={(value) => {
+                                setData('phone_country', value.country);
+                                setData('phone_number', value.local);
+                            }}
                             invalid={Boolean(errors.phone_number)}
+                            required
                         />
                     </FormField>
                 </div>

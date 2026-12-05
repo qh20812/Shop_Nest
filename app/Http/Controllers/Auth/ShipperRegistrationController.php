@@ -42,6 +42,7 @@ class ShipperRegistrationController extends Controller
                     'email' => $request->email,
                     'locale' => app()->getLocale(),
                     'phone_number' => $request->phone_number,
+                    'phone_country' => $request->phone_country ?? 'VN',
                     'password' => Hash::make($request->password),
                     'username' => $this->generateUsername($request->first_name, $request->last_name),
                     'is_active' => true,

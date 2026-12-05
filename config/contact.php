@@ -11,6 +11,6 @@ return [
     |
     */
     'email' => env('SHOPNEST_SUPPORT_EMAIL', 'support@shopnest.id.vn'),
-    'phone' => env('SHOPNEST_SUPPORT_PHONE', '1900 6886'),
+    'phone' => env('SHOPNEST_SUPPORT_PHONE', ''),
     'address' => env('SHOPNEST_SUPPORT_ADDRESS', 'Tầng 5 Tòa nhà Emporium, 184 Lê Đại Hành, Phường 15, Quận 11, TP. Hồ Chí Minh'),
 ];

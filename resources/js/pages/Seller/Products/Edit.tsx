@@ -1,6 +1,8 @@
 import WorkspaceLayout from '@/components/layout/WorkspaceLayout';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import Combobox from '@/components/ui/combobox';
+import { FormField } from '@/components/ui/form-field';
 import Header from '@/components/ui/header';
 import { Input } from '@/components/ui/input';
 import PrimaryInput from '@/components/ui/primary-input';
@@ -220,24 +222,20 @@ function EditContent() {
     );
 
     const categoryOptions = useMemo<CategoryOption[]>(
-        () => [
-            { value: '', label: t('-- Select Category --') },
-            ...categories.map((category) => ({
+        () =>
+            categories.map((category) => ({
                 value: String(category.category_id),
                 label: getLocalizedValue(category.name, 'vi') || t('Unnamed Category'),
             })),
-        ],
         [categories, getLocalizedValue, t],
     );
 
     const brandOptions = useMemo<CategoryOption[]>(
-        () => [
-            { value: '', label: t('-- Select Brand --') },
-            ...brands.map((brand) => ({
+        () =>
+            brands.map((brand) => ({
                 value: String(brand.brand_id),
                 label: getLocalizedValue(brand.name, 'vi') || t('Unnamed Brand'),
             })),
-        ],
         [brands, getLocalizedValue, t],
     );
 
@@ -582,26 +580,30 @@ function EditContent() {
                                 error={form.errors.sku}
                                 required
                             />
-                            <PrimaryInput
-                                label={t('Category')}
-                                name="category_id"
-                                type="select"
-                                value={form.data.category_id}
-                                onChange={(event) => form.setData('category_id', event.target.value)}
-                                options={categoryOptions}
-                                error={form.errors.category_id}
-                                required
-                            />
-                            <PrimaryInput
-                                label={t('Brand')}
-                                name="brand_id"
-                                type="select"
-                                value={form.data.brand_id}
-                                onChange={(event) => form.setData('brand_id', event.target.value)}
-                                options={brandOptions}
-                                error={form.errors.brand_id}
-                                required
-                            />
+                            <FormField label={t('Category')} required error={form.errors.category_id}>
+                                <Combobox
+                                    value={form.data.category_id}
+                                    onChange={(value) => form.setData('category_id', value)}
+                                    options={categoryOptions}
+                                    placeholder={t('Select category')}
+                                    searchPlaceholder={t('Search category')}
+                                    emptyMessage={t('No results')}
+                                    invalid={Boolean(form.errors.category_id)}
+                                    required
+                                />
+                            </FormField>
+                            <FormField label={t('Brand')} required error={form.errors.brand_id}>
+                                <Combobox
+                                    value={form.data.brand_id}
+                                    onChange={(value) => form.setData('brand_id', value)}
+                                    options={brandOptions}
+                                    placeholder={t('Select brand')}
+                                    searchPlaceholder={t('Search brand')}
+                                    emptyMessage={t('No results')}
+                                    invalid={Boolean(form.errors.brand_id)}
+                                    required
+                                />
+                            </FormField>
                             <PrimaryInput
                                 label={t('Status')}
                                 name="status"

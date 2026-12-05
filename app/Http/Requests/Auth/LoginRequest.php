@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Auth;
 
 use App\Models\User;
+use App\Support\PhoneNumber;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -63,14 +64,8 @@ class LoginRequest extends FormRequest
 
         // Normalize identifier based on field
         if ($field === 'phone_number') {
-            // Remove spaces, convert leading 0 to +84, ensure starts with +
-            $identifier = str_replace(' ', '', $identifier);
-            if (str_starts_with($identifier, '0')) {
-                $identifier = '+84'.substr($identifier, 1);
-            }
-            if (! str_starts_with($identifier, '+')) {
-                $identifier = '+'.$identifier;
-            }
+            // Accept local VN numbers and full E.164 international numbers.
+            $identifier = PhoneNumber::normalize($identifier) ?? $identifier;
         } elseif ($field === 'username') {
             $identifier = strtolower($identifier);
         } elseif ($field === 'email') {

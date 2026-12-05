@@ -3,6 +3,8 @@
 namespace App\Http\Requests\Settings;
 
 use App\Models\User;
+use App\Rules\ValidPhoneNumber;
+use App\Support\PhoneNumber;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -14,9 +16,11 @@ class ProfileUpdateRequest extends FormRequest
      *
      * @return array<string, ValidationRule|array<mixed>|string>
      */
-    public function authorize(): bool{
+    public function authorize(): bool
+    {
         return true;
     }
+
     public function rules(): array
     {
         return [
@@ -38,11 +42,8 @@ class ProfileUpdateRequest extends FormRequest
                 'max:255',
                 Rule::unique(User::class)->ignore($this->user()->id),
             ],
-            'phone_number' => [
-                'nullable',
-                'string',
-                'regex:/^(0[3|5|7|8|9])+([0-9]{8})\b$/',
-            ],
+            'phone_country' => ['nullable', 'string', 'size:2'],
+            'phone_number' => ['nullable', 'string', new ValidPhoneNumber],
             'avatar' => [
                 'nullable',
                 'image',
@@ -51,5 +52,22 @@ class ProfileUpdateRequest extends FormRequest
             ],
             'remove_avatar' => ['nullable', 'boolean'],
         ];
+    }
+
+    protected function prepareForValidation(): void
+    {
+        if (! filled($this->input('phone_number'))) {
+            return;
+        }
+
+        $country = (string) ($this->input('phone_country') ?: PhoneNumber::DEFAULT_REGION);
+        $e164 = PhoneNumber::combine($country, (string) $this->input('phone_number'));
+
+        if ($e164 !== null) {
+            $this->merge([
+                'phone_number' => $e164,
+                'phone_country' => $country,
+            ]);
+        }
     }
 }

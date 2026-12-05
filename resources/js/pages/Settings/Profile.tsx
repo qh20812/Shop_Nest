@@ -9,6 +9,7 @@ import { Card } from '@/components/ui/card';
 import { FormField } from '@/components/ui/form-field';
 import { IconButton } from '@/components/ui/icon-button';
 import Input from '@/components/ui/input';
+import PhoneField from '@/components/ui/phone-field';
 import { cx } from '@/lib/cx';
 import { useTranslation } from '@/lib/i18n';
 
@@ -22,6 +23,8 @@ interface UserModel {
     last_name: string | null;
     email: string;
     phone_number: string | null;
+    phone_country?: string | null;
+    phone_local?: string | null;
     avatar?: string | null;
     avatar_url?: string | null;
 }
@@ -40,6 +43,7 @@ interface SettingsProfileForm {
     first_name: string;
     last_name: string;
     email: string;
+    phone_country: string;
     phone_number: string;
     avatar: File | null;
     remove_avatar: boolean;
@@ -57,7 +61,8 @@ export default function SettingsProfile() {
         first_name: user.first_name ?? '',
         last_name: user.last_name ?? '',
         email: user.email,
-        phone_number: user.phone_number ?? '',
+        phone_country: user.phone_country ?? 'VN',
+        phone_number: user.phone_local ?? user.phone_number ?? '',
         avatar: null as File | null,
         remove_avatar: false,
         _method: 'PATCH',
@@ -163,12 +168,13 @@ export default function SettingsProfile() {
                             </FormField>
 
                             <FormField label={t('Phone number')} error={errors.phone_number}>
-                                <Input
-                                    type="tel"
-                                    value={data.phone_number}
-                                    onChange={(event) => setData('phone_number', event.target.value)}
-                                    autoComplete="tel"
-                                    placeholder="0912 345 678"
+                                <PhoneField
+                                    country={data.phone_country}
+                                    local={data.phone_number}
+                                    onChange={(value) => {
+                                        setData('phone_country', value.country);
+                                        setData('phone_number', value.local);
+                                    }}
                                     invalid={Boolean(errors.phone_number)}
                                 />
                             </FormField>

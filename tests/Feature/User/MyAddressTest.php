@@ -84,7 +84,7 @@ class MyAddressTest extends TestCase
 
         $response = $this->post(route('user.addresses.store'), [
             'name' => 'John Doe',
-            'phone' => '0123456789',
+            'phone' => '0912345678',
             'address' => '123 Main St',
             'province_id' => $location['province']->id,
             'ward_id' => $location['ward']->id,
@@ -96,7 +96,7 @@ class MyAddressTest extends TestCase
         $this->assertDatabaseHas('user_addresses', [
             'user_id' => $this->user->id,
             'full_name' => 'John Doe',
-            'phone_number' => '0123456789',
+            'phone_number' => '+84912345678',
             'street_address' => '123 Main St',
             'province_id' => $location['province']->id,
             'district_id' => null,
@@ -132,7 +132,7 @@ class MyAddressTest extends TestCase
         $this->assertDatabaseHas('user_addresses', [
             'id' => $address->id,
             'full_name' => 'Jane Doe',
-            'phone_number' => '0987654321',
+            'phone_number' => '+84987654321',
             'street_address' => '456 Elm St',
         ]);
     }

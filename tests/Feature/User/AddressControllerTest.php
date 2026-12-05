@@ -195,7 +195,7 @@ class AddressControllerTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page
                 ->component('Customer/Address/Create')
                 ->where('defaults.name', 'Nguyễn Thu Hà')
-                ->where('defaults.phone', '+84912345678')
+                ->where('defaults.phone', '0912345678')
             );
     }
 
@@ -211,7 +211,7 @@ class AddressControllerTest extends TestCase
             ->get(route('user.addresses.create'))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
-                ->where('defaults.phone', null)
+                ->where('defaults.phone', '')
             );
     }
 }

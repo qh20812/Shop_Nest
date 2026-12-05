@@ -7,6 +7,7 @@ import WorkspaceLayout from '@/components/layout/WorkspaceLayout';
 import ActionButtons, { type ActionConfig } from '@/components/ui/action-buttons';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import Combobox from '@/components/ui/combobox';
 import DataTable from '@/components/ui/data-table';
 import FormField from '@/components/ui/form-field';
 import { Input } from '@/components/ui/input';
@@ -407,36 +408,66 @@ export default function Index() {
                     </FormField>
 
                     <FormField label={t('Seller')} htmlFor="inventory-seller">
-                        <Select id="inventory-seller" value={sellerId} onChange={(event) => setSellerId(event.target.value)} surface="glass">
-                            <option value="">{t('-- All Sellers --')}</option>
-                            {sellers.map((seller) => (
-                                <option key={seller.id} value={seller.id}>
-                                    {resolvePersonName(seller, locale, t('Unknown Seller'))}
-                                </option>
-                            ))}
-                        </Select>
+                        <Combobox
+                            id="inventory-seller"
+                            value={sellerId}
+                            onChange={setSellerId}
+                            surface="glass"
+                            aria-label={t('Seller')}
+                            options={[
+                                { value: '', label: t('-- All Sellers --') },
+                                ...sellers.map((seller) => ({
+                                    value: String(seller.id),
+                                    label: resolvePersonName(seller, locale, t('Unknown Seller')),
+                                    keywords: seller.username ?? undefined,
+                                })),
+                            ]}
+                            placeholder={t('-- All Sellers --')}
+                            searchPlaceholder={t('Search seller')}
+                            emptyMessage={t('No results')}
+                            searchUrl="/admin/inventory/sellers"
+                            minChars={1}
+                        />
                     </FormField>
 
                     <FormField label={t('Category')} htmlFor="inventory-category">
-                        <Select id="inventory-category" value={categoryId} onChange={(event) => setCategoryId(event.target.value)} surface="glass">
-                            <option value="">{t('-- All Categories --')}</option>
-                            {categories.map((category) => (
-                                <option key={category.category_id} value={category.category_id}>
-                                    {resolveText(category.name, locale, t('No Category'))}
-                                </option>
-                            ))}
-                        </Select>
+                        <Combobox
+                            id="inventory-category"
+                            value={categoryId}
+                            onChange={setCategoryId}
+                            surface="glass"
+                            aria-label={t('Category')}
+                            options={[
+                                { value: '', label: t('-- All Categories --') },
+                                ...categories.map((category) => ({
+                                    value: String(category.category_id),
+                                    label: resolveText(category.name, locale, t('No Category')),
+                                })),
+                            ]}
+                            placeholder={t('-- All Categories --')}
+                            searchPlaceholder={t('Search category')}
+                            emptyMessage={t('No results')}
+                        />
                     </FormField>
 
                     <FormField label={t('Brand')} htmlFor="inventory-brand">
-                        <Select id="inventory-brand" value={brandId} onChange={(event) => setBrandId(event.target.value)} surface="glass">
-                            <option value="">{t('-- All Brands --')}</option>
-                            {brands.map((brand) => (
-                                <option key={brand.brand_id} value={brand.brand_id}>
-                                    {resolveText(brand.name, locale, t('No Brand'))}
-                                </option>
-                            ))}
-                        </Select>
+                        <Combobox
+                            id="inventory-brand"
+                            value={brandId}
+                            onChange={setBrandId}
+                            surface="glass"
+                            aria-label={t('Brand')}
+                            options={[
+                                { value: '', label: t('-- All Brands --') },
+                                ...brands.map((brand) => ({
+                                    value: String(brand.brand_id),
+                                    label: resolveText(brand.name, locale, t('No Brand')),
+                                })),
+                            ]}
+                            placeholder={t('-- All Brands --')}
+                            searchPlaceholder={t('Search brand')}
+                            emptyMessage={t('No results')}
+                        />
                     </FormField>
 
                     <FormField label={t('Stock Status')} htmlFor="inventory-stock">

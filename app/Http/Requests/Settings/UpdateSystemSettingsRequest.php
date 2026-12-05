@@ -2,7 +2,10 @@
 
 namespace App\Http\Requests\Settings;
 
+use App\Rules\ValidPhoneNumber;
+use App\Support\PhoneNumber;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 class UpdateSystemSettingsRequest extends FormRequest
@@ -21,8 +24,7 @@ class UpdateSystemSettingsRequest extends FormRequest
             'commission_rate' => ['required', 'numeric', 'min:0', 'max:100'],
 
             'vietqr' => ['required', 'array'],
-            'vietqr.bank_bin' => ['nullable', 'string', 'max:20'],
-            'vietqr.bank_name' => ['nullable', 'string', 'max:120'],
+            'vietqr.bank_bin' => ['required', 'string', Rule::in(array_keys(config('banks', [])))],
             'vietqr.account_no' => ['nullable', 'string', 'max:40'],
             'vietqr.account_name' => ['nullable', 'string', 'max:120'],
 
@@ -36,7 +38,8 @@ class UpdateSystemSettingsRequest extends FormRequest
 
             'contact' => ['required', 'array'],
             'contact.email' => ['nullable', 'email', 'max:255'],
-            'contact.phone' => ['nullable', 'string', 'max:30'],
+            'contact.phone_country' => ['nullable', 'string', 'size:2'],
+            'contact.phone' => ['nullable', 'string', new ValidPhoneNumber],
             'contact.address' => ['nullable', 'string', 'max:255'],
 
             'providers' => ['required', 'array'],
@@ -61,5 +64,27 @@ class UpdateSystemSettingsRequest extends FormRequest
                 $validator->errors()->add('providers', 'Giữ ít nhất một đơn vị vận chuyển đang bật.');
             }
         });
+    }
+
+    protected function prepareForValidation(): void
+    {
+        $contact = (array) $this->input('contact', []);
+
+        if (! filled($contact['phone'] ?? null)) {
+            return;
+        }
+
+        $country = (string) ($contact['phone_country'] ?? PhoneNumber::DEFAULT_REGION);
+        $e164 = PhoneNumber::combine($country, (string) $contact['phone']);
+
+        if ($e164 !== null) {
+            $this->merge([
+                'contact' => [
+                    ...$contact,
+                    'phone' => $e164,
+                    'phone_country' => $country,
+                ],
+            ]);
+        }
     }
 }

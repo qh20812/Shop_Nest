@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { FileDropzone } from '@/components/ui/file-dropzone';
 import { FormField } from '@/components/ui/form-field';
 import Input from '@/components/ui/input';
+import PhoneField from '@/components/ui/phone-field';
 import { Select } from '@/components/ui/select';
 import { TextLink } from '@/components/ui/text-link';
 import { Heading, Text } from '@/components/ui/typography';
@@ -22,6 +23,7 @@ interface FormData {
     password: string;
     password_confirmation: string;
     phone_number: string;
+    phone_country: string;
     id_card_number: string;
     driver_license_number: string;
     vehicle_type: string;
@@ -42,6 +44,7 @@ export default function ShipperRegister() {
         password: '',
         password_confirmation: '',
         phone_number: '',
+        phone_country: 'VN',
         id_card_number: '',
         driver_license_number: '',
         vehicle_type: '',
@@ -158,12 +161,15 @@ export default function ShipperRegister() {
                                 />
                             </FormField>
                             <FormField label={t('Phone number')} required error={errors.phone_number}>
-                                <Input
-                                    value={data.phone_number}
-                                    onChange={(event) => setData('phone_number', event.target.value)}
-                                    placeholder="0912 345 678"
-                                    autoComplete="tel"
+                                <PhoneField
+                                    country={data.phone_country}
+                                    local={data.phone_number}
+                                    onChange={(value) => {
+                                        setData('phone_country', value.country);
+                                        setData('phone_number', value.local);
+                                    }}
                                     invalid={Boolean(errors.phone_number)}
+                                    required
                                 />
                             </FormField>
                             <FormField label={t('Password')} required error={errors.password}>

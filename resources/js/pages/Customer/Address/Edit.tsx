@@ -12,6 +12,7 @@ interface AddressModel {
     id: number;
     name: string;
     phone: string;
+    phone_country?: string | null;
     address: string;
     province_id: number | string;
     ward_id: number | string;
@@ -32,6 +33,7 @@ export default function AddressEdit() {
     const [value, setValue] = React.useState<AddressFormValue>({
         name: address.name ?? '',
         phone: address.phone ?? '',
+        phone_country: address.phone_country ?? 'VN',
         address: address.address ?? '',
         province_id: address.province_id ? String(address.province_id) : '',
         ward_id: address.ward_id ? String(address.ward_id) : '',
@@ -48,6 +50,7 @@ export default function AddressEdit() {
             {
                 name: value.name,
                 phone: value.phone,
+                phone_country: value.phone_country,
                 address: value.address,
                 province_id: value.province_id,
                 ward_id: value.ward_id,

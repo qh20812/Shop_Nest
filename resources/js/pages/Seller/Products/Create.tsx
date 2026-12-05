@@ -1,6 +1,8 @@
 import WorkspaceLayout from '@/components/layout/WorkspaceLayout';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import Combobox from '@/components/ui/combobox';
+import { FormField } from '@/components/ui/form-field';
 import Header from '@/components/ui/header';
 import PrimaryInput from '@/components/ui/primary-input';
 import RichTextEditor from '@/components/ui/rich-text-editor';
@@ -146,24 +148,18 @@ function CreateContent() {
     }, []);
 
     const categoryOptions = useMemo<CategoryOption[]>(() => {
-        return [
-            { value: '', label: t('-- Select Category --') },
-            ...categories.map((category) => ({
-                value: String(category.category_id),
-                label: getLocalizedValue(category.name),
-            })),
-        ];
-    }, [categories, getLocalizedValue, t]);
+        return categories.map((category) => ({
+            value: String(category.category_id),
+            label: getLocalizedValue(category.name),
+        }));
+    }, [categories, getLocalizedValue]);
 
     const brandOptions = useMemo<CategoryOption[]>(() => {
-        return [
-            { value: '', label: t('-- Select Brand --') },
-            ...brands.map((brand) => ({
-                value: String(brand.brand_id),
-                label: getLocalizedValue(brand.name),
-            })),
-        ];
-    }, [brands, getLocalizedValue, t]);
+        return brands.map((brand) => ({
+            value: String(brand.brand_id),
+            label: getLocalizedValue(brand.name),
+        }));
+    }, [brands, getLocalizedValue]);
 
     const statusOptions = useMemo(
         () =>
@@ -364,26 +360,30 @@ function CreateContent() {
                                 error={form.errors.sku}
                                 required
                             />
-                            <PrimaryInput
-                                label={t('Category')}
-                                name="category_id"
-                                type="select"
-                                value={form.data.category_id}
-                                onChange={(event) => form.setData('category_id', event.target.value)}
-                                options={categoryOptions}
-                                error={form.errors.category_id}
-                                required
-                            />
-                            <PrimaryInput
-                                label={t('Brand')}
-                                name="brand_id"
-                                type="select"
-                                value={form.data.brand_id}
-                                onChange={(event) => form.setData('brand_id', event.target.value)}
-                                options={brandOptions}
-                                error={form.errors.brand_id}
-                                required
-                            />
+                            <FormField label={t('Category')} required error={form.errors.category_id}>
+                                <Combobox
+                                    value={form.data.category_id}
+                                    onChange={(value) => form.setData('category_id', value)}
+                                    options={categoryOptions}
+                                    placeholder={t('Select category')}
+                                    searchPlaceholder={t('Search category')}
+                                    emptyMessage={t('No results')}
+                                    invalid={Boolean(form.errors.category_id)}
+                                    required
+                                />
+                            </FormField>
+                            <FormField label={t('Brand')} required error={form.errors.brand_id}>
+                                <Combobox
+                                    value={form.data.brand_id}
+                                    onChange={(value) => form.setData('brand_id', value)}
+                                    options={brandOptions}
+                                    placeholder={t('Select brand')}
+                                    searchPlaceholder={t('Search brand')}
+                                    emptyMessage={t('No results')}
+                                    invalid={Boolean(form.errors.brand_id)}
+                                    required
+                                />
+                            </FormField>
                             <PrimaryInput
                                 label={t('Status')}
                                 name="status"

@@ -50,6 +50,7 @@ export interface WalletWithdrawal {
     status: WithdrawalStatus;
     amount: number;
     bank_name: string | null;
+    bank_bin?: string | null;
     account_number: string | null;
     account_name: string | null;
     requested_at: string | null;
@@ -85,6 +86,7 @@ export interface WithdrawalLimits {
 }
 
 export interface DefaultBankAccount {
+    bank_bin: string | null;
     bank_name: string | null;
     account_number: string | null;
     account_name: string | null;
@@ -161,6 +163,7 @@ export interface WalletState {
     earningsTotals: EarningTotals | null;
     withdrawalLimits: WithdrawalLimits;
     defaultBank: DefaultBankAccount;
+    bankOptions: Array<{ value: string; label: string; keywords?: string }>;
     transactions: Paginated<WalletTransaction>;
     filters: WalletFilters;
     typeOptions: Record<string, string>;

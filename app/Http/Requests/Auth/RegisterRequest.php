@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Auth;
 
 use App\Models\User;
+use App\Support\PhoneNumber;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -28,6 +29,7 @@ class RegisterRequest extends FormRequest
             $identifier = strtolower($identifier);
         } elseif (preg_match('/^\+?[0-9\s\-\.\(\)]{8,20}$/', $identifier)) {
             $identifier = preg_replace('/[\s\-\.\(\)]/', '', (string) $identifier);
+            $identifier = PhoneNumber::normalize($identifier) ?? $identifier;
         }
 
         $this->merge(['identifier' => $identifier]);
@@ -91,7 +93,13 @@ class RegisterRequest extends FormRequest
             $phonePattern = '/^\+?[0-9]{9,15}$/';
 
             if (preg_match($phonePattern, $identifier)) {
-                // Số điện thoại được lưu ở dạng +84… nên phải chuẩn hoá trước khi so.
+                if (PhoneNumber::normalize($identifier) === null) {
+                    $validator->errors()->add('identifier', 'Số điện thoại không hợp lệ.');
+
+                    return;
+                }
+
+                // Số điện thoại được lưu ở dạng E.164 nên phải chuẩn hoá trước khi so.
                 if (User::where('phone_number', $this->normalizePhone($identifier))->exists()) {
                     $validator->errors()->add('identifier', 'Số điện thoại đã được sử dụng.');
                 }
@@ -110,12 +118,6 @@ class RegisterRequest extends FormRequest
 
     private function normalizePhone(string $phone): string
     {
-        if (str_starts_with($phone, '0')) {
-            $phone = '+84'.substr($phone, 1);
-        } elseif (! str_starts_with($phone, '+')) {
-            $phone = '+'.$phone;
-        }
-
-        return $phone;
+        return PhoneNumber::normalize($phone) ?? $phone;
     }
 }

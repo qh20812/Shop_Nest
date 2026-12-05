@@ -203,12 +203,24 @@ class WithdrawalTest extends TestCase
 
     public function test_admin_queue_page_renders(): void
     {
+        $this->withdrawalService->create($this->seller, 200_000, $this->bankDetails());
         $admin = $this->makeAdmin();
 
         $this->actingAs($admin)
             ->get(route('admin.wallet-withdrawals.index'))
             ->assertOk()
-            ->assertInertia(fn (Assert $inertia) => $inertia->component('Admin/WalletWithdrawals/Index'));
+            ->assertInertia(fn (Assert $inertia) => $inertia
+                ->component('Admin/WalletWithdrawals/Index')
+                ->where('adminWalletQueue.withdrawals', 1)
+                ->where('adminWalletQueue.topups', 0));
+    }
+
+    public function test_admin_queue_counts_are_not_shared_with_sellers(): void
+    {
+        $this->actingAs($this->seller)
+            ->get(route('wallet.index'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $inertia) => $inertia->where('adminWalletQueue', null));
     }
 
     public function test_admin_index_json_exposes_pending_withdrawals_and_counts(): void

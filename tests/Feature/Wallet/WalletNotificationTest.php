@@ -68,6 +68,7 @@ class WalletNotificationTest extends TestCase
         $this->assertDatabaseHas('notifications', [
             'user_id' => $this->admin->id,
             'type' => NotificationType::ADMIN_WALLET_WITHDRAWAL->value,
+            'action_url' => '/admin/wallet-withdrawals',
         ]);
     }
 
@@ -83,6 +84,7 @@ class WalletNotificationTest extends TestCase
         $this->assertDatabaseHas('notifications', [
             'user_id' => $this->seller->id,
             'type' => NotificationType::WALLET_WITHDRAWAL_PAID->value,
+            'action_url' => '/wallet',
         ]);
     }
 
@@ -98,6 +100,7 @@ class WalletNotificationTest extends TestCase
         $this->assertDatabaseHas('notifications', [
             'user_id' => $this->seller->id,
             'type' => NotificationType::WALLET_WITHDRAWAL_REJECTED->value,
+            'action_url' => '/wallet',
         ]);
     }
 

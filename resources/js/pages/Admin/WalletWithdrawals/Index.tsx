@@ -1,4 +1,4 @@
-import { Head, router, usePage } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import { Search, Wallet } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 
@@ -146,12 +146,17 @@ export default function Index() {
                     description={t('Send seller payouts and keep the wallet ledger in sync.')}
                     count={formatNumber(queue.withdrawals.total)}
                     actions={
-                        <LiveStatus
-                            lastUpdatedAt={queue.lastUpdatedAt}
-                            refreshing={queue.refreshing}
-                            failed={queue.failed}
-                            onRefresh={queue.refresh}
-                        />
+                        <div className={styles.headerActions}>
+                            <Button asChild variant="secondary" size="sm">
+                                <Link href="/admin/wallet-topups">{t('Review top-ups')}</Link>
+                            </Button>
+                            <LiveStatus
+                                lastUpdatedAt={queue.lastUpdatedAt}
+                                refreshing={queue.refreshing}
+                                failed={queue.failed}
+                                onRefresh={queue.refresh}
+                            />
+                        </div>
                     }
                 />
 

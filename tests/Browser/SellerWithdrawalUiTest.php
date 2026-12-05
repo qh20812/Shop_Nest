@@ -93,8 +93,10 @@ class SellerWithdrawalUiTest extends DuskTestCase
 
         $this->browse(function (Browser $browser) use ($withdrawal): void {
             $browser->loginAs($this->admin->id)
-                ->visit('/admin/wallet-withdrawals?status=pending&code='.$withdrawal->code)
+                ->visit('/admin/dashboard')
                 ->assertSee('Duyệt rút tiền')
+                ->clickLink('Duyệt rút tiền')
+                ->assertPathIs('/admin/wallet-withdrawals')
                 ->assertSee($withdrawal->code)
                 ->press('Duyệt')
                 ->waitForText('Duyệt lệnh rút '.$withdrawal->code, 10)

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Wallet;
 
+use App\Enums\NotificationType;
 use App\Models\Role;
 use App\Models\User;
 use App\Models\Wallet;
@@ -127,6 +128,8 @@ class WalletTopupTest extends TestCase
 
         $this->assertDatabaseHas('notifications', [
             'user_id' => $this->admin->id,
+            'type' => NotificationType::ADMIN_WALLET_TOPUP->value,
+            'action_url' => '/admin/wallet-topups',
             'title' => 'Wallet top-up awaiting review',
         ]);
     }

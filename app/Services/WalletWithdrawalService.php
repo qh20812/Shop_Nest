@@ -200,6 +200,7 @@ class WalletWithdrawalService
                 'Withdrawal '.$withdrawal->code.' of '.number_format((float) $withdrawal->amount, 0, ',', '.').' VND is waiting for a bank transfer.',
                 NotificationType::ADMIN_WALLET_WITHDRAWAL,
                 $withdrawal,
+                '/admin/wallet-withdrawals',
             );
 
             if ($admin->email) {
@@ -287,6 +288,7 @@ class WalletWithdrawalService
                 'Withdrawal '.$withdrawal->code.' of '.$amount.' has been transferred to your bank account.',
                 NotificationType::WALLET_WITHDRAWAL_PAID,
                 $withdrawal,
+                '/wallet',
             );
         } else {
             NotificationService::sendToUser(
@@ -295,6 +297,7 @@ class WalletWithdrawalService
                 'Withdrawal '.$withdrawal->code.' of '.$amount.' was rejected and the amount is back in your wallet. '.($withdrawal->reject_reason ?? ''),
                 NotificationType::WALLET_WITHDRAWAL_REJECTED,
                 $withdrawal,
+                '/wallet',
             );
         }
 

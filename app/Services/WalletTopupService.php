@@ -272,6 +272,7 @@ class WalletTopupService
                 'Top-up '.$topup->code.' of '.number_format((float) $topup->amount_declared, 0, ',', '.').' VND was reported as transferred.',
                 NotificationType::ADMIN_WALLET_TOPUP,
                 $topup,
+                '/admin/wallet-topups',
             );
 
             if ($admin->email) {
@@ -302,6 +303,7 @@ class WalletTopupService
             trim($content),
             $type,
             $topup,
+            '/wallet',
         );
 
         if ($user->email) {

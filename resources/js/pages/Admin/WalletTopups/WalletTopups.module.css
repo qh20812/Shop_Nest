@@ -78,6 +78,13 @@
     gap: var(--sn-space-2);
 }
 
+.headerActions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--sn-space-2);
+}
+
 .userCell {
     display: flex;
     flex-direction: column;

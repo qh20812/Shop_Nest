@@ -1,5 +1,6 @@
 import { usePage } from '@inertiajs/react';
 import {
+    Banknote,
     Boxes,
     Gift,
     LayoutDashboard,
@@ -48,6 +49,7 @@ interface PageProps extends Record<string, unknown> {
         user?: WorkspaceUser | null;
     } | null;
     chatUnreadCount?: number;
+    adminWalletQueue?: { topups: number; withdrawals: number } | null;
 }
 
 const VALID_ROLES: RoleKey[] = ['admin', 'seller', 'shipper'];
@@ -151,6 +153,7 @@ export default function WorkspaceLayout({ children }: WorkspaceLayoutProps) {
     const user = props.auth?.user ?? null;
     const role = resolveRoleKey(user);
     const chatUnreadCount = props.chatUnreadCount ?? 0;
+    const walletQueue = props.adminWalletQueue ?? null;
     const [isSidebarOpen, setIsSidebarOpen] = React.useState(false);
 
     const items = React.useMemo<Record<RoleKey, WorkspaceNavItem[]>>(
@@ -164,7 +167,8 @@ export default function WorkspaceLayout({ children }: WorkspaceLayoutProps) {
                 { icon: Tags, label: t('Categories'), href: '/admin/categories' },
                 { icon: Store, label: t('Brands'), href: '/admin/brands' },
                 { icon: Receipt, label: t('Orders'), href: '/admin/orders' },
-                { icon: ListChecks, label: t('Review top-ups'), href: '/admin/wallet-topups' },
+                { icon: ListChecks, label: t('Review top-ups'), href: '/admin/wallet-topups', badge: walletQueue?.topups ?? 0 },
+                { icon: Banknote, label: t('Review withdrawals'), href: '/admin/wallet-withdrawals', badge: walletQueue?.withdrawals ?? 0 },
                 { icon: ShoppingBag, label: t('Shops'), href: '/admin/shops' },
             ],
             seller: [
@@ -179,7 +183,7 @@ export default function WorkspaceLayout({ children }: WorkspaceLayoutProps) {
             ],
             shipper: [{ icon: Settings, label: t('navbar.settings'), href: '/settings' }],
         }),
-        [t, chatUnreadCount],
+        [t, chatUnreadCount, walletQueue],
     );
 
     React.useEffect(() => {

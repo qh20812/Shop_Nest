@@ -3,6 +3,8 @@
 namespace App\Http\Middleware;
 
 use App\Models\Message;
+use App\Models\WalletTopup;
+use App\Models\WalletWithdrawal;
 use App\Services\ExchangeRateService;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Http\Request;
@@ -77,6 +79,7 @@ class HandleInertiaRequests extends Middleware
             ],
             'csrfToken' => csrf_token(),
             'chatUnreadCount' => $this->resolveChatUnreadCount($request),
+            'adminWalletQueue' => $this->resolveAdminWalletQueue($request),
             'flash' => [
                 'success' => $request->session()->get('success'),
                 'error' => $request->session()->get('error'),
@@ -116,6 +119,28 @@ class HandleInertiaRequests extends Middleware
                 });
             })
             ->count();
+    }
+
+    /**
+     * Review counts for the admin wallet queues; null for every other role.
+     *
+     * The top-up badge mirrors the queue's default filter (`transferred`), so
+     * the number matches what the admin sees when they open the page.
+     *
+     * @return array{topups: int, withdrawals: int}|null
+     */
+    private function resolveAdminWalletQueue(Request $request): ?array
+    {
+        $user = $request->user();
+
+        if (! $user || ! $user->role()->where('name->en', 'Admin')->exists()) {
+            return null;
+        }
+
+        return [
+            'topups' => WalletTopup::query()->where('status', WalletTopup::STATUS_TRANSFERRED)->count(),
+            'withdrawals' => WalletWithdrawal::query()->where('status', WalletWithdrawal::STATUS_PENDING)->count(),
+        ];
     }
 
     /**

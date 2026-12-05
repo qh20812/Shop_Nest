@@ -36,6 +36,18 @@ class NotificationService
             return null;
         }
 
+        $preference = match ($type) {
+            NotificationType::SELLER_PAYMENT_RECEIVED => 'earnings',
+            NotificationType::WALLET_WITHDRAWAL_PAID,
+            NotificationType::WALLET_WITHDRAWAL_REJECTED => 'payouts',
+            NotificationType::SELLER_ACCOUNT_STATUS => 'shop_status',
+            default => null,
+        };
+
+        if ($preference !== null && ! $userModel->wantsNotification($preference)) {
+            return null;
+        }
+
         return $userModel->notifications()->create([
             'title' => $title,
             'content' => $content,

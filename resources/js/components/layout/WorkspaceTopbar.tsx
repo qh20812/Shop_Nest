@@ -30,6 +30,7 @@ type PageProps = {
 };
 
 type WorkspaceTopbarProps = {
+    role?: 'admin' | 'seller' | 'shipper';
     onToggleSidebar: () => void;
 };
 
@@ -63,7 +64,7 @@ function getRoleLabel(user: WorkspaceUser | null): string {
     return readRoleName(role?.display_name) ?? readRoleName(role?.name) ?? user.role_name ?? 'Thành viên';
 }
 
-export function WorkspaceTopbar({ onToggleSidebar }: WorkspaceTopbarProps) {
+export function WorkspaceTopbar({ role = 'admin', onToggleSidebar }: WorkspaceTopbarProps) {
     const { props } = usePage<PageProps>();
     const user = props.auth?.user ?? null;
     const { t } = useTranslation();
@@ -108,9 +109,9 @@ export function WorkspaceTopbar({ onToggleSidebar }: WorkspaceTopbarProps) {
     };
 
     const accountItems: DropdownMenuItemConfig[] = [
-        { label: 'Hồ sơ', href: '/settings/profile', icon: User },
-        { label: 'Đổi mật khẩu', href: '/settings/password', icon: Lock },
-        { label: 'Cài đặt', href: '/settings', icon: Settings },
+        { label: 'Hồ sơ', href: `/${role}/settings/profile`, icon: User },
+        { label: 'Đổi mật khẩu', href: `/${role}/settings/password`, icon: Lock },
+        { label: 'Cài đặt', href: `/${role}/settings/profile`, icon: Settings },
         { label: t('auth.logout'), icon: LogOut, destructive: true, separatorBefore: true, onSelect: () => router.post('/logout') },
     ];
 

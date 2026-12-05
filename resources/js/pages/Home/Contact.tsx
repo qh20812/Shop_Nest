@@ -1,4 +1,4 @@
-import { Head } from '@inertiajs/react';
+import { Head, usePage } from '@inertiajs/react';
 import { Clock, Mail, MapPin, Phone, Send, type LucideIcon } from 'lucide-react';
 import * as React from 'react';
 
@@ -24,19 +24,26 @@ type ContactItemMeta = {
     href?: string;
 };
 
-const contactItemsMeta: ContactItemMeta[] = [
-    { icon: MapPin, titleKey: 'Address', value: 'Tầng 5 Tòa nhà Emporium, 184 Lê Đại Hành, Phường 15, Quận 11, TP. Hồ Chí Minh' },
-    { icon: Phone, titleKey: 'Phone', value: '1900 6886', href: 'tel:19006886' },
-    { icon: Mail, titleKey: 'Email', value: 'support@shopnest.id.vn', href: 'mailto:support@shopnest.id.vn' },
-    { icon: Clock, titleKey: 'Opening hours', valueKey: 'Mon - Fri: 8:00 - 18:00, Sat - Sun: 9:00 - 17:00' },
-];
-
 const insetCardVariant = 'inset' as const;
 
 export default function Contact() {
     const { success } = useToast();
     const { t } = useTranslation();
+    const siteContact = usePage<{ siteContact?: { email: string; phone: string; address: string } }>().props.siteContact;
+    const contactPhone = siteContact?.phone || '1900 6886';
+    const contactEmail = siteContact?.email || 'support@shopnest.id.vn';
     const [submitting, setSubmitting] = React.useState(false);
+
+    const contactItemsMeta: ContactItemMeta[] = [
+        {
+            icon: MapPin,
+            titleKey: 'Address',
+            value: siteContact?.address || 'Tầng 5 Tòa nhà Emporium, 184 Lê Đại Hành, Phường 15, Quận 11, TP. Hồ Chí Minh',
+        },
+        { icon: Phone, titleKey: 'Phone', value: contactPhone, href: `tel:${contactPhone.replace(/[^0-9+]/g, '')}` },
+        { icon: Mail, titleKey: 'Email', value: contactEmail, href: `mailto:${contactEmail}` },
+        { icon: Clock, titleKey: 'Opening hours', valueKey: 'Mon - Fri: 8:00 - 18:00, Sat - Sun: 9:00 - 17:00' },
+    ];
 
     const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
         event.preventDefault();

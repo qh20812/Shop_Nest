@@ -9,7 +9,7 @@ import { Input } from '@/components/ui/input';
 import { formatDate, formatNumber, formatTime, formatVnd } from '@/lib/format';
 import { useTranslation } from '@/lib/i18n';
 
-import type { EarningTotals, WalletEarning, WalletWithdrawal, WithdrawalLimits } from './types';
+import type { DefaultBankAccount, EarningTotals, WalletEarning, WalletWithdrawal, WithdrawalLimits } from './types';
 import { withdrawalStatusKeys, withdrawalStatusTones } from './wallet-status';
 
 import styles from './wallet.module.css';
@@ -22,6 +22,7 @@ interface EarningsPanelProps {
     withdrawals: WalletWithdrawal[];
     activeWithdrawal: WalletWithdrawal | null;
     limits: WithdrawalLimits;
+    defaultBank?: DefaultBankAccount | null;
     onChanged: () => void;
 }
 
@@ -42,7 +43,17 @@ function readError(error: unknown, fallback: string): string {
     return fallback;
 }
 
-export function EarningsPanel({ balance, walletActive, earnings, totals, withdrawals, activeWithdrawal, limits, onChanged }: EarningsPanelProps) {
+export function EarningsPanel({
+    balance,
+    walletActive,
+    earnings,
+    totals,
+    withdrawals,
+    activeWithdrawal,
+    limits,
+    defaultBank,
+    onChanged,
+}: EarningsPanelProps) {
     const { t } = useTranslation();
     const [amountDigits, setAmountDigits] = useState('');
     const [bankName, setBankName] = useState('');
@@ -54,14 +65,10 @@ export function EarningsPanel({ balance, walletActive, earnings, totals, withdra
     const lastWithdrawal = withdrawals.find((withdrawal) => withdrawal.status !== 'cancelled');
 
     useEffect(() => {
-        if (!lastWithdrawal) {
-            return;
-        }
-
-        setBankName((current) => current || lastWithdrawal.bank_name || '');
-        setAccountNumber((current) => current || lastWithdrawal.account_number || '');
-        setAccountName((current) => current || lastWithdrawal.account_name || '');
-    }, [lastWithdrawal]);
+        setBankName((current) => current || defaultBank?.bank_name || lastWithdrawal?.bank_name || '');
+        setAccountNumber((current) => current || defaultBank?.account_number || lastWithdrawal?.account_number || '');
+        setAccountName((current) => current || defaultBank?.account_name || lastWithdrawal?.account_name || '');
+    }, [lastWithdrawal, defaultBank]);
 
     const parsedAmount = amountDigits === '' ? 0 : Number(amountDigits);
 

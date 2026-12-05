@@ -2,7 +2,7 @@ import { Head, useForm, usePage } from '@inertiajs/react';
 import { Camera, Save } from 'lucide-react';
 import * as React from 'react';
 
-import { AccountLayout } from '@/components/layout/AccountLayout';
+import { SettingsShell } from '@/components/layout/SettingsShell';
 import Avatar from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -10,8 +10,9 @@ import { FormField } from '@/components/ui/form-field';
 import { IconButton } from '@/components/ui/icon-button';
 import Input from '@/components/ui/input';
 import { cx } from '@/lib/cx';
+import { useTranslation } from '@/lib/i18n';
 
-import SettingsTabs from './SettingsTabs';
+import type { SettingsScope } from './SettingsTabs';
 import styles from './settings.module.css';
 
 interface UserModel {
@@ -30,6 +31,8 @@ interface PageProps extends Record<string, unknown> {
     mustVerifyEmail?: boolean;
     status?: string;
     errors?: Record<string, string>;
+    settingsScope?: SettingsScope;
+    settingsBaseUrl?: string;
 }
 
 interface SettingsProfileForm {
@@ -44,7 +47,8 @@ interface SettingsProfileForm {
 }
 
 export default function SettingsProfile() {
-    const { user } = usePage<PageProps>().props;
+    const { t } = useTranslation();
+    const { user, settingsScope = 'account', settingsBaseUrl = '/settings' } = usePage<PageProps>().props;
     const [avatarPreview, setAvatarPreview] = React.useState<string | null>(null);
     const fileInputRef = React.useRef<HTMLInputElement | null>(null);
 
@@ -78,7 +82,7 @@ export default function SettingsProfile() {
 
     const handleSubmit = (event: React.FormEvent) => {
         event.preventDefault();
-        post('/settings/profile', {
+        post(`${settingsBaseUrl}/profile`, {
             forceFormData: true,
             preserveScroll: true,
             onSuccess: () => {
@@ -88,14 +92,13 @@ export default function SettingsProfile() {
     };
 
     return (
-        <AccountLayout
-            active="settings"
-            breadcrumbs={[{ label: 'Chợ', href: '/' }, { label: 'Tài khoản' }, { label: 'Cài đặt' }]}
-            title="Hồ sơ tài khoản"
-            description="Thông tin này hiển thị với shop và dùng để liên hệ khi giao hàng."
-            subnav={<SettingsTabs />}
+        <SettingsShell
+            scope={settingsScope}
+            basePath={settingsBaseUrl}
+            title={t('Profile')}
+            description={t('This information is shown to shops and used for delivery contact.')}
         >
-            <Head title="Cài đặt hồ sơ" />
+            <Head title={t('Profile settings')} />
 
             <div className={styles.stack}>
                 <form onSubmit={handleSubmit} className={styles.grid}>
@@ -106,10 +109,10 @@ export default function SettingsProfile() {
                             size={112}
                         />
                         <input ref={fileInputRef} type="file" accept="image/*" className={styles.hiddenInput} onChange={handleAvatarChange} />
-                        <IconButton label="Chọn ảnh đại diện" variant="secondary" size="md" onClick={() => fileInputRef.current?.click()}>
+                        <IconButton label={t('Choose profile photo')} variant="secondary" size="md" onClick={() => fileInputRef.current?.click()}>
                             <Camera aria-hidden="true" />
                         </IconButton>
-                        <span className={styles.avatarHint}>JPG, PNG hoặc GIF. Tối đa 2MB.</span>
+                        <span className={styles.avatarHint}>{t('JPG, PNG or GIF. Maximum 2MB.')}</span>
                         {errors.avatar ? (
                             <span role="alert" className={styles.avatarError}>
                                 {errors.avatar}
@@ -124,11 +127,11 @@ export default function SettingsProfile() {
 
                     <Card padding="lg" className={cx(styles.cardStack, styles.formCol)}>
                         <div className={styles.formGrid}>
-                            <FormField label="Tên đăng nhập" error={errors.username} hint="Không thể thay đổi sau khi tạo tài khoản.">
+                            <FormField label={t('Username')} error={errors.username} hint={t('Cannot be changed after the account is created.')}>
                                 <Input value={data.username} disabled autoComplete="username" />
                             </FormField>
 
-                            <FormField label="Họ" required error={errors.last_name}>
+                            <FormField label={t('Last name')} required error={errors.last_name}>
                                 <Input
                                     value={data.last_name}
                                     onChange={(event) => setData('last_name', event.target.value)}
@@ -138,7 +141,7 @@ export default function SettingsProfile() {
                                 />
                             </FormField>
 
-                            <FormField label="Tên" required error={errors.first_name}>
+                            <FormField label={t('First name')} required error={errors.first_name}>
                                 <Input
                                     value={data.first_name}
                                     onChange={(event) => setData('first_name', event.target.value)}
@@ -148,7 +151,7 @@ export default function SettingsProfile() {
                                 />
                             </FormField>
 
-                            <FormField label="Email" required error={errors.email}>
+                            <FormField label={t('Email')} required error={errors.email}>
                                 <Input
                                     type="email"
                                     value={data.email}
@@ -159,7 +162,7 @@ export default function SettingsProfile() {
                                 />
                             </FormField>
 
-                            <FormField label="Số điện thoại" error={errors.phone_number}>
+                            <FormField label={t('Phone number')} error={errors.phone_number}>
                                 <Input
                                     type="tel"
                                     value={data.phone_number}
@@ -172,14 +175,14 @@ export default function SettingsProfile() {
                         </div>
 
                         <div className={styles.formFooter}>
-                            {recentlySuccessful ? <span className={styles.formStatus}>Đã lưu thay đổi.</span> : null}
+                            {recentlySuccessful ? <span className={styles.formStatus}>{t('Changes saved.')}</span> : null}
                             <Button type="submit" leftIcon={Save} loading={processing}>
-                                Lưu thay đổi
+                                {t('Save changes')}
                             </Button>
                         </div>
                     </Card>
                 </form>
             </div>
-        </AccountLayout>
+        </SettingsShell>
     );
 }

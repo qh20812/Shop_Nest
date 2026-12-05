@@ -124,6 +124,11 @@ class WalletController extends Controller
                 'min' => (float) config('wallet.withdrawal.min_amount', 50000),
                 'max' => (float) config('wallet.withdrawal.max_amount', 100000000),
             ],
+            'defaultBank' => [
+                'bank_name' => $user->bank_name,
+                'account_number' => $user->bank_account_number,
+                'account_name' => $user->bank_account_name,
+            ],
             'transactions' => $transactions,
             'filters' => [
                 'type' => $filters['type'] ?? '',

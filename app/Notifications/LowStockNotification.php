@@ -4,6 +4,7 @@ namespace App\Notifications;
 
 use App\Mail\LowStockMail;
 use App\Models\ProductVariant;
+use App\Models\User;
 use App\Services\InventoryService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -20,6 +21,10 @@ class LowStockNotification extends Notification implements ShouldQueue
      */
     public function via(object $notifiable): array
     {
+        if ($notifiable instanceof User && ! $notifiable->wantsNotification('low_stock')) {
+            return [];
+        }
+
         return ['mail'];
     }
 

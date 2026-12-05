@@ -146,7 +146,7 @@ class TransactionalMailTest extends TestCase
 
             return str_contains($html, 'Bếp Nhà Minh')
                 && str_contains($html, 'Quản lý shop')
-                && str_contains($html, '/seller/shop');
+                && str_contains($html, '/seller/settings/shop');
         });
     }
 

@@ -293,7 +293,7 @@ class PreviewMailCommand extends Command
             heading: __('mail.shop.'.$event.'.heading'),
             greetingName: $seller->mailName(),
             lines: $lines,
-            actionUrl: route('seller.shop.edit'),
+            actionUrl: route('seller.settings.shop.edit'),
             actionText: __('mail.shop.cta'),
             locale: $locale,
         );

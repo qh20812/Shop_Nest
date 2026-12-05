@@ -3,10 +3,10 @@
 namespace App\Http\Controllers\Seller;
 
 use App\Http\Controllers\Controller;
+use App\Models\Shop;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Inertia\Inertia;
-use App\Models\Shop;
 
 class ShopController extends Controller
 {
@@ -17,7 +17,9 @@ class ShopController extends Controller
         $shop = Shop::where('owner_id', $sellerId)->firstOrFail();
 
         return Inertia::render('Seller/Shop/Edit', [
-            'shop' => $shop
+            'shop' => $shop,
+            'settingsScope' => 'seller',
+            'settingsBaseUrl' => '/seller/settings',
         ]);
     }
 

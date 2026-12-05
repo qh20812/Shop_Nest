@@ -1,8 +1,7 @@
-import WorkspaceLayout from '@/components/layout/WorkspaceLayout';
+import { SettingsShell } from '@/components/layout/SettingsShell';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { FormField } from '@/components/ui/form-field';
-import Header from '@/components/ui/header';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { useTranslation } from '@/lib/i18n';
@@ -19,11 +18,13 @@ interface PageProps extends Record<string, unknown> {
         logo?: string | null;
         banner?: string | null;
     };
+    settingsScope?: 'seller';
+    settingsBaseUrl?: string;
 }
 
 export default function ShopEdit() {
     const { t } = useTranslation();
-    const { shop } = usePage<PageProps>().props;
+    const { shop, settingsBaseUrl = '/seller/settings' } = usePage<PageProps>().props;
 
     const [form, setForm] = useState({
         name: shop.name,
@@ -56,22 +57,19 @@ export default function ShopEdit() {
         if (form.logo) formData.append('logo', form.logo);
         if (form.banner) formData.append('banner', form.banner);
 
-        router.post('/seller/shop', formData, {
+        router.post(`${settingsBaseUrl}/shop`, formData, {
             forceFormData: true,
         });
     };
 
     return (
-        <WorkspaceLayout>
+        <SettingsShell
+            scope="seller"
+            basePath={settingsBaseUrl}
+            title={t('Shop Profile')}
+            description={t('The name, description and images customers see on your shop page.')}
+        >
             <Head title={t('Shop Profile')} />
-
-            <Header
-                title={t('Shop Profile')}
-                breadcrumbs={[
-                    { label: t('Seller Dashboard'), href: '/seller/dashboard' },
-                    { label: t('Shop Profile'), href: '/seller/shop', active: true },
-                ]}
-            />
 
             <form onSubmit={handleSubmit} className={styles.stack}>
                 <Card variant="flat" padding="md" className={styles.shopCard}>
@@ -122,6 +120,6 @@ export default function ShopEdit() {
                     </Button>
                 </div>
             </form>
-        </WorkspaceLayout>
+        </SettingsShell>
     );
 }

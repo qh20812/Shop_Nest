@@ -6,6 +6,7 @@ use App\Models\Message;
 use App\Models\WalletTopup;
 use App\Models\WalletWithdrawal;
 use App\Services\ExchangeRateService;
+use App\Services\SettingsService;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\App;
@@ -80,6 +81,11 @@ class HandleInertiaRequests extends Middleware
             'csrfToken' => csrf_token(),
             'chatUnreadCount' => $this->resolveChatUnreadCount($request),
             'adminWalletQueue' => $this->resolveAdminWalletQueue($request),
+            'siteContact' => [
+                'email' => (string) SettingsService::get('contact.email', config('contact.email')),
+                'phone' => (string) SettingsService::get('contact.phone', config('contact.phone')),
+                'address' => (string) SettingsService::get('contact.address', config('contact.address')),
+            ],
             'flash' => [
                 'success' => $request->session()->get('success'),
                 'error' => $request->session()->get('error'),

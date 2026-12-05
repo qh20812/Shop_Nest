@@ -1,55 +1,62 @@
-import { Head } from '@inertiajs/react';
+import { Head, usePage } from '@inertiajs/react';
 import { Monitor, Moon, Sun } from 'lucide-react';
 
-import { AccountLayout } from '@/components/layout/AccountLayout';
+import { SettingsShell } from '@/components/layout/SettingsShell';
 import { Card } from '@/components/ui/card';
 import { RadioCard } from '@/components/ui/radio-card';
 import { useTheme, type Theme } from '@/hooks/useTheme';
+import { useTranslation } from '@/lib/i18n';
 
-import SettingsTabs from './SettingsTabs';
+import type { SettingsScope } from './SettingsTabs';
 import styles from './settings.module.css';
-
-const themeOptions: Array<{ value: Theme; label: string; description: string; icon: typeof Sun }> = [
-    {
-        value: 'light',
-        label: 'Sáng',
-        description: 'Nền giấy ấm, phù hợp môi trường nhiều ánh sáng.',
-        icon: Sun,
-    },
-    {
-        value: 'dark',
-        label: 'Tối',
-        description: 'Giảm chói khi dùng buổi tối.',
-        icon: Moon,
-    },
-    {
-        value: 'system',
-        label: 'Theo hệ thống',
-        description: 'Tự đổi theo cài đặt sáng/tối của thiết bị.',
-        icon: Monitor,
-    },
-];
 
 const INSET_VARIANT = 'inset' as const;
 
+interface PageProps extends Record<string, unknown> {
+    settingsScope?: SettingsScope;
+    settingsBaseUrl?: string;
+}
+
 export default function SettingsAppearance() {
+    const { t } = useTranslation();
+    const { settingsScope = 'account', settingsBaseUrl = '/settings' } = usePage<PageProps>().props;
     const { theme, resolvedTheme, changeTheme } = useTheme();
 
+    const themeOptions: Array<{ value: Theme; label: string; description: string; icon: typeof Sun }> = [
+        {
+            value: 'light',
+            label: t('Light'),
+            description: t('Warm paper background for bright rooms.'),
+            icon: Sun,
+        },
+        {
+            value: 'dark',
+            label: t('Dark'),
+            description: t('Reduces glare when working at night.'),
+            icon: Moon,
+        },
+        {
+            value: 'system',
+            label: t('System'),
+            description: t('Follows the light or dark setting of this device.'),
+            icon: Monitor,
+        },
+    ];
+
     return (
-        <AccountLayout
-            active="settings"
-            breadcrumbs={[{ label: 'Chợ', href: '/' }, { label: 'Tài khoản' }, { label: 'Cài đặt' }]}
-            title="Giao diện"
-            description="Chọn cách ShopNest hiển thị trên thiết bị của bạn."
-            subnav={<SettingsTabs />}
+        <SettingsShell
+            scope={settingsScope}
+            basePath={settingsBaseUrl}
+            title={t('Appearance')}
+            description={t('Choose how ShopNest looks on your device.')}
         >
-            <Head title="Cài đặt giao diện" />
+            <Head title={t('Appearance settings')} />
 
             <div className={styles.stack}>
                 <div className={styles.grid}>
                     <Card padding="lg" className={styles.mainCard}>
-                        <h2 className={styles.cardTitle}>Chủ đề</h2>
-                        <div className={styles.themeList} role="radiogroup" aria-label="Chọn chủ đề giao diện">
+                        <h2 className={styles.cardTitle}>{t('Theme')}</h2>
+                        <div className={styles.themeList} role="radiogroup" aria-label={t('Choose a theme')}>
                             {themeOptions.map((option) => {
                                 const Icon = option.icon;
 
@@ -75,7 +82,7 @@ export default function SettingsAppearance() {
 
                     <div className={styles.sideCard}>
                         <Card padding="lg" className={styles.cardStack}>
-                            <h3 className={styles.cardTitle}>Xem trước</h3>
+                            <h3 className={styles.cardTitle}>{t('Preview')}</h3>
                             <div className={styles.previewGrid}>
                                 {themeOptions.map((option) => (
                                     <div
@@ -87,23 +94,23 @@ export default function SettingsAppearance() {
                                             <span className={styles.previewLabel}>{option.label}</span>
                                         </div>
                                         <div className={styles.previewSurface}>
-                                            <span className={styles.previewText}>Sản phẩm mẫu</span>
-                                            <span className={styles.previewMuted}>Mô tả ngắn về sản phẩm</span>
-                                            <span className={styles.previewCta}>Thêm vào giỏ</span>
+                                            <span className={styles.previewText}>{t('Sample product')}</span>
+                                            <span className={styles.previewMuted}>{t('Short product description')}</span>
+                                            <span className={styles.previewCta}>{t('Cart')}</span>
                                         </div>
                                     </div>
                                 ))}
                             </div>
-                            <p className={styles.previewCaption}>Màu sắc lấy trực tiếp từ bảng màu của từng chủ đề.</p>
+                            <p className={styles.previewCaption}>{t('Palette colors match each theme.')}</p>
                         </Card>
 
                         <Card padding="lg" variant={INSET_VARIANT} className={styles.sideCard}>
-                            <h3 className={styles.cardTitle}>Ghi chú</h3>
-                            <p className={styles.noteText}>Lựa chọn được lưu trên trình duyệt này. Thiết bị khác có thể dùng chủ đề riêng.</p>
+                            <h3 className={styles.cardTitle}>{t('Notes')}</h3>
+                            <p className={styles.noteText}>{t('The choice is saved in this browser. Other devices can use their own theme.')}</p>
                         </Card>
                     </div>
                 </div>
             </div>
-        </AccountLayout>
+        </SettingsShell>
     );
 }

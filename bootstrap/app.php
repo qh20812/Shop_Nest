@@ -8,11 +8,13 @@ use App\Http\Middleware\IsAdmin;
 use App\Http\Middleware\IsSeller;
 use App\Http\Middleware\IsShipper;
 use App\Http\Middleware\RecordHttpMetrics;
+use App\Http\Middleware\RedirectRoleSettings;
 use App\Http\Middleware\SetLocale;
 use App\Providers\AppServiceProvider;
 use App\Providers\AuthServiceProvider;
 use App\Providers\EventServiceProvider;
 use App\Providers\MailServiceProvider;
+use App\Providers\SettingsServiceProvider;
 use Illuminate\Broadcasting\BroadcastServiceProvider;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -30,6 +32,7 @@ return Application::configure(basePath: dirname(__DIR__))
         EventServiceProvider::class,
         MailServiceProvider::class,
         BroadcastServiceProvider::class,
+        SettingsServiceProvider::class,
     ])
     ->withRouting(
         api: __DIR__.'/../routes/api.php',
@@ -80,6 +83,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'verified' => EnsureEmailIsVerifiedIfProvided::class, // Override default verified middleware
             'verified.optional' => EnsureEmailIsVerifiedIfProvided::class,
             'wallet.access' => EnsureWalletAccess::class,
+            'role.settings.redirect' => RedirectRoleSettings::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {

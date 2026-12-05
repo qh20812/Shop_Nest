@@ -84,6 +84,12 @@ export interface WithdrawalLimits {
     max: number;
 }
 
+export interface DefaultBankAccount {
+    bank_name: string | null;
+    account_number: string | null;
+    account_name: string | null;
+}
+
 export interface WalletTransaction {
     transaction_id: number;
     type: string;
@@ -154,6 +160,7 @@ export interface WalletState {
     earnings: WalletEarning[];
     earningsTotals: EarningTotals | null;
     withdrawalLimits: WithdrawalLimits;
+    defaultBank: DefaultBankAccount;
     transactions: Paginated<WalletTransaction>;
     filters: WalletFilters;
     typeOptions: Record<string, string>;

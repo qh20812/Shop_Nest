@@ -1,4 +1,4 @@
-import { Link } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
 import { Mail, MapPin, Phone } from 'lucide-react';
 
 import { PaymentMarks } from '@/components/commerce/PaymentMarks';
@@ -39,6 +39,11 @@ const supportLinks = [
 export function StorefrontFooter({ compact = false, onNewsletterSubmit, className }: StorefrontFooterProps) {
     const { success } = useToast();
     const { t } = useTranslation();
+    const siteContact = usePage<{ siteContact?: { email: string; phone: string; address: string } }>().props.siteContact;
+    const contactEmail = siteContact?.email || 'support@shopnest.id.vn';
+    const contactPhone = siteContact?.phone || '1900 6886';
+    const contactAddress = siteContact?.address || 'Tầng 5 Tòa nhà Emporium, 184 Lê Đại Hành, Phường 15, Quận 11, TP. Hồ Chí Minh';
+    const contactPhoneHref = `tel:${contactPhone.replace(/[^0-9+]/g, '')}`;
 
     const handleNewsletter = (email: string) => {
         if (onNewsletterSubmit) {
@@ -66,15 +71,15 @@ export function StorefrontFooter({ compact = false, onNewsletterSubmit, classNam
                         <div className="sn-footer__contact">
                             <span className="sn-footer__contact-line">
                                 <MapPin aria-hidden="true" className="sn-footer__contact-icon" />
-                                Tầng 5 Tòa nhà Emporium, 184 Lê Đại Hành, Phường 15, Quận 11, TP. Hồ Chí Minh
+                                {contactAddress}
                             </span>
-                            <a href="tel:19006886" className="sn-footer__contact-line">
+                            <a href={contactPhoneHref} className="sn-footer__contact-line">
                                 <Phone aria-hidden="true" className="sn-footer__contact-icon" />
-                                1900 6886
+                                {contactPhone}
                             </a>
-                            <a href="mailto:support@shopnest.id.vn" className="sn-footer__contact-line">
+                            <a href={`mailto:${contactEmail}`} className="sn-footer__contact-line">
                                 <Mail aria-hidden="true" className="sn-footer__contact-icon" />
-                                support@shopnest.id.vn
+                                {contactEmail}
                             </a>
                         </div>
                     </div>

@@ -3,6 +3,7 @@
 namespace App\Notifications;
 
 use App\Models\SellerEarning;
+use App\Models\User;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -16,6 +17,10 @@ class SellerEarningNotification extends Notification implements ShouldQueue
 
     public function via(object $notifiable): array
     {
+        if ($notifiable instanceof User && ! $notifiable->wantsNotification('earnings')) {
+            return [];
+        }
+
         return ['mail'];
     }
 

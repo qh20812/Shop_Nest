@@ -170,16 +170,16 @@ export default function WorkspaceLayout({ children }: WorkspaceLayoutProps) {
                 { icon: ListChecks, label: t('Review top-ups'), href: '/admin/wallet-topups', badge: walletQueue?.topups ?? 0 },
                 { icon: Banknote, label: t('Review withdrawals'), href: '/admin/wallet-withdrawals', badge: walletQueue?.withdrawals ?? 0 },
                 { icon: ShoppingBag, label: t('Shops'), href: '/admin/shops' },
+                { icon: Settings, label: t('Settings'), href: '/admin/settings' },
             ],
             seller: [
                 { icon: LayoutDashboard, label: t('Seller Dashboard'), href: '/seller/dashboard' },
                 { icon: Package, label: t('My Products'), href: '/seller/products' },
                 { icon: Receipt, label: t('Orders'), href: '/seller/orders' },
                 { icon: MessageCircle, label: t('Messages'), href: '/seller/chat', badge: chatUnreadCount },
-                { icon: Store, label: t('Shop Profile'), href: '/seller/shop' },
                 { icon: Gift, label: t('Promotions'), href: '/seller/promotions' },
                 { icon: Wallet, label: t('Wallet'), href: '/wallet' },
-                { icon: Settings, label: t('navbar.settings'), href: '/settings' },
+                { icon: Settings, label: t('Settings'), href: '/seller/settings' },
             ],
             shipper: [{ icon: Settings, label: t('navbar.settings'), href: '/settings' }],
         }),
@@ -202,7 +202,7 @@ export default function WorkspaceLayout({ children }: WorkspaceLayoutProps) {
             {isSidebarOpen && <button type="button" className="sn-workspace__overlay" aria-label="Đóng menu" onClick={closeSidebar} />}
 
             <div className="sn-workspace__content">
-                <WorkspaceTopbar onToggleSidebar={() => setIsSidebarOpen((open) => !open)} />
+                <WorkspaceTopbar role={role} onToggleSidebar={() => setIsSidebarOpen((open) => !open)} />
                 <main id="main-content" tabIndex={-1} className="sn-workspace__main">
                     {children}
                 </main>

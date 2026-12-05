@@ -58,6 +58,14 @@ class WalletWithdrawalController extends Controller
 
         $this->withdrawalService->notifyAdmins($withdrawal);
 
+        // Keep the payout account on the profile so the seller settings page
+        // and the next withdrawal request start from the same details.
+        $request->user()->update([
+            'bank_name' => $data['bank_name'],
+            'bank_account_number' => $data['account_number'],
+            'bank_account_name' => $data['account_name'],
+        ]);
+
         return response()->json([
             'success' => true,
             'message' => 'Withdrawal requested. An admin will send the bank transfer and confirm it.',

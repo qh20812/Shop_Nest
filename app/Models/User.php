@@ -57,6 +57,10 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
         'suspension_reason',
         'shop_logo',
         'shop_description',
+        'bank_name',
+        'bank_account_number',
+        'bank_account_name',
+        'notification_preferences',
     ];
 
     /**
@@ -84,6 +88,7 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
             'approved_at' => 'datetime',
             'suspended_until' => 'datetime',
             'shop_settings' => 'array',
+            'notification_preferences' => 'array',
         ];
     }
 
@@ -382,6 +387,19 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
     public function notifications(): HasMany
     {
         return $this->hasMany(Notification::class, 'user_id', 'id');
+    }
+
+    /**
+     * Whether the user accepts the given notification category.
+     *
+     * Seller settings expose one switch per category and one switch turns off
+     * both the in-app row and the queued mail for that category.
+     */
+    public function wantsNotification(string $key): bool
+    {
+        $preferences = $this->notification_preferences ?? [];
+
+        return (bool) ($preferences[$key] ?? true);
     }
 
     /**

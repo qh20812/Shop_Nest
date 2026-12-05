@@ -1,15 +1,16 @@
-import { Head, useForm } from '@inertiajs/react';
+import { Head, useForm, usePage } from '@inertiajs/react';
 import { KeyRound, ShieldCheck } from 'lucide-react';
 import * as React from 'react';
 
-import { AccountLayout } from '@/components/layout/AccountLayout';
+import { SettingsShell } from '@/components/layout/SettingsShell';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { FormField } from '@/components/ui/form-field';
 import Input from '@/components/ui/input';
 import { PasswordStrength } from '@/components/ui/password-strength';
+import { useTranslation } from '@/lib/i18n';
 
-import SettingsTabs from './SettingsTabs';
+import type { SettingsScope } from './SettingsTabs';
 import styles from './settings.module.css';
 
 interface PasswordForm {
@@ -18,9 +19,17 @@ interface PasswordForm {
     password_confirmation: string;
 }
 
+interface PageProps extends Record<string, unknown> {
+    settingsScope?: SettingsScope;
+    settingsBaseUrl?: string;
+}
+
 const INSET_VARIANT = 'inset' as const;
 
 export default function SettingsPassword() {
+    const { t } = useTranslation();
+    const { settingsScope = 'account', settingsBaseUrl = '/settings' } = usePage<PageProps>().props;
+
     const { data, setData, put, processing, errors, reset, recentlySuccessful } = useForm<PasswordForm>({
         current_password: '',
         password: '',
@@ -29,7 +38,7 @@ export default function SettingsPassword() {
 
     const handleSubmit = (event: React.FormEvent) => {
         event.preventDefault();
-        put('/settings/password', {
+        put(`${settingsBaseUrl}/password`, {
             preserveScroll: true,
             onSuccess: () => {
                 reset();
@@ -40,14 +49,13 @@ export default function SettingsPassword() {
     const isValid = Boolean(data.current_password && data.password && data.password_confirmation);
 
     return (
-        <AccountLayout
-            active="settings"
-            breadcrumbs={[{ label: 'Chợ', href: '/' }, { label: 'Tài khoản' }, { label: 'Cài đặt' }]}
-            title="Mật khẩu"
-            description="Đổi mật khẩu định kỳ để bảo vệ tài khoản và đơn hàng của bạn."
-            subnav={<SettingsTabs />}
+        <SettingsShell
+            scope={settingsScope}
+            basePath={settingsBaseUrl}
+            title={t('Password')}
+            description={t('Change your password regularly to protect your account and orders.')}
         >
-            <Head title="Cài đặt mật khẩu" />
+            <Head title={t('Password settings')} />
 
             <div className={styles.stack}>
                 <div className={styles.grid}>
@@ -55,10 +63,10 @@ export default function SettingsPassword() {
                         <form onSubmit={handleSubmit} className={styles.formStack}>
                             <div className={styles.cardHead}>
                                 <KeyRound aria-hidden="true" className={styles.iconAccent} />
-                                <h2 className={styles.cardTitle}>Cập nhật mật khẩu</h2>
+                                <h2 className={styles.cardTitle}>{t('Update password')}</h2>
                             </div>
 
-                            <FormField label="Mật khẩu hiện tại" required error={errors.current_password}>
+                            <FormField label={t('Current password')} required error={errors.current_password}>
                                 <Input
                                     type="password"
                                     value={data.current_password}
@@ -69,7 +77,7 @@ export default function SettingsPassword() {
                                 />
                             </FormField>
 
-                            <FormField label="Mật khẩu mới" required error={errors.password}>
+                            <FormField label={t('New password')} required error={errors.password}>
                                 <Input
                                     type="password"
                                     value={data.password}
@@ -82,7 +90,7 @@ export default function SettingsPassword() {
 
                             <PasswordStrength value={data.password} />
 
-                            <FormField label="Xác nhận mật khẩu" required error={errors.password_confirmation}>
+                            <FormField label={t('Confirm password')} required error={errors.password_confirmation}>
                                 <Input
                                     type="password"
                                     value={data.password_confirmation}
@@ -94,9 +102,9 @@ export default function SettingsPassword() {
                             </FormField>
 
                             <div className={styles.formFooter}>
-                                {recentlySuccessful ? <span className={styles.formStatus}>Đã cập nhật mật khẩu.</span> : null}
+                                {recentlySuccessful ? <span className={styles.formStatus}>{t('Password updated.')}</span> : null}
                                 <Button type="submit" loading={processing} disabled={!isValid}>
-                                    Cập nhật mật khẩu
+                                    {t('Update password')}
                                 </Button>
                             </div>
                         </form>
@@ -105,17 +113,17 @@ export default function SettingsPassword() {
                     <Card padding="lg" variant={INSET_VARIANT} className={styles.sideCard}>
                         <div className={styles.cardHeadPlain}>
                             <ShieldCheck aria-hidden="true" className={styles.iconSuccess} />
-                            <h2 className={styles.cardTitle}>Tiêu chuẩn mật khẩu</h2>
+                            <h2 className={styles.cardTitle}>{t('Password standards')}</h2>
                         </div>
                         <ul className={styles.tipsList}>
-                            <li>Tối thiểu 8 ký tự.</li>
-                            <li>Không trùng mật khẩu đang dùng.</li>
-                            <li>Nên có chữ hoa, chữ số và ký tự đặc biệt.</li>
-                            <li>Không dùng lại mật khẩu email hoặc mạng xã hội.</li>
+                            <li>{t('At least 8 characters.')}</li>
+                            <li>{t('Must not match the current password.')}</li>
+                            <li>{t('Use uppercase letters, numbers and special characters.')}</li>
+                            <li>{t('Do not reuse an email or social password.')}</li>
                         </ul>
                     </Card>
                 </div>
             </div>
-        </AccountLayout>
+        </SettingsShell>
     );
 }

@@ -3,6 +3,7 @@
 namespace App\Notifications;
 
 use App\Mail\ShopStatusMail;
+use App\Models\User;
 use Carbon\CarbonInterface;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -23,6 +24,10 @@ abstract class AbstractShopStatusNotification extends Notification implements Sh
      */
     public function via(mixed $notifiable): array
     {
+        if ($notifiable instanceof User && ! $notifiable->wantsNotification('shop_status')) {
+            return [];
+        }
+
         return ['mail'];
     }
 
@@ -33,7 +38,7 @@ abstract class AbstractShopStatusNotification extends Notification implements Sh
             heading: __($this->headingKey()),
             greetingName: method_exists($notifiable, 'mailName') ? $notifiable->mailName() : (string) $notifiable->username,
             lines: $this->messageLines(),
-            actionUrl: route('seller.shop.edit'),
+            actionUrl: route('seller.settings.shop.edit'),
             actionText: __('mail.shop.cta'),
         );
 

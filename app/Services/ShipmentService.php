@@ -28,11 +28,25 @@ class ShipmentService
     public function __construct(private OrderStatusService $statusService) {}
 
     /**
-     * @return array<string, array{label: string, tracking_url: string|null, requires_name?: bool}>
+     * @return array<string, array{label: string, tracking_url: string|null, requires_name?: bool, enabled?: bool}>
      */
     public function providers(): array
     {
-        return config('shipping.providers', []);
+        return array_filter(
+            config('shipping.providers', []),
+            fn (array $provider) => (bool) ($provider['enabled'] ?? true),
+        );
+    }
+
+    /**
+     * Providers that already have shipments must keep their label even after
+     * an admin turns them off for new handovers.
+     *
+     * @return array{label: string, tracking_url: string|null, requires_name?: bool, enabled?: bool}|null
+     */
+    private function providerConfig(string $key): ?array
+    {
+        return config("shipping.providers.{$key}");
     }
 
     public function canHandover(Order $order): bool
@@ -241,7 +255,7 @@ class ShipmentService
             return null;
         }
 
-        $provider = $this->providers()[$detail->shipping_provider] ?? null;
+        $provider = $this->providerConfig($detail->shipping_provider);
         $url = $provider['tracking_url'] ?? null;
         $trackingNumber = (string) $detail->tracking_number;
         $isDemoCode = str_starts_with(strtoupper($trackingNumber), 'DEMO-');
@@ -264,7 +278,7 @@ class ShipmentService
             return $detail->provider_name ?: 'Đơn vị vận chuyển';
         }
 
-        return $this->providers()[$detail->shipping_provider]['label'] ?? $detail->shipping_provider;
+        return $this->providerConfig($detail->shipping_provider)['label'] ?? $detail->shipping_provider;
     }
 
     /**

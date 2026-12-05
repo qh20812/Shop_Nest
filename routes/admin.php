@@ -9,11 +9,15 @@ use App\Http\Controllers\Admin\OrderController;
 use App\Http\Controllers\Admin\ProductController;
 use App\Http\Controllers\Admin\PromotionController;
 use App\Http\Controllers\Admin\ReturnController;
+use App\Http\Controllers\Admin\Settings\SystemSettingsController;
 use App\Http\Controllers\Admin\ShipperController;
 use App\Http\Controllers\Admin\ShopController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\WalletTopupController;
 use App\Http\Controllers\Admin\WalletWithdrawalController as AdminWalletWithdrawalController;
+use App\Http\Controllers\Settings\AppearanceController;
+use App\Http\Controllers\Settings\PasswordController;
+use App\Http\Controllers\Settings\ProfileController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth', 'is_admin'])->prefix('admin')->name('admin.')->group(function () {
@@ -107,5 +111,35 @@ Route::middleware(['auth', 'is_admin'])->prefix('admin')->name('admin.')->group(
         Route::post('/{shop}/reject', 'reject')->name('reject')->where('shop', '[0-9]+');
         Route::post('/{shop}/suspend', 'suspend')->name('suspend')->where('shop', '[0-9]+');
         Route::post('/{shop}/reactivate', 'reactivate')->name('reactivate')->where('shop', '[0-9]+');
+    });
+
+    // Admin settings: shared account tabs plus the platform system page.
+    Route::prefix('settings')->name('settings.')->group(function () {
+        Route::redirect('/', '/admin/settings/profile');
+
+        Route::get('profile', [ProfileController::class, 'edit'])
+            ->defaults('settingsScope', 'admin')
+            ->name('profile.edit');
+        Route::patch('profile', [ProfileController::class, 'update'])
+            ->defaults('settingsScope', 'admin')
+            ->name('profile.update');
+        Route::delete('profile', [ProfileController::class, 'destroy'])
+            ->defaults('settingsScope', 'admin')
+            ->name('profile.destroy');
+
+        Route::get('system', [SystemSettingsController::class, 'edit'])->name('system.edit');
+        Route::put('system', [SystemSettingsController::class, 'update'])->name('system.update');
+
+        Route::get('password', [PasswordController::class, 'edit'])
+            ->defaults('settingsScope', 'admin')
+            ->name('password.edit');
+        Route::put('password', [PasswordController::class, 'update'])
+            ->defaults('settingsScope', 'admin')
+            ->middleware('throttle:6,1')
+            ->name('password.update');
+
+        Route::get('appearance', [AppearanceController::class, 'edit'])
+            ->defaults('settingsScope', 'admin')
+            ->name('appearance.edit');
     });
 });

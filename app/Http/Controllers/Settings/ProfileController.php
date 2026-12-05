@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Settings;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Settings\ProfileUpdateRequest;
+use App\Support\SettingsScope;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -20,7 +21,7 @@ class ProfileController extends Controller
     public function edit(Request $request): Response
     {
         $user = $request->user();
-        $layout = $request->get('layout', 'AppLayout');
+        $scope = $this->scope($request);
 
         return Inertia::render('Settings/Profile', [
             'user' => array_merge($user->toArray(), [
@@ -28,6 +29,8 @@ class ProfileController extends Controller
             ]),
             'mustVerifyEmail' => $user instanceof MustVerifyEmail,
             'status' => $request->session()->get('status'),
+            'settingsScope' => $scope,
+            'settingsBaseUrl' => SettingsScope::baseUrl($scope),
         ]);
     }
 
@@ -77,7 +80,9 @@ class ProfileController extends Controller
 
         $user->save();
 
-        return to_route('profile.edit')->with('success', 'Profile updated successfully!');
+        return redirect()
+            ->route(SettingsScope::profileRoute($this->scope($request)))
+            ->with('success', 'Profile updated successfully!');
     }
 
     /**
@@ -99,5 +104,10 @@ class ProfileController extends Controller
         $request->session()->regenerateToken();
 
         return redirect('/');
+    }
+
+    private function scope(Request $request): string
+    {
+        return SettingsScope::normalize($request->route('settingsScope'));
     }
 }

@@ -8,6 +8,78 @@
     gap: var(--sn-space-5);
 }
 
+.page {
+    display: flex;
+    flex-direction: column;
+    gap: var(--sn-space-5);
+}
+
+.systemForm {
+    display: flex;
+    flex-direction: column;
+    gap: var(--sn-space-6);
+}
+
+.systemSection {
+    display: flex;
+    flex-direction: column;
+    gap: var(--sn-space-4);
+}
+
+.systemSection + .systemSection {
+    padding-top: var(--sn-space-5);
+    border-top: 1px solid var(--sn-color-border);
+}
+
+.sectionHead {
+    display: flex;
+    flex-direction: column;
+    gap: var(--sn-space-1);
+}
+
+.sectionHint {
+    color: var(--sn-color-text-muted);
+    font-size: var(--sn-text-sm);
+    line-height: var(--sn-leading-relaxed);
+    max-width: 65ch;
+}
+
+.providerList {
+    display: flex;
+    flex-direction: column;
+    gap: var(--sn-space-5);
+}
+
+.providerRow {
+    display: flex;
+    flex-direction: column;
+    gap: var(--sn-space-3);
+}
+
+.providerUrl {
+    width: 100%;
+}
+
+.formGridFull {
+    grid-column: 1 / -1;
+}
+
+@media (min-width: 768px) {
+    .providerRow {
+        flex-direction: row;
+        align-items: flex-start;
+        gap: var(--sn-space-4);
+    }
+
+    .providerRow > :first-child {
+        flex: 0 0 18rem;
+    }
+
+    .providerUrl {
+        flex: 1 1 auto;
+    }
+}
+
 .grid {
     display: grid;
     gap: var(--sn-space-6);

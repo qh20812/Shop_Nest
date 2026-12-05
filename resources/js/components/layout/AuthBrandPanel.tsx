@@ -1,4 +1,4 @@
-import { Link } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
 import { CheckCircle2, Headset, Mail } from 'lucide-react';
 
 import { Eyebrow, Text } from '@/components/ui/typography';
@@ -40,6 +40,9 @@ const trustPointKeys = ['Verified shops', 'Returns per policy', 'Hotline support
 
 export function AuthBrandPanel({ role = 'customer', eyebrow, headline, description, className }: AuthBrandPanelProps) {
     const { t } = useTranslation();
+    const siteContact = usePage<{ siteContact?: { email: string; phone: string } }>().props.siteContact;
+    const contactEmail = siteContact?.email || 'support@shopnest.id.vn';
+    const contactPhone = siteContact?.phone || '1900 6886';
     const content = roleContentKeys[role];
 
     return (
@@ -67,13 +70,13 @@ export function AuthBrandPanel({ role = 'customer', eyebrow, headline, descripti
                     ))}
                 </div>
                 <div className="sn-auth__contact">
-                    <a href="tel:19006886" className="sn-auth__contact-link">
+                    <a href={`tel:${contactPhone.replace(/[^0-9+]/g, '')}`} className="sn-auth__contact-link">
                         <Headset aria-hidden="true" className="sn-auth__contact-icon" />
-                        1900 6886
+                        {contactPhone}
                     </a>
-                    <a href="mailto:support@shopnest.id.vn" className="sn-auth__contact-link">
+                    <a href={`mailto:${contactEmail}`} className="sn-auth__contact-link">
                         <Mail aria-hidden="true" className="sn-auth__contact-icon" />
-                        support@shopnest.id.vn
+                        {contactEmail}
                     </a>
                 </div>
             </div>

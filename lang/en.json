@@ -2180,5 +2180,7 @@
     "Select bank": "Select bank",
     "Select brand": "Select brand",
     "Select category": "Select category",
-    "Open options": "Open options"
+    "Open options": "Open options",
+    "The phone number is not valid.": "The phone number is not valid.",
+    "The previous bank (:bank) is not in the current bank list. Select a bank again before saving.": "The previous bank (:bank) is not in the current bank list. Select a bank again before saving."
 }

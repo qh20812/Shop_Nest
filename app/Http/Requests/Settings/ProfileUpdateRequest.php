@@ -24,14 +24,6 @@ class ProfileUpdateRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'username' => [
-                'required',
-                'string',
-                'min:5',
-                'max:20',
-                'regex:/^[a-zA-Z0-9_-]+$/',
-                Rule::unique(User::class)->ignore($this->user()->id),
-            ],
             'first_name' => ['required', 'string', 'max:50'],
             'last_name' => ['required', 'string', 'max:50'],
             'email' => [
@@ -56,6 +48,12 @@ class ProfileUpdateRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
+        if ($this->has('email')) {
+            $this->merge([
+                'email' => strtolower(trim((string) $this->input('email'))),
+            ]);
+        }
+
         if (! filled($this->input('phone_number'))) {
             return;
         }

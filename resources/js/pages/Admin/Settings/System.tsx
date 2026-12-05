@@ -4,6 +4,7 @@ import * as React from 'react';
 
 import { ConfirmDialog } from '@/components/feedback/ConfirmDialog';
 import { SettingsShell } from '@/components/layout/SettingsShell';
+import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import Combobox from '@/components/ui/combobox';
@@ -36,6 +37,8 @@ interface PageProps extends Record<string, unknown> {
         contact: { email: string; phone: string; phone_country: string; phone_local: string; address: string };
     };
     bankOptions: Array<{ value: string; label: string; keywords?: string }>;
+    legacyBankBin?: string | null;
+    legacyBankName?: string | null;
     providers: ProviderRow[];
     shopsCount: number;
     settingsBaseUrl?: string;
@@ -56,7 +59,15 @@ type SystemForm = {
 
 export default function AdminSystemSettings() {
     const { t } = useTranslation();
-    const { values, providers, shopsCount, bankOptions, settingsBaseUrl = '/admin/settings' } = usePage<PageProps>().props;
+    const {
+        values,
+        providers,
+        shopsCount,
+        bankOptions,
+        legacyBankBin,
+        legacyBankName,
+        settingsBaseUrl = '/admin/settings',
+    } = usePage<PageProps>().props;
     const [confirmOpen, setConfirmOpen] = React.useState(false);
 
     const providerValues = Object.fromEntries(
@@ -195,6 +206,15 @@ export default function AdminSystemSettings() {
                                     />
                                 </FormField>
                             </div>
+
+                            {legacyBankBin || legacyBankName ? (
+                                <Alert
+                                    tone="warning"
+                                    description={t('The previous bank (:bank) is not in the current bank list. Select a bank again before saving.', {
+                                        bank: legacyBankName || legacyBankBin || '',
+                                    })}
+                                />
+                            ) : null}
 
                             <div className={styles.formGrid}>
                                 <FormField label={t('Minimum top-up')} error={form.errors['topup.min_amount']}>

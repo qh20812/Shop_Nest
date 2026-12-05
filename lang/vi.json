@@ -2180,5 +2180,7 @@
     "Select bank": "Chọn ngân hàng",
     "Select brand": "Chọn thương hiệu",
     "Select category": "Chọn danh mục",
-    "Open options": "Mở lựa chọn"
+    "Open options": "Mở lựa chọn",
+    "The phone number is not valid.": "Số điện thoại không hợp lệ.",
+    "The previous bank (:bank) is not in the current bank list. Select a bank again before saving.": "Ngân hàng cũ (:bank) không còn trong danh sách hiện tại. Hãy chọn lại ngân hàng trước khi lưu."
 }

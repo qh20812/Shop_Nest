@@ -19,6 +19,10 @@ class SystemSettingsController extends Controller
 
     public function edit(): Response
     {
+        $storedBin = (string) SettingsService::get('wallet.vietqr.bank_bin', config('wallet.vietqr.bank_bin'));
+        $storedBankName = (string) SettingsService::get('wallet.vietqr.bank_name', config('wallet.vietqr.bank_name'));
+        $validBin = BankDirectory::find($storedBin) !== null;
+
         return Inertia::render('Admin/Settings/System', [
             'values' => [
                 'commission_rate' => (float) SettingsService::get(
@@ -26,8 +30,8 @@ class SystemSettingsController extends Controller
                     config(self::COMMISSION_KEY, 10),
                 ),
                 'vietqr' => [
-                    'bank_bin' => (string) SettingsService::get('wallet.vietqr.bank_bin', config('wallet.vietqr.bank_bin')),
-                    'bank_name' => (string) SettingsService::get('wallet.vietqr.bank_name', config('wallet.vietqr.bank_name')),
+                    'bank_bin' => $validBin ? $storedBin : '',
+                    'bank_name' => $storedBankName,
                     'account_no' => (string) SettingsService::get('wallet.vietqr.account_no', config('wallet.vietqr.account_no')),
                     'account_name' => (string) SettingsService::get('wallet.vietqr.account_name', config('wallet.vietqr.account_name')),
                 ],                'topup' => [
@@ -48,6 +52,8 @@ class SystemSettingsController extends Controller
             ],
             'providers' => $this->providers(),
             'bankOptions' => BankDirectory::options(),
+            'legacyBankBin' => $validBin ? null : ($storedBin !== '' ? $storedBin : null),
+            'legacyBankName' => $validBin ? null : ($storedBankName !== '' ? $storedBankName : null),
             'shopsCount' => Shop::query()->count(),
             'settingsScope' => 'admin',
             'settingsBaseUrl' => '/admin/settings',

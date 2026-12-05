@@ -173,6 +173,37 @@ class RoleSettingsTest extends TestCase
         $this->assertSame('TRAN THI B', $seller->bank_account_name);
     }
 
+    public function test_withdrawal_request_normalizes_a_spaced_bank_account_number(): void
+    {
+        $seller = $this->userWithRole('Seller');
+        $wallet = app(WalletService::class)->forUser($seller->id);
+        app(WalletService::class)->credit($wallet->wallet_id, 500_000, WalletTransaction::TYPE_ADJUSTMENT, 'Test balance');
+
+        $this->actingAs($seller)
+            ->postJson('/wallet/withdrawals', [
+                'amount' => 200_000,
+                'bank_name' => 'Techcombank',
+                'account_number' => '987 654 321',
+                'account_name' => 'TRAN THI B',
+            ])
+            ->assertCreated();
+
+        $this->assertSame('987654321', $seller->refresh()->bank_account_number);
+    }
+
+    public function test_admin_system_page_clears_a_legacy_bank_bin(): void
+    {
+        $admin = $this->userWithRole('Admin');
+        SettingsService::put('wallet.vietqr.bank_bin', 'LEGACY-BIN', 'string', 'wallet');
+
+        $this->actingAs($admin)
+            ->get('/admin/settings/system')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('values.vietqr.bank_bin', '')
+                ->where('legacyBankBin', 'LEGACY-BIN'));
+    }
+
     public function test_notification_switches_disable_in_app_and_email_channels(): void
     {
         $seller = $this->userWithRole('Seller');

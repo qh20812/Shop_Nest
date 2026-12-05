@@ -16,12 +16,15 @@ class PaymentSettingsController extends Controller
     {
         $user = $request->user();
         $bin = $user->bank_bin ?: BankDirectory::binByName($user->bank_name);
+        $accountNumber = $user->bank_account_number !== null
+            ? preg_replace('/\D/', '', (string) $user->bank_account_number)
+            : null;
 
         return Inertia::render('Seller/Settings/Payments', [
             'bank' => [
                 'bank_bin' => $bin,
                 'bank_name' => $bin ? BankDirectory::name($bin) : $user->bank_name,
-                'account_number' => $user->bank_account_number,
+                'account_number' => $accountNumber,
                 'account_name' => $user->bank_account_name,
             ],
             'bankOptions' => BankDirectory::options(),
@@ -33,6 +36,10 @@ class PaymentSettingsController extends Controller
 
     public function update(Request $request): RedirectResponse
     {
+        $request->merge([
+            'account_number' => preg_replace('/\D/', '', (string) $request->input('account_number')),
+        ]);
+
         $data = $request->validate([
             'bank_bin' => ['required', 'string', Rule::in(array_keys(BankDirectory::all()))],
             'account_number' => ['required', 'string', 'max:40', 'regex:/^[0-9]{6,40}$/'],

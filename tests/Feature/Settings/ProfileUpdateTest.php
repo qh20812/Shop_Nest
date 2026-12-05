@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\Settings;
 
-use App\Models\Role;
 use App\Models\User;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -15,7 +14,7 @@ class ProfileUpdateTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        
+
         // Seed roles for proper functionality
         $this->seed(RoleSeeder::class);
     }
@@ -34,11 +33,12 @@ class ProfileUpdateTest extends TestCase
     public function test_thong_tin_ho_so_co_the_duoc_cap_nhat()
     {
         $user = User::factory()->create();
+        $originalUsername = $user->username;
 
         $response = $this
             ->actingAs($user)
             ->patch(route('profile.update'), [
-                'username' => 'testuser123',
+                'username' => 'ignored-username',
                 'first_name' => 'Test',
                 'last_name' => 'User',
                 'email' => 'test@example.com',
@@ -50,11 +50,42 @@ class ProfileUpdateTest extends TestCase
 
         $user->refresh();
 
-        $this->assertSame('testuser123', $user->username);
+        $this->assertSame($originalUsername, $user->username);
         $this->assertSame('Test', $user->first_name);
         $this->assertSame('User', $user->last_name);
         $this->assertSame('test@example.com', $user->email);
         $this->assertNull($user->email_verified_at);
+    }
+
+    public function test_username_with_a_dot_does_not_block_profile_update(): void
+    {
+        $user = User::factory()->create(['username' => 'quan.nguyen']);
+
+        $this->actingAs($user)
+            ->patch(route('profile.update'), [
+                'first_name' => 'Minh',
+                'last_name' => 'Quan',
+                'email' => 'quan.updated@example.com',
+            ])
+            ->assertSessionHasNoErrors()
+            ->assertRedirect(route('profile.edit'));
+
+        $this->assertSame('quan.nguyen', $user->refresh()->username);
+    }
+
+    public function test_email_is_normalized_to_lowercase_before_validation(): void
+    {
+        $user = User::factory()->create(['email' => 'Mixed.Case@Example.com']);
+
+        $this->actingAs($user)
+            ->patch(route('profile.update'), [
+                'first_name' => 'Mixed',
+                'last_name' => 'Case',
+                'email' => 'Mixed.Case@Example.com',
+            ])
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame('mixed.case@example.com', $user->refresh()->email);
     }
 
     public function test_trang_thai_xac_minh_email_khong_thay_doi_khi_email_khong_doi()
@@ -64,7 +95,6 @@ class ProfileUpdateTest extends TestCase
         $response = $this
             ->actingAs($user)
             ->patch(route('profile.update'), [
-                'username' => 'superadmin123',
                 'first_name' => 'Super',
                 'last_name' => 'Admin',
                 'email' => $user->email,

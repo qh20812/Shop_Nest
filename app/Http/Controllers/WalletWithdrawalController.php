@@ -45,11 +45,15 @@ class WalletWithdrawalController extends Controller
 
     public function store(Request $request): JsonResponse
     {
+        $request->merge([
+            'account_number' => preg_replace('/\D/', '', (string) $request->input('account_number')),
+        ]);
+
         $data = $request->validate([
             'amount' => ['required', 'numeric', 'min:1'],
             'bank_bin' => ['nullable', 'string', Rule::in(array_keys(BankDirectory::all()))],
             'bank_name' => ['nullable', 'required_without:bank_bin', 'string', 'max:120'],
-            'account_number' => ['required', 'string', 'max:40'],
+            'account_number' => ['required', 'string', 'max:40', 'regex:/^[0-9]{6,40}$/'],
             'account_name' => ['required', 'string', 'max:120'],
         ]);
 

@@ -39,7 +39,6 @@ interface PageProps extends Record<string, unknown> {
 }
 
 interface SettingsProfileForm {
-    username: string;
     first_name: string;
     last_name: string;
     email: string;
@@ -57,7 +56,6 @@ export default function SettingsProfile() {
     const fileInputRef = React.useRef<HTMLInputElement | null>(null);
 
     const { data, setData, post, processing, errors, recentlySuccessful } = useForm<SettingsProfileForm>({
-        username: user.username,
         first_name: user.first_name ?? '',
         last_name: user.last_name ?? '',
         email: user.email,
@@ -110,7 +108,7 @@ export default function SettingsProfile() {
                     <Card padding="lg" className={cx(styles.avatarCard, styles.avatarCol)}>
                         <Avatar
                             src={avatarPreview ?? user.avatar_url}
-                            name={`${data.last_name} ${data.first_name}`.trim() || data.username}
+                            name={`${data.last_name} ${data.first_name}`.trim() || user.username}
                             size={112}
                         />
                         <input ref={fileInputRef} type="file" accept="image/*" className={styles.hiddenInput} onChange={handleAvatarChange} />
@@ -123,17 +121,17 @@ export default function SettingsProfile() {
                                 {errors.avatar}
                             </span>
                         ) : null}
-                        {data.username ? (
+                        {user.username ? (
                             <div className={styles.avatarDivider}>
-                                <span className={styles.avatarUsername}>@{data.username}</span>
+                                <span className={styles.avatarUsername}>@{user.username}</span>
                             </div>
                         ) : null}
                     </Card>
 
                     <Card padding="lg" className={cx(styles.cardStack, styles.formCol)}>
                         <div className={styles.formGrid}>
-                            <FormField label={t('Username')} error={errors.username} hint={t('Cannot be changed after the account is created.')}>
-                                <Input value={data.username} disabled autoComplete="username" />
+                            <FormField label={t('Username')} hint={t('Cannot be changed after the account is created.')}>
+                                <Input value={user.username} disabled autoComplete="username" />
                             </FormField>
 
                             <FormField label={t('Last name')} required error={errors.last_name}>

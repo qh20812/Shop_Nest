@@ -1,0 +1,1223 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "architecture",
+  "quality": "showcase",
+  "startedAt": "2026-12-14T14:58:23.620Z",
+  "specification": {
+    "path": "C:\\Workspace\\PROJECT-02\\.archify\\architecture-shopnest-components-20261214-215755\\candidate.json",
+    "sha256": "633c40db392c92e2ef21a6416dcbac2c41c4d7db03c84797210bc9d86590bc12",
+    "bytes": 8110
+  },
+  "artifact": {
+    "path": "C:\\Workspace\\PROJECT-02\\.archify\\architecture-shopnest-components-20261214-215755\\shopnest-components.html",
+    "sha256": "f79aabe4e570631c9c08adc2d8b265535dbec1b9c15a2fa15e66240486ec2dfa",
+    "bytes": 972293
+  },
+  "stages": {
+    "validate": {
+      "status": "pass",
+      "exitCode": 0,
+      "durationMs": null,
+      "execution": "embedded-in-deliver",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "C:\\Users\\qh208\\.agents\\skills\\archify\\bin\\archify.mjs",
+        "deliver",
+        "architecture",
+        "C:\\Workspace\\PROJECT-02\\.archify\\architecture-shopnest-components-20261214-215755\\candidate.json",
+        "C:\\Workspace\\PROJECT-02\\.archify\\architecture-shopnest-components-20261214-215755\\shopnest-components.html",
+        "--quality",
+        "showcase",
+        "--repo-root",
+        "C:\\Workspace\\PROJECT-02",
+        "--json"
+      ],
+      "receipt": {
+        "schemaVersion": 1,
+        "ok": true,
+        "command": "validate",
+        "specification": {
+          "sha256": "633c40db392c92e2ef21a6416dcbac2c41c4d7db03c84797210bc9d86590bc12",
+          "bytes": 8110
+        },
+        "validation": {
+          "checksPassed": 9,
+          "checkCount": 9,
+          "compositionProfile": "showcase",
+          "compositionStatus": "pass",
+          "errors": 0,
+          "warnings": 0
+        }
+      }
+    },
+    "deliver": {
+      "status": "pass",
+      "exitCode": 0,
+      "durationMs": 12782,
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "C:\\Users\\qh208\\.agents\\skills\\archify\\bin\\archify.mjs",
+        "deliver",
+        "architecture",
+        "C:\\Workspace\\PROJECT-02\\.archify\\architecture-shopnest-components-20261214-215755\\candidate.json",
+        "C:\\Workspace\\PROJECT-02\\.archify\\architecture-shopnest-components-20261214-215755\\shopnest-components.html",
+        "--quality",
+        "showcase",
+        "--repo-root",
+        "C:\\Workspace\\PROJECT-02",
+        "--json"
+      ],
+      "receipt": {
+        "schemaVersion": 1,
+        "receiptId": "20279c79-2dcb-4f95-a24f-38b26cbdc559",
+        "ok": true,
+        "command": "deliver",
+        "type": "architecture",
+        "input": "C:\\Workspace\\PROJECT-02\\.archify\\architecture-shopnest-components-20261214-215755\\candidate.json",
+        "output": "C:\\Workspace\\PROJECT-02\\.archify\\architecture-shopnest-components-20261214-215755\\shopnest-components.html",
+        "specification": {
+          "sha256": "633c40db392c92e2ef21a6416dcbac2c41c4d7db03c84797210bc9d86590bc12",
+          "bytes": 8110
+        },
+        "artifact": {
+          "sha256": "f79aabe4e570631c9c08adc2d8b265535dbec1b9c15a2fa15e66240486ec2dfa",
+          "bytes": 972293
+        },
+        "validation": {
+          "checksPassed": 9,
+          "checkCount": 9,
+          "compositionProfile": "showcase",
+          "compositionStatus": "pass",
+          "errors": 0,
+          "warnings": 0
+        },
+        "evidence": {
+          "verified": true,
+          "repository": "https://github.com/qh20812/Shop_Nest",
+          "revision": "0d639eb5094d7ee2139d0d446987e03d1ef7091e",
+          "references": 33
+        },
+        "update": {
+          "status": "unavailable",
+          "installedVersion": null,
+          "availableVersion": null,
+          "releaseNotes": null,
+          "checkedAt": null,
+          "source": null,
+          "noticeRequired": false,
+          "noticeText": null,
+          "reason": "disabled"
+        }
+      }
+    },
+    "check": {
+      "status": "pass",
+      "exitCode": 0,
+      "durationMs": 288,
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "C:\\Users\\qh208\\.agents\\skills\\archify\\bin\\archify.mjs",
+        "check",
+        "C:\\Workspace\\PROJECT-02\\.archify\\architecture-shopnest-components-20261214-215755\\shopnest-components.html",
+        "--require-provenance"
+      ],
+      "receipt": {
+        "ok": true,
+        "file": "C:\\Workspace\\PROJECT-02\\.archify\\architecture-shopnest-components-20261214-215755\\shopnest-components.html",
+        "artifact": {
+          "sha256": "f79aabe4e570631c9c08adc2d8b265535dbec1b9c15a2fa15e66240486ec2dfa",
+          "bytes": 972293
+        },
+        "checks": [
+          {
+            "name": "single_svg",
+            "ok": true,
+            "details": [
+              "found 1 <svg> block(s)"
+            ]
+          },
+          {
+            "name": "finite_svg",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "orthogonal_arrows",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "label_route_clearance",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "relationship_crossings",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "relationship_corridors",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "container_border_runs",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "route_rhythm",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "legend_clearance",
+            "ok": true,
+            "details": []
+          }
+        ],
+        "composition": {
+          "schemaVersion": 1,
+          "profile": "showcase",
+          "status": "pass",
+          "summary": {
+            "errors": 0,
+            "warnings": 0
+          },
+          "metrics": {
+            "properCrossings": 0,
+            "resolvedCrossovers": 7,
+            "ambiguousCorridors": 0,
+            "arrowheadCollisions": 0,
+            "containerBorderRuns": 0,
+            "labelRouteClearanceIssues": 0,
+            "labelCanvasOverflowIssues": 0,
+            "minLabelRouteClearance": 5.5,
+            "desktopReadabilityIssues": 0,
+            "viewportHeightIssues": 0,
+            "minProjectedNodeTextPx": 9,
+            "maxBends": 2,
+            "routesOverSuggestedBends": 0,
+            "maxStretch": 1.073,
+            "routesOverSuggestedStretch": 0,
+            "minSegmentPx": 16,
+            "minInteriorSegmentPx": 128,
+            "shortSegmentCount": 0,
+            "shortEndpointSegmentCount": 0,
+            "shortInteriorSegmentCount": 0,
+            "microSegmentCount": 0
+          },
+          "suggestedLimits": {
+            "bendsPerRelationship": 2,
+            "stretch": 1.35,
+            "segmentPx": 16,
+            "microSegmentPx": 8
+          },
+          "routeReview": {
+            "crossings": [
+              {
+                "left": {
+                  "id": "edge-to-storage",
+                  "from": "edge",
+                  "to": "storage",
+                  "label": "serves /storage",
+                  "collectionIndex": 4,
+                  "artifactIndex": 5
+                },
+                "right": {
+                  "id": "app-to-db",
+                  "from": "app",
+                  "to": "db",
+                  "label": "SQL · sessions · queues",
+                  "collectionIndex": 5,
+                  "artifactIndex": 6
+                },
+                "point": [
+                  443.2,
+                  536
+                ]
+              },
+              {
+                "left": {
+                  "id": "edge-to-storage",
+                  "from": "edge",
+                  "to": "storage",
+                  "label": "serves /storage",
+                  "collectionIndex": 4,
+                  "artifactIndex": 5
+                },
+                "right": {
+                  "id": "queue-to-db",
+                  "from": "queue",
+                  "to": "db",
+                  "label": "polls jobs",
+                  "collectionIndex": 6,
+                  "artifactIndex": 7
+                },
+                "point": [
+                  443.2,
+                  515
+                ]
+              },
+              {
+                "left": {
+                  "id": "edge-to-storage",
+                  "from": "edge",
+                  "to": "storage",
+                  "label": "serves /storage",
+                  "collectionIndex": 4,
+                  "artifactIndex": 5
+                },
+                "right": {
+                  "id": "scheduler-to-db",
+                  "from": "scheduler",
+                  "to": "db",
+                  "label": "cleanup &amp; expiry",
+                  "collectionIndex": 7,
+                  "artifactIndex": 8
+                },
+                "point": [
+                  443.2,
+                  600
+                ]
+              },
+              {
+                "left": {
+                  "id": "edge-to-storage",
+                  "from": "edge",
+                  "to": "storage",
+                  "label": "serves /storage",
+                  "collectionIndex": 4,
+                  "artifactIndex": 5
+                },
+                "right": {
+                  "id": "queue-to-reverb",
+                  "from": "queue",
+                  "to": "reverb",
+                  "label": "queued broadcasts",
+                  "collectionIndex": 8,
+                  "artifactIndex": 9
+                },
+                "point": [
+                  443.2,
+                  664
+                ]
+              },
+              {
+                "left": {
+                  "id": "app-to-db",
+                  "from": "app",
+                  "to": "db",
+                  "label": "SQL · sessions · queues",
+                  "collectionIndex": 5,
+                  "artifactIndex": 6
+                },
+                "right": {
+                  "id": "scheduler-to-db",
+                  "from": "scheduler",
+                  "to": "db",
+                  "label": "cleanup &amp; expiry",
+                  "collectionIndex": 7,
+                  "artifactIndex": 8
+                },
+                "point": [
+                  398.7,
+                  600
+                ],
+                "sharedNode": "db"
+              },
+              {
+                "left": {
+                  "id": "app-to-db",
+                  "from": "app",
+                  "to": "db",
+                  "label": "SQL · sessions · queues",
+                  "collectionIndex": 5,
+                  "artifactIndex": 6
+                },
+                "right": {
+                  "id": "queue-to-reverb",
+                  "from": "queue",
+                  "to": "reverb",
+                  "label": "queued broadcasts",
+                  "collectionIndex": 8,
+                  "artifactIndex": 9
+                },
+                "point": [
+                  398.7,
+                  664
+                ]
+              },
+              {
+                "left": {
+                  "id": "scheduler-to-db",
+                  "from": "scheduler",
+                  "to": "db",
+                  "label": "cleanup &amp; expiry",
+                  "collectionIndex": 7,
+                  "artifactIndex": 8
+                },
+                "right": {
+                  "id": "queue-to-reverb",
+                  "from": "queue",
+                  "to": "reverb",
+                  "label": "queued broadcasts",
+                  "collectionIndex": 8,
+                  "artifactIndex": 9
+                },
+                "point": [
+                  348,
+                  600
+                ]
+              }
+            ],
+            "detours": []
+          },
+          "leadingSpace": {
+            "measured": true,
+            "emptyTopPx": 48,
+            "emptyTopRatio": 0.037,
+            "occupiedTop": 48,
+            "viewBoxTop": 0,
+            "canvasHeight": 1310,
+            "typicalNodeHeight": 60,
+            "reviewSuggested": false
+          },
+          "desktopReadability": {
+            "budgetBasis": "legacy-930",
+            "readerContract": "declared-wide-v1",
+            "availableDiagramWidth": 930,
+            "actualBudgetPx": 930,
+            "limit": "legacy",
+            "requestedTargetPx": 7.5,
+            "requestedTargetMet": true,
+            "hardFloorPx": 6,
+            "hardFloorMet": true,
+            "minimumOwner": {
+              "kind": "boundary",
+              "id": null
+            },
+            "minimumSourceTextPx": 9,
+            "minimumProjectedTextPx": 9,
+            "semanticTextCount": 39
+          },
+          "issues": []
+        },
+        "provenance": "current",
+        "deliveryReceiptId": "20279c79-2dcb-4f95-a24f-38b26cbdc559"
+      }
+    },
+    "browser-check": {
+      "status": "pass",
+      "exitCode": 0,
+      "durationMs": 2259,
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "C:\\Users\\qh208\\.agents\\skills\\archify\\bin\\archify.mjs",
+        "browser-check",
+        "C:\\Workspace\\PROJECT-02\\.archify\\architecture-shopnest-components-20261214-215755\\shopnest-components.html",
+        "--json",
+        "--require-provenance"
+      ],
+      "execution": "in-process",
+      "receipt": {
+        "schemaVersion": 1,
+        "ok": true,
+        "command": "browser-check",
+        "evidenceKind": "automated-browser",
+        "status": "pass",
+        "visualReview": "not-requested",
+        "provenance": "current",
+        "deliveryReceiptId": "20279c79-2dcb-4f95-a24f-38b26cbdc559",
+        "artifact": {
+          "path": "C:\\Workspace\\PROJECT-02\\.archify\\architecture-shopnest-components-20261214-215755\\shopnest-components.html",
+          "sha256": "f79aabe4e570631c9c08adc2d8b265535dbec1b9c15a2fa15e66240486ec2dfa",
+          "bytes": 972293
+        },
+        "state": {
+          "detail": "read",
+          "motion": "still"
+        },
+        "chrome": {
+          "status": "available",
+          "executable": "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe"
+        },
+        "diagnostics": [],
+        "containment": {
+          "status": "pass",
+          "policy": "fit-or-reader-declared-readable-vertical-scroll",
+          "viewports": [
+            {
+              "width": 1440,
+              "height": 900,
+              "theme": "light",
+              "innerWidth": 1440,
+              "innerHeight": 900,
+              "scrollWidth": 1440,
+              "scrollHeight": 1235,
+              "overflowX": false,
+              "overflowY": true,
+              "verticalScrollAccepted": true,
+              "overflowDisposition": "readable-vertical-scroll",
+              "readerLayout": "adaptive",
+              "readerOverflow": "authored",
+              "readerFit": "intrinsic-height",
+              "diagramType": "architecture",
+              "qualityProfile": "showcase",
+              "primaryLabelCollisions": [],
+              "primaryLabelCheckStatus": "checked",
+              "ok": true,
+              "readerWidth": 960,
+              "diagramWidth": 634,
+              "pageComposition": {
+                "bodyPaddingPx": 12,
+                "headerPx": 52,
+                "diagramChromePx": 78,
+                "svgPx": 1093,
+                "cardsPx": 0,
+                "viewBoxHeight": 1310
+              },
+              "viewBoxWidth": 760,
+              "minimumProjectedNodeTextPx": 7.507894736842106,
+              "minimumProjectedNonEdgeTextPx": 7.507894736842106,
+              "minimumProjectedEdgeTextPx": 8.342105263157896,
+              "minimumProjectedNodeText": "Production VPS · Docker Compose",
+              "minimumProjectedNodeTextDetail": "boundary",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "boundary",
+                "id": null
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": true,
+              "hasLegend": true,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 54,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            },
+            {
+              "width": 1600,
+              "height": 1000,
+              "theme": "light",
+              "innerWidth": 1600,
+              "innerHeight": 1000,
+              "scrollWidth": 1600,
+              "scrollHeight": 1301,
+              "overflowX": false,
+              "overflowY": true,
+              "verticalScrollAccepted": true,
+              "overflowDisposition": "readable-vertical-scroll",
+              "readerLayout": "adaptive",
+              "readerOverflow": "authored",
+              "readerFit": "intrinsic-height",
+              "diagramType": "architecture",
+              "qualityProfile": "showcase",
+              "primaryLabelCollisions": [],
+              "primaryLabelCheckStatus": "checked",
+              "ok": true,
+              "readerWidth": 960,
+              "diagramWidth": 634,
+              "pageComposition": {
+                "bodyPaddingPx": 64,
+                "headerPx": 60,
+                "diagramChromePx": 84,
+                "svgPx": 1093,
+                "cardsPx": 0,
+                "viewBoxHeight": 1310
+              },
+              "viewBoxWidth": 760,
+              "minimumProjectedNodeTextPx": 7.507894736842106,
+              "minimumProjectedNonEdgeTextPx": 7.507894736842106,
+              "minimumProjectedEdgeTextPx": 8.342105263157896,
+              "minimumProjectedNodeText": "Production VPS · Docker Compose",
+              "minimumProjectedNodeTextDetail": "boundary",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "boundary",
+                "id": null
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": true,
+              "hasLegend": true,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 54,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            },
+            {
+              "width": 1920,
+              "height": 1080,
+              "theme": "light",
+              "innerWidth": 1920,
+              "innerHeight": 1080,
+              "scrollWidth": 1920,
+              "scrollHeight": 1301,
+              "overflowX": false,
+              "overflowY": true,
+              "verticalScrollAccepted": true,
+              "overflowDisposition": "readable-vertical-scroll",
+              "readerLayout": "adaptive",
+              "readerOverflow": "authored",
+              "readerFit": "intrinsic-height",
+              "diagramType": "architecture",
+              "qualityProfile": "showcase",
+              "primaryLabelCollisions": [],
+              "primaryLabelCheckStatus": "checked",
+              "ok": true,
+              "readerWidth": 960,
+              "diagramWidth": 634,
+              "pageComposition": {
+                "bodyPaddingPx": 64,
+                "headerPx": 60,
+                "diagramChromePx": 84,
+                "svgPx": 1093,
+                "cardsPx": 0,
+                "viewBoxHeight": 1310
+              },
+              "viewBoxWidth": 760,
+              "minimumProjectedNodeTextPx": 7.507894736842106,
+              "minimumProjectedNonEdgeTextPx": 7.507894736842106,
+              "minimumProjectedEdgeTextPx": 8.342105263157896,
+              "minimumProjectedNodeText": "Production VPS · Docker Compose",
+              "minimumProjectedNodeTextDetail": "boundary",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "boundary",
+                "id": null
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": true,
+              "hasLegend": true,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 54,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            },
+            {
+              "width": 2048,
+              "height": 1320,
+              "theme": "light",
+              "innerWidth": 2048,
+              "innerHeight": 1320,
+              "scrollWidth": 2048,
+              "scrollHeight": 1320,
+              "overflowX": false,
+              "overflowY": false,
+              "verticalScrollAccepted": false,
+              "overflowDisposition": "contained",
+              "readerLayout": "adaptive",
+              "readerOverflow": null,
+              "readerFit": "intrinsic-height",
+              "diagramType": "architecture",
+              "qualityProfile": "showcase",
+              "primaryLabelCollisions": [],
+              "primaryLabelCheckStatus": "checked",
+              "ok": true,
+              "readerWidth": 960,
+              "diagramWidth": 634,
+              "pageComposition": {
+                "bodyPaddingPx": 64,
+                "headerPx": 68,
+                "diagramChromePx": 94,
+                "svgPx": 1093,
+                "cardsPx": 0,
+                "viewBoxHeight": 1310
+              },
+              "viewBoxWidth": 760,
+              "minimumProjectedNodeTextPx": 7.507894736842106,
+              "minimumProjectedNonEdgeTextPx": 7.507894736842106,
+              "minimumProjectedEdgeTextPx": 8.342105263157896,
+              "minimumProjectedNodeText": "Production VPS · Docker Compose",
+              "minimumProjectedNodeTextDetail": "boundary",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "boundary",
+                "id": null
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": true,
+              "hasLegend": true,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 44,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            }
+          ]
+        },
+        "themeStates": {
+          "status": "pass",
+          "viewports": [
+            {
+              "width": 1440,
+              "height": 900,
+              "requestedTheme": "light",
+              "resolvedTheme": "light",
+              "ok": true
+            },
+            {
+              "width": 1600,
+              "height": 1000,
+              "requestedTheme": "light",
+              "resolvedTheme": "light",
+              "ok": true
+            },
+            {
+              "width": 1920,
+              "height": 1080,
+              "requestedTheme": "light",
+              "resolvedTheme": "light",
+              "ok": true
+            },
+            {
+              "width": 2048,
+              "height": 1320,
+              "requestedTheme": "light",
+              "resolvedTheme": "light",
+              "ok": true
+            },
+            {
+              "width": 1440,
+              "height": 900,
+              "requestedTheme": "dark",
+              "resolvedTheme": "dark",
+              "ok": true
+            },
+            {
+              "width": 2048,
+              "height": 1320,
+              "requestedTheme": "dark",
+              "resolvedTheme": "dark",
+              "ok": true
+            }
+          ]
+        },
+        "readability": {
+          "status": "pass",
+          "minimumProjectedNodeTextPx": 6,
+          "viewports": [
+            {
+              "width": 1440,
+              "height": 900,
+              "theme": "light",
+              "innerWidth": 1440,
+              "innerHeight": 900,
+              "scrollWidth": 1440,
+              "scrollHeight": 1235,
+              "overflowX": false,
+              "overflowY": true,
+              "verticalScrollAccepted": true,
+              "overflowDisposition": "readable-vertical-scroll",
+              "readerLayout": "adaptive",
+              "readerOverflow": "authored",
+              "readerFit": "intrinsic-height",
+              "diagramType": "architecture",
+              "qualityProfile": "showcase",
+              "primaryLabelCollisions": [],
+              "primaryLabelCheckStatus": "checked",
+              "ok": true,
+              "readerWidth": 960,
+              "diagramWidth": 634,
+              "pageComposition": {
+                "bodyPaddingPx": 12,
+                "headerPx": 52,
+                "diagramChromePx": 78,
+                "svgPx": 1093,
+                "cardsPx": 0,
+                "viewBoxHeight": 1310
+              },
+              "viewBoxWidth": 760,
+              "minimumProjectedNodeTextPx": 7.507894736842106,
+              "minimumProjectedNonEdgeTextPx": 7.507894736842106,
+              "minimumProjectedEdgeTextPx": 8.342105263157896,
+              "minimumProjectedNodeText": "Production VPS · Docker Compose",
+              "minimumProjectedNodeTextDetail": "boundary",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "boundary",
+                "id": null
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": true,
+              "hasLegend": true,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 54,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            },
+            {
+              "width": 1600,
+              "height": 1000,
+              "theme": "light",
+              "innerWidth": 1600,
+              "innerHeight": 1000,
+              "scrollWidth": 1600,
+              "scrollHeight": 1301,
+              "overflowX": false,
+              "overflowY": true,
+              "verticalScrollAccepted": true,
+              "overflowDisposition": "readable-vertical-scroll",
+              "readerLayout": "adaptive",
+              "readerOverflow": "authored",
+              "readerFit": "intrinsic-height",
+              "diagramType": "architecture",
+              "qualityProfile": "showcase",
+              "primaryLabelCollisions": [],
+              "primaryLabelCheckStatus": "checked",
+              "ok": true,
+              "readerWidth": 960,
+              "diagramWidth": 634,
+              "pageComposition": {
+                "bodyPaddingPx": 64,
+                "headerPx": 60,
+                "diagramChromePx": 84,
+                "svgPx": 1093,
+                "cardsPx": 0,
+                "viewBoxHeight": 1310
+              },
+              "viewBoxWidth": 760,
+              "minimumProjectedNodeTextPx": 7.507894736842106,
+              "minimumProjectedNonEdgeTextPx": 7.507894736842106,
+              "minimumProjectedEdgeTextPx": 8.342105263157896,
+              "minimumProjectedNodeText": "Production VPS · Docker Compose",
+              "minimumProjectedNodeTextDetail": "boundary",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "boundary",
+                "id": null
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": true,
+              "hasLegend": true,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 54,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            },
+            {
+              "width": 1920,
+              "height": 1080,
+              "theme": "light",
+              "innerWidth": 1920,
+              "innerHeight": 1080,
+              "scrollWidth": 1920,
+              "scrollHeight": 1301,
+              "overflowX": false,
+              "overflowY": true,
+              "verticalScrollAccepted": true,
+              "overflowDisposition": "readable-vertical-scroll",
+              "readerLayout": "adaptive",
+              "readerOverflow": "authored",
+              "readerFit": "intrinsic-height",
+              "diagramType": "architecture",
+              "qualityProfile": "showcase",
+              "primaryLabelCollisions": [],
+              "primaryLabelCheckStatus": "checked",
+              "ok": true,
+              "readerWidth": 960,
+              "diagramWidth": 634,
+              "pageComposition": {
+                "bodyPaddingPx": 64,
+                "headerPx": 60,
+                "diagramChromePx": 84,
+                "svgPx": 1093,
+                "cardsPx": 0,
+                "viewBoxHeight": 1310
+              },
+              "viewBoxWidth": 760,
+              "minimumProjectedNodeTextPx": 7.507894736842106,
+              "minimumProjectedNonEdgeTextPx": 7.507894736842106,
+              "minimumProjectedEdgeTextPx": 8.342105263157896,
+              "minimumProjectedNodeText": "Production VPS · Docker Compose",
+              "minimumProjectedNodeTextDetail": "boundary",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "boundary",
+                "id": null
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": true,
+              "hasLegend": true,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 54,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            },
+            {
+              "width": 2048,
+              "height": 1320,
+              "theme": "light",
+              "innerWidth": 2048,
+              "innerHeight": 1320,
+              "scrollWidth": 2048,
+              "scrollHeight": 1320,
+              "overflowX": false,
+              "overflowY": false,
+              "verticalScrollAccepted": false,
+              "overflowDisposition": "contained",
+              "readerLayout": "adaptive",
+              "readerOverflow": null,
+              "readerFit": "intrinsic-height",
+              "diagramType": "architecture",
+              "qualityProfile": "showcase",
+              "primaryLabelCollisions": [],
+              "primaryLabelCheckStatus": "checked",
+              "ok": true,
+              "readerWidth": 960,
+              "diagramWidth": 634,
+              "pageComposition": {
+                "bodyPaddingPx": 64,
+                "headerPx": 68,
+                "diagramChromePx": 94,
+                "svgPx": 1093,
+                "cardsPx": 0,
+                "viewBoxHeight": 1310
+              },
+              "viewBoxWidth": 760,
+              "minimumProjectedNodeTextPx": 7.507894736842106,
+              "minimumProjectedNonEdgeTextPx": 7.507894736842106,
+              "minimumProjectedEdgeTextPx": 8.342105263157896,
+              "minimumProjectedNodeText": "Production VPS · Docker Compose",
+              "minimumProjectedNodeTextDetail": "boundary",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "boundary",
+                "id": null
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": true,
+              "hasLegend": true,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 44,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            }
+          ]
+        },
+        "viewerChrome": {
+          "status": "pass",
+          "viewports": [
+            {
+              "width": 1440,
+              "height": 900,
+              "theme": "light",
+              "innerWidth": 1440,
+              "innerHeight": 900,
+              "scrollWidth": 1440,
+              "scrollHeight": 1235,
+              "overflowX": false,
+              "overflowY": true,
+              "verticalScrollAccepted": true,
+              "overflowDisposition": "readable-vertical-scroll",
+              "readerLayout": "adaptive",
+              "readerOverflow": "authored",
+              "readerFit": "intrinsic-height",
+              "diagramType": "architecture",
+              "qualityProfile": "showcase",
+              "primaryLabelCollisions": [],
+              "primaryLabelCheckStatus": "checked",
+              "ok": true,
+              "readerWidth": 960,
+              "diagramWidth": 634,
+              "pageComposition": {
+                "bodyPaddingPx": 12,
+                "headerPx": 52,
+                "diagramChromePx": 78,
+                "svgPx": 1093,
+                "cardsPx": 0,
+                "viewBoxHeight": 1310
+              },
+              "viewBoxWidth": 760,
+              "minimumProjectedNodeTextPx": 7.507894736842106,
+              "minimumProjectedNonEdgeTextPx": 7.507894736842106,
+              "minimumProjectedEdgeTextPx": 8.342105263157896,
+              "minimumProjectedNodeText": "Production VPS · Docker Compose",
+              "minimumProjectedNodeTextDetail": "boundary",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "boundary",
+                "id": null
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": true,
+              "hasLegend": true,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 54,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            },
+            {
+              "width": 1600,
+              "height": 1000,
+              "theme": "light",
+              "innerWidth": 1600,
+              "innerHeight": 1000,
+              "scrollWidth": 1600,
+              "scrollHeight": 1301,
+              "overflowX": false,
+              "overflowY": true,
+              "verticalScrollAccepted": true,
+              "overflowDisposition": "readable-vertical-scroll",
+              "readerLayout": "adaptive",
+              "readerOverflow": "authored",
+              "readerFit": "intrinsic-height",
+              "diagramType": "architecture",
+              "qualityProfile": "showcase",
+              "primaryLabelCollisions": [],
+              "primaryLabelCheckStatus": "checked",
+              "ok": true,
+              "readerWidth": 960,
+              "diagramWidth": 634,
+              "pageComposition": {
+                "bodyPaddingPx": 64,
+                "headerPx": 60,
+                "diagramChromePx": 84,
+                "svgPx": 1093,
+                "cardsPx": 0,
+                "viewBoxHeight": 1310
+              },
+              "viewBoxWidth": 760,
+              "minimumProjectedNodeTextPx": 7.507894736842106,
+              "minimumProjectedNonEdgeTextPx": 7.507894736842106,
+              "minimumProjectedEdgeTextPx": 8.342105263157896,
+              "minimumProjectedNodeText": "Production VPS · Docker Compose",
+              "minimumProjectedNodeTextDetail": "boundary",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "boundary",
+                "id": null
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": true,
+              "hasLegend": true,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 54,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            },
+            {
+              "width": 1920,
+              "height": 1080,
+              "theme": "light",
+              "innerWidth": 1920,
+              "innerHeight": 1080,
+              "scrollWidth": 1920,
+              "scrollHeight": 1301,
+              "overflowX": false,
+              "overflowY": true,
+              "verticalScrollAccepted": true,
+              "overflowDisposition": "readable-vertical-scroll",
+              "readerLayout": "adaptive",
+              "readerOverflow": "authored",
+              "readerFit": "intrinsic-height",
+              "diagramType": "architecture",
+              "qualityProfile": "showcase",
+              "primaryLabelCollisions": [],
+              "primaryLabelCheckStatus": "checked",
+              "ok": true,
+              "readerWidth": 960,
+              "diagramWidth": 634,
+              "pageComposition": {
+                "bodyPaddingPx": 64,
+                "headerPx": 60,
+                "diagramChromePx": 84,
+                "svgPx": 1093,
+                "cardsPx": 0,
+                "viewBoxHeight": 1310
+              },
+              "viewBoxWidth": 760,
+              "minimumProjectedNodeTextPx": 7.507894736842106,
+              "minimumProjectedNonEdgeTextPx": 7.507894736842106,
+              "minimumProjectedEdgeTextPx": 8.342105263157896,
+              "minimumProjectedNodeText": "Production VPS · Docker Compose",
+              "minimumProjectedNodeTextDetail": "boundary",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "boundary",
+                "id": null
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": true,
+              "hasLegend": true,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 54,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            },
+            {
+              "width": 2048,
+              "height": 1320,
+              "theme": "light",
+              "innerWidth": 2048,
+              "innerHeight": 1320,
+              "scrollWidth": 2048,
+              "scrollHeight": 1320,
+              "overflowX": false,
+              "overflowY": false,
+              "verticalScrollAccepted": false,
+              "overflowDisposition": "contained",
+              "readerLayout": "adaptive",
+              "readerOverflow": null,
+              "readerFit": "intrinsic-height",
+              "diagramType": "architecture",
+              "qualityProfile": "showcase",
+              "primaryLabelCollisions": [],
+              "primaryLabelCheckStatus": "checked",
+              "ok": true,
+              "readerWidth": 960,
+              "diagramWidth": 634,
+              "pageComposition": {
+                "bodyPaddingPx": 64,
+                "headerPx": 68,
+                "diagramChromePx": 94,
+                "svgPx": 1093,
+                "cardsPx": 0,
+                "viewBoxHeight": 1310
+              },
+              "viewBoxWidth": 760,
+              "minimumProjectedNodeTextPx": 7.507894736842106,
+              "minimumProjectedNonEdgeTextPx": 7.507894736842106,
+              "minimumProjectedEdgeTextPx": 8.342105263157896,
+              "minimumProjectedNodeText": "Production VPS · Docker Compose",
+              "minimumProjectedNodeTextDetail": "boundary",
+              "minimumProjectedNodeTextOwner": {
+                "kind": "boundary",
+                "id": null
+              },
+              "minimumRequiredNodeTextPx": 6,
+              "readabilityOk": true,
+              "hasLegend": true,
+              "hasNavigationDock": true,
+              "legendDockIntersectionArea": 0,
+              "dockStageIntersectionArea": 0,
+              "dockStageGap": 10,
+              "requiredDockStageGap": 10,
+              "viewerChromeStageOk": true,
+              "viewerChromeReserve": 44,
+              "viewerChromeActive": true,
+              "viewerChromeOk": true,
+              "resolvedTheme": "light"
+            }
+          ]
+        },
+        "captures": {
+          "status": "not-requested",
+          "screenshots": [],
+          "contactSheet": null
+        },
+        "sidecars": {
+          "receipt": "shopnest-components.browser-check.json",
+          "files": []
+        }
+      }
+    }
+  },
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  },
+  "diagnostics": [],
+  "evidence": {
+    "receipt": "C:\\Workspace\\PROJECT-02\\.archify\\architecture-shopnest-components-20261214-215755\\shopnest-components.finalize.json",
+    "summaryReceipt": "C:\\Workspace\\PROJECT-02\\.archify\\architecture-shopnest-components-20261214-215755\\shopnest-components.finalize-summary.json",
+    "browserCheckReceipt": "C:\\Workspace\\PROJECT-02\\.archify\\architecture-shopnest-components-20261214-215755\\shopnest-components.browser-check.json"
+  },
+  "visualReview": "not-requested",
+  "repositoryReferences": {
+    "status": "verified",
+    "revision": "0d639eb5094d7ee2139d0d446987e03d1ef7091e",
+    "count": 33
+  },
+  "codeAnalysisOffer": {
+    "action": "offer-code-analysis",
+    "reason": "Archify’s built-in Architecture Diagnosis adds component findings, a radial star map, and a rotatable 3D view of repository dependencies.",
+    "instruction": "Use the referenced pitch once per repository and wait for consent before starting.",
+    "dependencies": "installed",
+    "diagramButton": true,
+    "quality": "showcase",
+    "start": {
+      "argv": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "C:\\Users\\qh208\\.agents\\skills\\archify\\bin\\archify.mjs",
+        "start",
+        "C:\\Workspace\\PROJECT-02",
+        "--ir",
+        "C:\\Workspace\\PROJECT-02\\.archify\\architecture-shopnest-components-20261214-215755\\candidate.json",
+        "--quality",
+        "showcase"
+      ]
+    },
+    "reference": "references/delivery-contract.md#architecture-diagnosis-offer"
+  },
+  "finishedAt": "2026-12-14T14:58:39.786Z",
+  "durationMs": 16165,
+  "update": {
+    "status": "current",
+    "installedVersion": "3.3.5",
+    "availableVersion": "3.3.5",
+    "releaseNotes": null,
+    "checkedAt": "2026-12-14T14:58:23.893Z",
+    "source": "network",
+    "noticeRequired": false,
+    "noticeText": null
+  }
+}

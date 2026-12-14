@@ -1,0 +1,207 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "ShopNest — High-Level Components",
+    "locale": "en",
+    "output": ".archify/architecture-shopnest-components-20261214-215755/shopnest-components.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/qh20812/Shop_Nest.git",
+      "provider": "github",
+      "link_mode": "web",
+      "revision": "0d639eb5094d7ee2139d0d446987e03d1ef7091e"
+    }
+  },
+  "layout": {
+    "mode": "auto"
+  },
+  "components": [
+    {
+      "id": "users",
+      "type": "external",
+      "label": "Marketplace users",
+      "sublabel": "Customers · Sellers · Admins",
+      "sources": [
+        { "path": "README.md", "line": 20, "end_line": 55 }
+      ]
+    },
+    {
+      "id": "client",
+      "type": "frontend",
+      "label": "React + Inertia UI",
+      "sublabel": "client-rendered in browser",
+      "sources": [
+        { "path": "resources/js/app.tsx", "line": 16, "end_line": 32 },
+        { "path": "resources/js/bootstrap.ts", "line": 55, "end_line": 74 },
+        { "path": "deploy/.env.prod.example", "line": 80, "end_line": 81 }
+      ]
+    },
+    {
+      "id": "edge",
+      "type": "cloud",
+      "label": "Edge Nginx",
+      "sublabel": "TLS :443 · static /build · proxy",
+      "sources": [
+        { "path": "deploy/nginx/edge.conf", "line": 37, "end_line": 60 },
+        { "path": "deploy/nginx/edge.conf", "line": 83, "end_line": 136 },
+        { "path": "deploy/nginx/edge.conf", "line": 155, "end_line": 176 }
+      ]
+    },
+    {
+      "id": "app",
+      "type": "backend",
+      "label": "Laravel 13 Application",
+      "sublabel": "PHP-FPM :9000 · monolith",
+      "sources": [
+        { "path": "bootstrap/app.php", "line": 37, "end_line": 51 },
+        { "path": "Dockerfile", "line": 123, "end_line": 131 },
+        { "path": "deploy/nginx/edge.conf", "line": 159, "end_line": 176 }
+      ]
+    },
+    {
+      "id": "db",
+      "type": "database",
+      "label": "MySQL 8",
+      "sublabel": "data · sessions · cache · queues",
+      "sources": [
+        { "path": "docker-compose.prod.yml", "line": 108, "end_line": 130 },
+        { "path": "deploy/.env.prod.example", "line": 21, "end_line": 34 },
+        { "path": "config/queue.php", "line": 37, "end_line": 44 }
+      ]
+    },
+    {
+      "id": "queue",
+      "type": "backend",
+      "label": "Queue worker",
+      "sublabel": "queue:work · imports · broadcasts",
+      "sources": [
+        { "path": "docker-compose.prod.yml", "line": 61, "end_line": 75 },
+        { "path": "app/Services/PromotionBulkImportService.php", "line": 65, "end_line": 65 },
+        { "path": "app/Events/MessageCreated.php", "line": 14, "end_line": 19 }
+      ]
+    },
+    {
+      "id": "scheduler",
+      "type": "backend",
+      "label": "Scheduler",
+      "sublabel": "schedule:work · cleanup / expiry",
+      "sources": [
+        { "path": "docker-compose.prod.yml", "line": 77, "end_line": 88 },
+        { "path": "routes/console.php", "line": 11, "end_line": 27 }
+      ]
+    },
+    {
+      "id": "reverb",
+      "type": "messagebus",
+      "label": "Laravel Reverb",
+      "sublabel": "WebSocket :8080 · chat events",
+      "sources": [
+        { "path": "docker-compose.prod.yml", "line": 90, "end_line": 106 },
+        { "path": "app/Events/MessageCreated.php", "line": 14, "end_line": 19 },
+        { "path": "routes/channels.php", "line": 6, "end_line": 17 }
+      ]
+    },
+    {
+      "id": "storage",
+      "type": "database",
+      "label": "Public uploads volume",
+      "sublabel": "app_storage · public disk",
+      "sources": [
+        { "path": "docker-compose.prod.yml", "line": 15, "end_line": 16 },
+        { "path": "docker-compose.prod.yml", "line": 35, "end_line": 40 },
+        { "path": "deploy/nginx/edge.conf", "line": 92, "end_line": 99 }
+      ]
+    },
+    {
+      "id": "stripe",
+      "type": "external",
+      "label": "Stripe",
+      "sublabel": "Checkout · refunds · webhooks",
+      "sources": [
+        { "path": "app/Payments/Gateways/StripeGateway.php", "line": 25, "end_line": 36 },
+        { "path": "routes/user.php", "line": 193, "end_line": 198 },
+        { "path": "app/Http/Controllers/PaymentWebhookController.php", "line": 25, "end_line": 56 }
+      ]
+    },
+    {
+      "id": "google",
+      "type": "security",
+      "label": "Google OAuth",
+      "sublabel": "Socialite sign-in",
+      "sources": [
+        { "path": "app/Http/Controllers/Auth/GoogleController.php", "line": 24, "end_line": 35 },
+        { "path": "config/services.php", "line": 37, "end_line": 41 },
+        { "path": "deploy/.env.prod.example", "line": 62, "end_line": 69 }
+      ]
+    },
+    {
+      "id": "ai",
+      "type": "external",
+      "label": "Groq / OpenAI",
+      "sublabel": "optional chatbot providers",
+      "sources": [
+        { "path": "config/services.php", "line": 58, "end_line": 81 },
+        { "path": "app/Services/HybridChatbotService.php", "line": 444, "end_line": 472 },
+        { "path": "deploy/.env.prod.example", "line": 94, "end_line": 97 }
+      ]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "Production VPS · Docker Compose",
+      "wraps": ["edge", "app", "db", "queue", "scheduler", "reverb", "storage"]
+    },
+    {
+      "kind": "security-group",
+      "label": "backend network (internal)",
+      "wraps": ["app", "db", "queue", "scheduler", "reverb"]
+    }
+  ],
+  "connections": [
+    { "id": "users-to-client", "from": "users", "to": "client" },
+    { "id": "client-to-edge", "from": "client", "to": "edge", "label": "HTTPS + WSS", "variant": "emphasis" },
+    { "id": "edge-to-app", "from": "edge", "to": "app", "label": "FastCGI :9000", "variant": "emphasis" },
+    { "id": "edge-to-reverb", "from": "edge", "to": "reverb", "label": "WebSocket proxy" },
+    { "id": "edge-to-storage", "from": "edge", "to": "storage", "label": "serves /storage" },
+    { "id": "app-to-db", "from": "app", "to": "db", "label": "SQL · sessions · queues", "variant": "emphasis" },
+    { "id": "queue-to-db", "from": "queue", "to": "db", "label": "polls jobs" },
+    { "id": "scheduler-to-db", "from": "scheduler", "to": "db", "label": "cleanup & expiry" },
+    { "id": "queue-to-reverb", "from": "queue", "to": "reverb", "label": "queued broadcasts", "variant": "dashed" },
+    { "id": "app-to-storage", "from": "app", "to": "storage", "label": "writes uploads" },
+    { "id": "app-to-stripe", "from": "app", "to": "stripe", "label": "Checkout + refunds" },
+    { "id": "stripe-to-edge", "from": "stripe", "to": "edge", "label": "signed webhooks", "variant": "security" },
+    { "id": "app-to-google", "from": "app", "to": "google", "label": "OAuth 2.0", "variant": "security" },
+    { "id": "app-to-ai", "from": "app", "to": "ai", "label": "optional chat calls", "variant": "dashed" }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Runtime",
+      "items": [
+        "Edge Nginx terminates TLS, serves the Vite bundle and uploads, and is the only service publishing ports.",
+        "Laravel runs as PHP-FPM behind FastCGI; React + Inertia renders in the browser because SSR is disabled.",
+        "MySQL stores primary data plus sessions, cache entries and database-backed queue jobs."
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Async & Realtime",
+      "items": [
+        "Queue worker drains the database queue for promotion imports, queued notifications and broadcast delivery.",
+        "Scheduler runs hourly inventory-reservation cleanup, ten-minute top-up expiry and daily chatbot pruning.",
+        "Reverb serves private chat channels over WebSockets proxied by the edge at /app and /apps."
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "External Integrations",
+      "items": [
+        "Stripe creates Checkout Sessions, processes refunds and sends signed webhooks to /webhooks/stripe.",
+        "Google OAuth signs users in through Laravel Socialite.",
+        "Groq then OpenAI are optional chatbot providers; mail stays on the log mailer unless SMTP is configured."
+      ]
+    }
+  ]
+}

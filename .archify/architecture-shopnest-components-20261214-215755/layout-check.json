@@ -1,0 +1,677 @@
+﻿{
+  "ok": true,
+  "diagram_type": "architecture",
+  "layout": {
+    "mode": "auto"
+  },
+  "routedPlacementCandidates": 0,
+  "viewBox": [
+    1179,
+    1108
+  ],
+  "components": [
+    {
+      "id": "users",
+      "type": "external",
+      "label": "Marketplace users",
+      "x": 488,
+      "y": 20,
+      "width": 224,
+      "height": 60,
+      "pos": [
+        488,
+        20
+      ]
+    },
+    {
+      "id": "client",
+      "type": "frontend",
+      "label": "React + Inertia UI",
+      "x": 488,
+      "y": 140,
+      "width": 224,
+      "height": 60,
+      "pos": [
+        488,
+        140
+      ]
+    },
+    {
+      "id": "edge",
+      "type": "cloud",
+      "label": "Edge Nginx",
+      "x": 488,
+      "y": 270,
+      "width": 224,
+      "height": 60,
+      "pos": [
+        488,
+        270
+      ]
+    },
+    {
+      "id": "app",
+      "type": "backend",
+      "label": "Laravel 13 Application",
+      "x": 484,
+      "y": 460,
+      "width": 232,
+      "height": 80,
+      "pos": [
+        484,
+        460
+      ]
+    },
+    {
+      "id": "db",
+      "type": "database",
+      "label": "MySQL 8",
+      "x": 488,
+      "y": 660,
+      "width": 224,
+      "height": 60,
+      "pos": [
+        488,
+        660
+      ]
+    },
+    {
+      "id": "queue",
+      "type": "backend",
+      "label": "Queue worker",
+      "x": 484,
+      "y": 850,
+      "width": 232,
+      "height": 60,
+      "pos": [
+        484,
+        850
+      ]
+    },
+    {
+      "id": "scheduler",
+      "type": "backend",
+      "label": "Scheduler",
+      "x": 846,
+      "y": 660,
+      "width": 232,
+      "height": 60,
+      "pos": [
+        846,
+        660
+      ]
+    },
+    {
+      "id": "reverb",
+      "type": "messagebus",
+      "label": "Laravel Reverb",
+      "x": 850,
+      "y": 850,
+      "width": 224,
+      "height": 60,
+      "pos": [
+        850,
+        850
+      ]
+    },
+    {
+      "id": "storage",
+      "type": "database",
+      "label": "Public uploads volume",
+      "x": 108,
+      "y": 340,
+      "width": 224,
+      "height": 60,
+      "pos": [
+        108,
+        340
+      ]
+    },
+    {
+      "id": "stripe",
+      "type": "external",
+      "label": "Stripe",
+      "x": 30,
+      "y": 980,
+      "width": 208,
+      "height": 60,
+      "pos": [
+        30,
+        980
+      ]
+    },
+    {
+      "id": "google",
+      "type": "security",
+      "label": "Google OAuth",
+      "x": 260,
+      "y": 980,
+      "width": 200,
+      "height": 60,
+      "pos": [
+        260,
+        980
+      ]
+    },
+    {
+      "id": "ai",
+      "type": "external",
+      "label": "Groq / OpenAI",
+      "x": 480,
+      "y": 980,
+      "width": 176,
+      "height": 60,
+      "pos": [
+        480,
+        980
+      ]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "Production VPS · Docker Compose",
+      "x": 78,
+      "y": 240,
+      "width": 1030,
+      "height": 690,
+      "wraps": [
+        "edge",
+        "app",
+        "db",
+        "queue",
+        "scheduler",
+        "reverb",
+        "storage"
+      ]
+    },
+    {
+      "kind": "security-group",
+      "label": "backend network (internal)",
+      "x": 454,
+      "y": 430,
+      "width": 654,
+      "height": 500,
+      "wraps": [
+        "app",
+        "db",
+        "queue",
+        "scheduler",
+        "reverb"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "from": "users",
+      "to": "client",
+      "label": null,
+      "variant": "default",
+      "route": "auto",
+      "points": [
+        [
+          600,
+          80
+        ],
+        [
+          600,
+          140
+        ]
+      ]
+    },
+    {
+      "from": "client",
+      "to": "edge",
+      "label": "HTTPS + WSS",
+      "variant": "emphasis",
+      "route": "auto",
+      "points": [
+        [
+          600,
+          200
+        ],
+        [
+          600,
+          270
+        ]
+      ],
+      "labelAt": [
+        563,
+        238
+      ]
+    },
+    {
+      "from": "edge",
+      "to": "app",
+      "label": "FastCGI :9000",
+      "variant": "emphasis",
+      "route": "auto",
+      "points": [
+        [
+          630.0999999999999,
+          330
+        ],
+        [
+          630.0999999999999,
+          460
+        ]
+      ],
+      "labelAt": [
+        672,
+        398
+      ]
+    },
+    {
+      "from": "edge",
+      "to": "reverb",
+      "label": "WebSocket proxy",
+      "variant": "default",
+      "route": "auto",
+      "points": [
+        [
+          712,
+          300
+        ],
+        [
+          1098,
+          300
+        ],
+        [
+          1098,
+          880
+        ],
+        [
+          1074,
+          880
+        ]
+      ],
+      "labelAt": [
+        1098,
+        580
+      ]
+    },
+    {
+      "from": "edge",
+      "to": "storage",
+      "label": "serves /storage",
+      "variant": "default",
+      "route": "auto",
+      "points": [
+        [
+          488,
+          314
+        ],
+        [
+          316,
+          314
+        ],
+        [
+          316,
+          340
+        ]
+      ],
+      "labelAt": [
+        402,
+        334
+      ]
+    },
+    {
+      "from": "app",
+      "to": "db",
+      "label": "SQL · sessions · queues",
+      "variant": "emphasis",
+      "route": "auto",
+      "points": [
+        [
+          621,
+          540
+        ],
+        [
+          621,
+          660
+        ]
+      ],
+      "labelAt": [
+        555,
+        603
+      ]
+    },
+    {
+      "from": "queue",
+      "to": "db",
+      "label": "polls jobs",
+      "variant": "default",
+      "route": "auto",
+      "points": [
+        [
+          600,
+          850
+        ],
+        [
+          600,
+          720
+        ]
+      ],
+      "labelAt": [
+        600,
+        840
+      ]
+    },
+    {
+      "from": "scheduler",
+      "to": "db",
+      "label": "cleanup & expiry",
+      "variant": "default",
+      "route": "auto",
+      "points": [
+        [
+          846,
+          690
+        ],
+        [
+          712,
+          690
+        ]
+      ],
+      "labelAt": [
+        779,
+        680
+      ]
+    },
+    {
+      "from": "queue",
+      "to": "reverb",
+      "label": "queued broadcasts",
+      "variant": "dashed",
+      "route": "auto",
+      "points": [
+        [
+          716,
+          880
+        ],
+        [
+          850,
+          880
+        ]
+      ],
+      "labelAt": [
+        783,
+        870
+      ]
+    },
+    {
+      "from": "app",
+      "to": "storage",
+      "label": "writes uploads",
+      "variant": "default",
+      "route": "auto",
+      "points": [
+        [
+          615.05,
+          460
+        ],
+        [
+          615.05,
+          377
+        ],
+        [
+          332,
+          377
+        ]
+      ],
+      "labelAt": [
+        474,
+        367
+      ]
+    },
+    {
+      "from": "app",
+      "to": "stripe",
+      "label": "Checkout + refunds",
+      "variant": "default",
+      "route": "auto",
+      "points": [
+        [
+          484,
+          486
+        ],
+        [
+          127,
+          486
+        ],
+        [
+          127,
+          980
+        ]
+      ],
+      "labelAt": [
+        127,
+        723
+      ]
+    },
+    {
+      "from": "stripe",
+      "to": "edge",
+      "label": "signed webhooks",
+      "variant": "security",
+      "route": "auto",
+      "points": [
+        [
+          46,
+          980
+        ],
+        [
+          46,
+          286
+        ],
+        [
+          488,
+          286
+        ]
+      ],
+      "labelAt": [
+        267,
+        276
+      ]
+    },
+    {
+      "from": "app",
+      "to": "google",
+      "label": "OAuth 2.0",
+      "variant": "security",
+      "route": "auto",
+      "points": [
+        [
+          484,
+          500
+        ],
+        [
+          444,
+          500
+        ],
+        [
+          444,
+          980
+        ]
+      ],
+      "labelAt": [
+        416,
+        723
+      ]
+    },
+    {
+      "from": "app",
+      "to": "ai",
+      "label": "optional chat calls",
+      "variant": "dashed",
+      "route": "auto",
+      "points": [
+        [
+          484,
+          524
+        ],
+        [
+          464,
+          524
+        ],
+        [
+          464,
+          996
+        ],
+        [
+          480,
+          996
+        ]
+      ],
+      "labelAt": [
+        516,
+        761
+      ]
+    }
+  ],
+  "labels": [
+    {
+      "text": "HTTPS + WSS",
+      "x": 531,
+      "y": 228,
+      "width": 63,
+      "height": 14,
+      "labelAt": [
+        563,
+        238
+      ]
+    },
+    {
+      "text": "FastCGI :9000",
+      "x": 636,
+      "y": 388,
+      "width": 72,
+      "height": 14,
+      "labelAt": [
+        672,
+        398
+      ]
+    },
+    {
+      "text": "WebSocket proxy",
+      "x": 1057,
+      "y": 570,
+      "width": 82,
+      "height": 14,
+      "labelAt": [
+        1098,
+        580
+      ]
+    },
+    {
+      "text": "serves /storage",
+      "x": 361,
+      "y": 324,
+      "width": 82,
+      "height": 14,
+      "labelAt": [
+        402,
+        334
+      ]
+    },
+    {
+      "text": "SQL · sessions · queues",
+      "x": 495,
+      "y": 593,
+      "width": 120,
+      "height": 14,
+      "labelAt": [
+        555,
+        603
+      ]
+    },
+    {
+      "text": "polls jobs",
+      "x": 571,
+      "y": 830,
+      "width": 58,
+      "height": 14,
+      "labelAt": [
+        600,
+        840
+      ]
+    },
+    {
+      "text": "cleanup & expiry",
+      "x": 736,
+      "y": 670,
+      "width": 87,
+      "height": 14,
+      "labelAt": [
+        779,
+        680
+      ]
+    },
+    {
+      "text": "queued broadcasts",
+      "x": 737,
+      "y": 860,
+      "width": 92,
+      "height": 14,
+      "labelAt": [
+        783,
+        870
+      ]
+    },
+    {
+      "text": "writes uploads",
+      "x": 435,
+      "y": 357,
+      "width": 77,
+      "height": 14,
+      "labelAt": [
+        474,
+        367
+      ]
+    },
+    {
+      "text": "Checkout + refunds",
+      "x": 79,
+      "y": 713,
+      "width": 96,
+      "height": 14,
+      "labelAt": [
+        127,
+        723
+      ]
+    },
+    {
+      "text": "signed webhooks",
+      "x": 226,
+      "y": 266,
+      "width": 82,
+      "height": 14,
+      "labelAt": [
+        267,
+        276
+      ]
+    },
+    {
+      "text": "OAuth 2.0",
+      "x": 389,
+      "y": 713,
+      "width": 53,
+      "height": 14,
+      "labelAt": [
+        416,
+        723
+      ]
+    },
+    {
+      "text": "optional chat calls",
+      "x": 465,
+      "y": 751,
+      "width": 101,
+      "height": 14,
+      "labelAt": [
+        516,
+        761
+      ]
+    }
+  ]
+}

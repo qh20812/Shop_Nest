@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "60d3aba5-a451-4b25-9bbd-4eec74e21836",
+  "status": "current",
+  "command": "deliver",
+  "type": "sequence",
+  "input": "C:\\Workspace\\PROJECT-02\\.archify\\sequence-checkout-payment-20261214-223005\\candidate.json",
+  "output": "C:\\Workspace\\PROJECT-02\\.archify\\sequence-checkout-payment-20261214-223005\\checkout-payment.html",
+  "specification": {
+    "sha256": "494d494695a6b258a4955ea984c7c451728f0ebbaf47187e55768227ac28c002",
+    "bytes": 14229
+  },
+  "artifact": {
+    "sha256": "4d90cf69fae29535cca5f2fdb956475903a6584b69d94e8d322ebc73ec295479",
+    "bytes": 968579
+  }
+}

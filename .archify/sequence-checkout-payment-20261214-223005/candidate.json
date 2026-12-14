@@ -1,0 +1,574 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "Đặt hàng & thanh toán — luồng checkout",
+    "output": ".archify/sequence-checkout-payment-20261214-223005/checkout-payment.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/qh20812/Shop_Nest.git",
+      "provider": "github",
+      "link_mode": "web",
+      "revision": "0d639eb5094d7ee2139d0d446987e03d1ef7091e"
+    }
+  },
+  "participants": [
+    {
+      "id": "customer",
+      "type": "external",
+      "label": "Khách hàng",
+      "sublabel": "trình duyệt",
+      "sources": [
+        {
+          "path": "README.md",
+          "line": 22,
+          "end_line": 29
+        }
+      ]
+    },
+    {
+      "id": "ui",
+      "type": "frontend",
+      "label": "Checkout UI",
+      "sublabel": "Inertia UI",
+      "sources": [
+        {
+          "path": "resources/js/pages/Customer/Checkout.tsx",
+          "line": 404,
+          "end_line": 440
+        },
+        {
+          "path": "routes/user.php",
+          "line": 156,
+          "end_line": 164
+        }
+      ]
+    },
+    {
+      "id": "checkout",
+      "type": "backend",
+      "label": "Checkout",
+      "sublabel": "/checkout",
+      "sources": [
+        {
+          "path": "app/Http/Controllers/CheckoutController.php",
+          "line": 227,
+          "end_line": 240
+        },
+        {
+          "path": "app/Http/Controllers/CheckoutController.php",
+          "line": 318,
+          "end_line": 375
+        },
+        {
+          "path": "app/Http/Controllers/CheckoutController.php",
+          "line": 397,
+          "end_line": 516
+        }
+      ]
+    },
+    {
+      "id": "webhook",
+      "type": "backend",
+      "label": "Webhook",
+      "sublabel": "/webhooks",
+      "sources": [
+        {
+          "path": "routes/user.php",
+          "line": 193,
+          "end_line": 195
+        },
+        {
+          "path": "app/Http/Controllers/PaymentWebhookController.php",
+          "line": 25,
+          "end_line": 56
+        },
+        {
+          "path": "app/Http/Controllers/PaymentWebhookController.php",
+          "line": 113,
+          "end_line": 179
+        }
+      ]
+    },
+    {
+      "id": "return",
+      "type": "backend",
+      "label": "Return",
+      "sublabel": "Return URL",
+      "sources": [
+        {
+          "path": "app/Http/Controllers/PaymentReturnController.php",
+          "line": 28,
+          "end_line": 46
+        },
+        {
+          "path": "app/Http/Controllers/PaymentReturnController.php",
+          "line": 59,
+          "end_line": 146
+        },
+        {
+          "path": "app/Http/Controllers/PaymentReturnController.php",
+          "line": 245,
+          "end_line": 250
+        }
+      ]
+    },
+    {
+      "id": "pay",
+      "type": "backend",
+      "label": "Thanh toán",
+      "sublabel": "ví · cổng",
+      "sources": [
+        {
+          "path": "app/Services/PaymentService.php",
+          "line": 12,
+          "end_line": 19
+        },
+        {
+          "path": "app/Services/WalletPaymentService.php",
+          "line": 29,
+          "end_line": 99
+        },
+        {
+          "path": "app/Services/FreeOrderPaymentService.php",
+          "line": 19,
+          "end_line": 46
+        }
+      ]
+    },
+    {
+      "id": "stripe",
+      "type": "external",
+      "label": "Stripe",
+      "sublabel": "Checkout",
+      "sources": [
+        {
+          "path": "app/Payments/Gateways/StripeGateway.php",
+          "line": 25,
+          "end_line": 36
+        },
+        {
+          "path": "app/Payments/Gateways/StripeGateway.php",
+          "line": 232,
+          "end_line": 276
+        },
+        {
+          "path": "app/Payments/Gateways/StripeGateway.php",
+          "line": 287,
+          "end_line": 306
+        }
+      ]
+    },
+    {
+      "id": "inventory",
+      "type": "backend",
+      "label": "Inventory",
+      "sublabel": "kho hàng",
+      "sources": [
+        {
+          "path": "app/Services/InventoryService.php",
+          "line": 38,
+          "end_line": 78
+        },
+        {
+          "path": "app/Services/InventoryService.php",
+          "line": 80,
+          "end_line": 116
+        },
+        {
+          "path": "app/Services/InventoryService.php",
+          "line": 121,
+          "end_line": 162
+        }
+      ]
+    },
+    {
+      "id": "db",
+      "type": "database",
+      "label": "MySQL",
+      "sublabel": "đơn · kho",
+      "sources": [
+        {
+          "path": "app/Http/Controllers/CheckoutController.php",
+          "line": 321,
+          "end_line": 373
+        },
+        {
+          "path": "app/Http/Controllers/Concerns/HandlesOrderPayments.php",
+          "line": 12,
+          "end_line": 82
+        },
+        {
+          "path": "app/Services/InventoryService.php",
+          "line": 51,
+          "end_line": 77
+        }
+      ]
+    }
+  ],
+  "segments": [
+    {
+      "from": 140,
+      "to": 326,
+      "label": "1 · Tạo đơn & giữ tồn kho"
+    },
+    {
+      "from": 338,
+      "to": 710,
+      "label": "2 · Nhánh ví / COD / miễn phí"
+    },
+    {
+      "from": 716,
+      "to": 916,
+      "label": "3 · Stripe Checkout"
+    },
+    {
+      "from": 926,
+      "to": 1294,
+      "label": "4 · Xác nhận thanh toán"
+    }
+  ],
+  "messages": [
+    {
+      "id": "checkout-submit",
+      "from": "customer",
+      "to": "ui",
+      "y": 166,
+      "label": "Chọn địa chỉ, phương thức, đặt hàng",
+      "variant": "default"
+    },
+    {
+      "id": "post-checkout",
+      "from": "ui",
+      "to": "checkout",
+      "y": 194,
+      "label": "POST /checkout {provider, address_id, notes}",
+      "variant": "emphasis"
+    },
+    {
+      "id": "create-order",
+      "from": "checkout",
+      "to": "db",
+      "y": 224,
+      "label": "BEGIN · tạo Order (pending_confirmation, unpaid) + order_items",
+      "variant": "emphasis"
+    },
+    {
+      "id": "reserve-stock",
+      "from": "checkout",
+      "to": "inventory",
+      "y": 258,
+      "label": "reserveForOrder(order)",
+      "variant": "default"
+    },
+    {
+      "id": "reserve-write",
+      "from": "inventory",
+      "to": "db",
+      "y": 286,
+      "label": "Khóa variant · +reserved",
+      "variant": "default"
+    },
+    {
+      "id": "commit-order",
+      "from": "db",
+      "to": "checkout",
+      "y": 314,
+      "label": "COMMIT (order + reservation)",
+      "variant": "return"
+    },
+    {
+      "id": "free-order",
+      "from": "checkout",
+      "to": "pay",
+      "y": 350,
+      "label": "Nếu tổng ≤ 0: FreeOrderPaymentService.pay(order)",
+      "variant": "default"
+    },
+    {
+      "id": "free-order-write",
+      "from": "pay",
+      "to": "db",
+      "y": 378,
+      "label": "Transaction 'free' · paid + processing · commit kho",
+      "variant": "default"
+    },
+    {
+      "id": "free-order-ok",
+      "from": "pay",
+      "to": "checkout",
+      "y": 406,
+      "label": "đã thanh toán",
+      "variant": "return"
+    },
+    {
+      "id": "free-order-response",
+      "from": "checkout",
+      "to": "ui",
+      "y": 434,
+      "label": "Xóa giỏ · {success, redirect_url: đơn hàng}",
+      "variant": "return"
+    },
+    {
+      "id": "wallet-pay",
+      "from": "checkout",
+      "to": "pay",
+      "y": 466,
+      "label": "Nếu provider = wallet: WalletPaymentService.pay()",
+      "variant": "default"
+    },
+    {
+      "id": "wallet-write",
+      "from": "pay",
+      "to": "db",
+      "y": 494,
+      "label": "Trừ ví · transaction 'wallet' · paid",
+      "variant": "default"
+    },
+    {
+      "id": "wallet-ok",
+      "from": "pay",
+      "to": "checkout",
+      "y": 522,
+      "label": "đã thanh toán",
+      "variant": "return"
+    },
+    {
+      "id": "wallet-response",
+      "from": "checkout",
+      "to": "ui",
+      "y": 550,
+      "label": "Xóa giỏ · {success, redirect_url: đơn hàng}",
+      "variant": "return"
+    },
+    {
+      "id": "cod-commit",
+      "from": "checkout",
+      "to": "inventory",
+      "y": 582,
+      "label": "Nếu provider = COD: commitReservedForOrder(order)",
+      "variant": "default"
+    },
+    {
+      "id": "cod-commit-write",
+      "from": "inventory",
+      "to": "db",
+      "y": 610,
+      "label": "Trừ stock · set committed_at",
+      "variant": "default"
+    },
+    {
+      "id": "cod-url",
+      "from": "checkout",
+      "to": "pay",
+      "y": 638,
+      "label": "CodGateway.createPayment(order)",
+      "variant": "default"
+    },
+    {
+      "id": "cod-url-return",
+      "from": "pay",
+      "to": "checkout",
+      "y": 666,
+      "label": "URL chi tiết đơn hàng",
+      "variant": "return"
+    },
+    {
+      "id": "cod-response",
+      "from": "checkout",
+      "to": "ui",
+      "y": 694,
+      "label": "{success, payment_url: URL đơn hàng} · vẫn unpaid",
+      "variant": "return"
+    },
+    {
+      "id": "stripe-create",
+      "from": "checkout",
+      "to": "pay",
+      "y": 728,
+      "label": "Nếu provider = stripe: gateway.createPayment(order)",
+      "variant": "emphasis"
+    },
+    {
+      "id": "stripe-session",
+      "from": "pay",
+      "to": "stripe",
+      "y": 756,
+      "label": "Tạo Checkout Session (items + ship − coupon)",
+      "variant": "emphasis"
+    },
+    {
+      "id": "stripe-session-url",
+      "from": "stripe",
+      "to": "pay",
+      "y": 784,
+      "label": "session.url",
+      "variant": "return"
+    },
+    {
+      "id": "stripe-payment-url",
+      "from": "pay",
+      "to": "checkout",
+      "y": 812,
+      "label": "payment_url",
+      "variant": "return"
+    },
+    {
+      "id": "stripe-response",
+      "from": "checkout",
+      "to": "ui",
+      "y": 840,
+      "label": "200 {success, payment_url}",
+      "variant": "return"
+    },
+    {
+      "id": "browser-redirect",
+      "from": "ui",
+      "to": "customer",
+      "y": 868,
+      "label": "window.location.href = payment_url",
+      "variant": "return"
+    },
+    {
+      "id": "pay-on-stripe",
+      "from": "customer",
+      "to": "stripe",
+      "y": 900,
+      "label": "Thanh toán trên Stripe Checkout",
+      "variant": "emphasis"
+    },
+    {
+      "id": "stripe-webhook",
+      "from": "stripe",
+      "to": "webhook",
+      "y": 938,
+      "label": "POST /webhooks/stripe (signed event)",
+      "variant": "security"
+    },
+    {
+      "id": "webhook-commit",
+      "from": "webhook",
+      "to": "inventory",
+      "y": 966,
+      "label": "commitReservedForOrder(order)",
+      "variant": "default"
+    },
+    {
+      "id": "webhook-commit-write",
+      "from": "inventory",
+      "to": "db",
+      "y": 994,
+      "label": "Trừ stock · set committed_at",
+      "variant": "default"
+    },
+    {
+      "id": "webhook-persist",
+      "from": "webhook",
+      "to": "db",
+      "y": 1022,
+      "label": "persistPayment · transaction completed · paid → processing · xóa cart items",
+      "variant": "emphasis"
+    },
+    {
+      "id": "webhook-ok",
+      "from": "webhook",
+      "to": "stripe",
+      "y": 1050,
+      "label": "200 OK",
+      "variant": "return"
+    },
+    {
+      "id": "stripe-return-redirect",
+      "from": "stripe",
+      "to": "customer",
+      "y": 1080,
+      "label": "Redirect /payments/stripe/return?session_id=...",
+      "variant": "return"
+    },
+    {
+      "id": "return-request",
+      "from": "customer",
+      "to": "return",
+      "y": 1108,
+      "label": "GET /payments/stripe/return (status, session_id)",
+      "variant": "emphasis"
+    },
+    {
+      "id": "return-verify",
+      "from": "return",
+      "to": "pay",
+      "y": 1136,
+      "label": "gateway.handleReturn(payload)",
+      "variant": "default"
+    },
+    {
+      "id": "return-retrieve",
+      "from": "pay",
+      "to": "stripe",
+      "y": 1164,
+      "label": "Retrieve Checkout Session",
+      "variant": "default"
+    },
+    {
+      "id": "return-session",
+      "from": "stripe",
+      "to": "pay",
+      "y": 1192,
+      "label": "payment_status=paid? · amount · order_id",
+      "variant": "return"
+    },
+    {
+      "id": "return-verified",
+      "from": "pay",
+      "to": "return",
+      "y": 1220,
+      "label": "kết quả xác minh",
+      "variant": "return"
+    },
+    {
+      "id": "return-persist",
+      "from": "return",
+      "to": "db",
+      "y": 1248,
+      "label": "persistPayment + commit kho nếu chưa xử lý",
+      "variant": "default"
+    },
+    {
+      "id": "return-render",
+      "from": "return",
+      "to": "customer",
+      "y": 1276,
+      "label": "Render Customer/PaymentResult (Inertia)",
+      "variant": "return"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Luồng chính",
+      "items": [
+        "Checkout tạo Order + order_items và giữ tồn kho trong một DB transaction trước khi gọi cổng thanh toán.",
+        "Stripe trả về Checkout Session URL; trình duyệt chuyển sang Stripe, rồi webhook và return cùng xác nhận thanh toán.",
+        "Khi paid, đơn chuyển pending_confirmation → processing và tồn kho đã giữ được trừ thật."
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Nhánh phương thức",
+      "items": [
+        "Tổng ≤ 0: FreeOrderPaymentService ghi transaction 'free', chốt paid và bỏ qua cổng thanh toán.",
+        "Ví: WalletPaymentService trừ số dư, ghi transaction 'wallet', chốt paid + commit kho; lỗi ví → hủy đơn, nhả kho, trả 422.",
+        "COD: commit kho ngay nhưng đơn vẫn unpaid/pending_confirmation cho tới khi thu tiền; trả URL chi tiết đơn hàng."
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Xác nhận & lỗi",
+      "items": [
+        "Stripe webhook xác minh chữ ký; webhook và return đều khóa order, kiểm tra event trùng và idempotent.",
+        "Return tự xác minh Checkout Session với Stripe; nếu cancelled/failed → hủy đơn, payment failed và nhả tồn kho.",
+        "Khởi tạo Stripe lỗi → hủy đơn, payment failed, nhả kho, trả 502. OrderObserver xếp hàng OrderStatusNotification khi đơn được tạo; Buy Now dùng lại nhánh thanh toán sau khi tạo order trước."
+      ]
+    }
+  ]
+}

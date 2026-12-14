@@ -1,0 +1,56 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "sequence",
+  "quality": "showcase",
+  "specification": {
+    "path": "C:\\Workspace\\PROJECT-02\\.archify\\sequence-checkout-payment-20261214-223005\\candidate.json",
+    "sha256": "494d494695a6b258a4955ea984c7c451728f0ebbaf47187e55768227ac28c002",
+    "bytes": 14229
+  },
+  "artifact": {
+    "path": "C:\\Workspace\\PROJECT-02\\.archify\\sequence-checkout-payment-20261214-223005\\checkout-payment.html",
+    "sha256": "4d90cf69fae29535cca5f2fdb956475903a6584b69d94e8d322ebc73ec295479",
+    "bytes": 968579
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "C:\\Workspace\\PROJECT-02\\.archify\\sequence-checkout-payment-20261214-223005\\review-2\\checkout-payment.finalize.json",
+    "summaryReceipt": "C:\\Workspace\\PROJECT-02\\.archify\\sequence-checkout-payment-20261214-223005\\review-2\\checkout-payment.finalize-summary.json",
+    "browserCheckReceipt": "C:\\Workspace\\PROJECT-02\\.archify\\sequence-checkout-payment-20261214-223005\\review-2\\checkout-payment.browser-check.json"
+  },
+  "repositoryReferences": {
+    "status": "verified",
+    "revision": "0d639eb5094d7ee2139d0d446987e03d1ef7091e",
+    "count": 24
+  },
+  "update": {
+    "status": "current",
+    "installedVersion": "3.3.5",
+    "availableVersion": "3.3.5",
+    "releaseNotes": null,
+    "checkedAt": "2026-12-14T14:58:23.893Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  },
+  "visualReview": "not-requested",
+  "durationMs": 7408,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "e6d40757-d077-48e6-8caf-732842e866e5",
+  "status": "current",
+  "command": "deliver",
+  "type": "architecture",
+  "input": "C:\\Workspace\\PROJECT-02\\.archify\\architecture-shopnest-components-20261214-215755\\candidate.json",
+  "output": "C:\\Workspace\\PROJECT-02\\.archify\\architecture-shopnest-components-20261214-215755\\shopnest-components.html",
+  "specification": {
+    "sha256": "819f893c453e7552b09abf630379d441cfbdf3e3dfc416f196ca4082db4a76b4",
+    "bytes": 11078
+  },
+  "artifact": {
+    "sha256": "84e05c928b922b8a90e9a7981580ae55dc06f6a0450fb964c60c52e6a7f3360e",
+    "bytes": 971428
+  }
+}
